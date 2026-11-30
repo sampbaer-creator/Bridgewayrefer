@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import coverPhoto from "../public/photos/referral-handoff.jpg";
 
 export const metadata = { title: "BridgeWay | Referrals, followed through", alternates: { canonical: "/" } };
 
@@ -11,7 +12,7 @@ export default function HomePage() {
         <p>Partners share your referral card. Customers tap or scan, complete a short form, and arrive in your team?s referral inbox. See who sent them and assign the follow-up.</p>
         <a className="editorial-button" href="#walkthrough">Request a walkthrough</a>
       </div>
-      <Image src="/photos/office.jpg" alt="Daylight across a shared office" width={1440} height={961} preload sizes="(max-width: 720px) 100vw, 55vw" />
+      <Image src={coverPhoto} alt="Two people exchanging a card by an office window" preload sizes="(max-width: 720px) 100vw, 55vw" />
     </section>
     <section className="industry-section">
       <h2>Who we work with</h2>
