@@ -13,19 +13,28 @@ export default function DemoRequestForm() {
     catch (failure) { setError(failure instanceof Error ? failure.message : "Could not send your request. Please try again."); }
     finally { setBusy(false); }
   }
-  if (done) return <div className="bw-form-success" role="status"><h2>Request received</h2><p>Thanks for reaching out. We’ll email you to arrange a time.</p></div>;
-  return <form onSubmit={submit} className="bw-contact-form" aria-label="Request a walkthrough">
-    <div className="bw-name-row">
-      <label className="bw-field">Your name<input name="name" autoComplete="name" maxLength={120} required /></label>
-      <label className="bw-field">Work email<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
+  return <>
+    <div role="status" className="bw-walkthrough-status">
+      {done && <div className="bw-form-success">
+        <h2>Walkthrough request received</h2>
+        <p>We’ll email you to set up a time.</p>
+      </div>}
     </div>
-    <div className="bw-name-row">
-      <label className="bw-field">Practice or business<input name="businessName" autoComplete="organization" maxLength={120} required /></label>
-      <label className="bw-field">Phone number<input name="phone" type="tel" autoComplete="tel" maxLength={40} required /></label>
-    </div>
-    <label className="bw-check"><input name="consent" type="checkbox" required /><span>I agree that BridgeWay may contact me about this request. Please do not include patient information.</span></label>
-    <p className="bw-form-note bw-contact-privacy">Read our <a href="/privacy">privacy notice</a> before submitting.</p>
-    <button className="bw-btn bw-btn-primary bw-btn-lg" disabled={busy}>{busy ? "Sending…" : "Request a walkthrough"}</button>
-    {error && <p className="bw-form-alert" role="alert">{error}</p>}
-  </form>;
+    {!done && (
+      <form onSubmit={submit} className="bw-contact-form" aria-label="Request a walkthrough">
+        <div className="bw-name-row">
+          <label className="bw-field">Your name<input name="name" autoComplete="name" maxLength={120} required /></label>
+          <label className="bw-field">Work email<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
+        </div>
+        <div className="bw-name-row">
+          <label className="bw-field">Practice or business<input name="businessName" autoComplete="organization" maxLength={120} required /></label>
+          <label className="bw-field">Phone number (optional)<input name="phone" type="tel" autoComplete="tel" maxLength={40} /></label>
+        </div>
+        <label className="bw-check"><input name="consent" type="checkbox" required /><span>I agree that BridgeWay may contact me about this request. Please do not include patient information.</span></label>
+        <p className="bw-form-note bw-contact-privacy">Read our <a href="/privacy">privacy notice</a> before submitting.</p>
+        <button className="bw-btn bw-btn-primary bw-btn-lg" disabled={busy}>{busy ? "Sending…" : "Request a walkthrough"}</button>
+        {error && <p className="bw-form-alert" role="alert">{error}</p>}
+      </form>
+    )}
+  </>;
 }

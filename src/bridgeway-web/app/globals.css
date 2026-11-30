@@ -1895,3 +1895,54 @@ body { background: var(--linen); color: var(--navy); }
 .bw-setup-confirm { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; cursor: pointer; }
 .bw-setup-confirm input { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 3px; }
 @media (max-width: 480px) { .bw-setup-details { grid-template-columns: 1fr; gap: 4px; } .bw-setup-details dd { margin-bottom: 12px; } }
+
+.walkthrough .bw-walkthrough-status:empty { position: absolute; }
+.walkthrough .bw-form-success p { color: inherit; }
+
+.handoff-preview {
+  align-self: center;
+  margin: 0 clamp(1.25rem, 4vw, 4rem) clamp(1.5rem, 4vw, 4rem) 0;
+  padding: clamp(1rem, 2vw, 2rem);
+  border: 1px solid var(--linen);
+  border-radius: 1rem;
+  background: var(--charcoal);
+}
+.handoff-preview figcaption { margin-bottom: 1rem; font-weight: 600; }
+.handoff-preview ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.5rem, 1vw, 1rem);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.handoff-preview li { display: grid; grid-template-rows: auto 1fr; gap: .6rem; }
+.handoff-preview li > strong { display: flex; align-items: center; gap: .35rem; font-size: .875rem; }
+.handoff-preview svg { width: 1rem; height: 1rem; flex: none; }
+.handoff-preview li > div {
+  display: grid;
+  align-content: start;
+  gap: .4rem;
+  padding: clamp(.65rem, 1.25vw, 1rem);
+  border-radius: .6rem;
+  background: var(--linen);
+  color: var(--navy);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+.handoff-preview .handoff-preview-card { align-self: center; min-height: 7rem; }
+.handoff-preview .handoff-preview-phone { border: 3px solid var(--navy); outline: 1px solid var(--linen); }
+.handoff-preview .handoff-preview-inbox { border-top: .35rem solid var(--muted-teal, #698b98); }
+.handoff-preview dl, .handoff-preview dd { margin: 0; }
+.handoff-preview dt { font-size: .75rem; margin-top: .3rem; }
+.handoff-preview dd { font-weight: 600; }
+@media (max-width: 720px) {
+  .handoff-preview { margin-inline: clamp(1rem, 6vw, 2rem); }
+}
+@media (max-width: 580px), (721px <= width <= 1050px) {
+  .handoff-preview ol { grid-template-columns: 1fr; gap: 1rem; }
+  .handoff-preview .handoff-preview-card { min-height: 0; }
+}
+@media (721px <= width <= 1050px) {
+  .editorial .cover:has(.handoff-preview) { position: static; }
+}
