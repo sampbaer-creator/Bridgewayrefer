@@ -2,7 +2,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import QRCode from "qrcode";
-import { Activity, ArrowLeft, ArrowRight, Building2, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, Plus, Radio, UserPlus } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, Building2, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, Menu, Plus, Radio, UserPlus } from "lucide-react";
 import AdminOnboarding from "./AdminOnboarding";
 import { planCopy } from "../lib/plan-copy";
 import GoogleSignIn from "./GoogleSignIn";
@@ -34,6 +34,9 @@ function liveState(b: BusinessSummary, session: AdminSession | null) {
 
 export default function AdminConsole({ signInFailed = false }: { signInFailed?: boolean }) {
   const [tab, setTab] = useState<"businesses" | "cards" | "create" | "website" | "financial" | "requests" | "signup" | "onboarding">("businesses");
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const navigationToggle = useRef<HTMLButtonElement>(null);
+  const pageHeading = useRef<HTMLHeadingElement>(null);
   const [requests, setRequests] = useState<WalkthroughRequest[] | null>(null);
   const [workspaceView, setWorkspaceView] = useState<"cards" | "patient" | "settings" | "people" | "activity">("cards");
   const [state, setState] = useState<"loading" | "ready" | "signin" | "denied">("loading");
@@ -318,8 +321,15 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   ];
   const maxPipelineCount = Math.max(1, ...pipeline.map(item => item.count));
   return <main className="dashboard dashboard-wide admin-workspace admin-console" id="main-content">
-    <nav className="section-nav admin-tabs" aria-label="Admin sections">
+    <nav className="section-nav admin-tabs" aria-label="Admin sections" onKeyDown={event => {
+      if (event.key !== "Escape" || !navigationOpen) return;
+      setNavigationOpen(false);
+      navigationToggle.current?.focus();
+    }}>
       <a className="admin-rail-brand" href="/" aria-label="BridgeWayRefer home"><img src="/brand-logo.png" alt="" /></a>
+      <button className="admin-navigation-toggle" type="button" ref={navigationToggle} aria-controls="admin-navigation" aria-expanded={navigationOpen}
+        onClick={() => setNavigationOpen(open => !open)}><Menu size={18} aria-hidden="true" />Sections</button>
+      <div className="admin-navigation" id="admin-navigation" data-open={navigationOpen}>
       {([
         { label: "Workspaces", items: [["businesses", "Businesses"], ["cards", "NFC cards"], ["create", "Create business"], ["onboarding", "Customer onboarding"]] },
         { label: "Platform", items: [["website", "Website status"], ["financial", "Financial"], ["requests", "Walkthrough requests"], ["signup", "Customer signup"]] },
@@ -327,11 +337,21 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         <p>{group.label}</p>
         {group.items.map(([key, label]) => {
           const Icon = adminIcons[key];
-          return <button type="button" key={key} aria-current={tab === key ? "page" : undefined} onClick={() => setTab(key)}>
+          return <button type="button" key={key} aria-current={tab === key ? "page" : undefined} onClick={() => {
+            setTab(key);
+            if (navigationOpen) {
+              setNavigationOpen(false);
+              requestAnimationFrame(() => {
+                pageHeading.current?.focus({ preventScroll: true });
+                window.scrollTo({ top: 0, behavior: "instant" });
+              });
+            }
+          }}>
             <Icon size={17} aria-hidden="true" />{label}
           </button>;
         })}
       </div>)}
+      </div>
     </nav>
     <div className="admin-workspace-content">
     {deleting && <dialog className="admin-delete-dialog" aria-labelledby="admin-delete-title"
@@ -367,7 +387,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         {b && tab === "cards"
           ? <button type="button" className="admin-back-link" onClick={() => setTab("businesses")}><ArrowLeft size={15} aria-hidden="true" />Back to businesses</button>
           : <p className="eyebrow">Platform admin</p>}
-        <h1>{sectionTitle}</h1>
+        <h1 ref={pageHeading} tabIndex={-1}>{sectionTitle}</h1>
       </div>
       {tab === "cards" && <label className="business-switcher-light" htmlFor="admin-workspace">Workspace
         <select id="admin-workspace" value={selected} disabled={Boolean(busy)} onChange={event => setSelected(event.target.value)}>
