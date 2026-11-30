@@ -1631,6 +1631,8 @@ main.admin-console {
 .admin-patient-link .card-url { overflow-wrap: anywhere; width: 100%; }
 .admin-patient-preview::backdrop { background: rgb(9 28 43 / .62); }
 .admin-console :focus-visible { outline: 2px solid #698B98; outline-offset: 2px; }
+.admin-console .admin-mobile-tabs { display: none; }
+.admin-console .admin-more-sheet { display: none; }
 @media (max-width: 900px) {
   main.admin-console { grid-template-columns: minmax(0, 1fr); overflow: visible; }
   .admin-console .section-nav.admin-tabs {
@@ -1652,6 +1654,69 @@ main.admin-console {
   .admin-console .admin-preview-bar { position: sticky; top: 0; z-index: 1; }
 }
 @media (max-width: 640px) {
+  .admin-console .section-nav.admin-tabs .admin-navigation-toggle,
+  .admin-console .admin-navigation { display: none; }
+  .admin-console .section-nav.admin-tabs { grid-template-columns: minmax(0, 1fr); }
+  .admin-console .admin-workspace-content { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .admin-console .admin-mobile-tabs {
+    position: fixed;
+    z-index: 70;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 6px 6px max(8px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--admin-line);
+    background: var(--paper);
+    box-shadow: 0 -5px 18px rgb(31 38 49 / 8%);
+  }
+  .admin-console .admin-mobile-tabs button {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px 2px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--admin-muted);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .admin-console .admin-mobile-tabs button[aria-current="page"] { color: var(--admin-ink); background: var(--pale); }
+  .admin-console .admin-mobile-tabs button svg { flex: none; }
+  .admin-console .admin-more-sheet[open] {
+    position: fixed;
+    inset: auto 0 0;
+    display: grid;
+    gap: 18px;
+    width: 100%;
+    max-width: none;
+    max-height: min(78dvh, 620px);
+    margin: 0;
+    padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    border: 1px solid var(--admin-line);
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+    background: var(--paper);
+    color: var(--admin-ink);
+    box-shadow: 0 -14px 38px rgb(31 38 49 / 18%);
+  }
+  .admin-console .admin-more-sheet::backdrop { background: rgb(31 38 49 / 48%); }
+  .admin-console .admin-sheet-handle { justify-self: center; width: 38px; height: 4px; border-radius: 4px; background: var(--admin-line); }
+  .admin-console .admin-more-sheet-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .admin-console .admin-more-sheet-heading .eyebrow { margin: 0 0 2px; color: var(--admin-muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+  .admin-console .admin-more-sheet-heading h2 { margin: 0; font-size: 21px; }
+  .admin-console .admin-more-close { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--admin-line); border-radius: 50%; background: var(--paper); color: var(--admin-ink); }
+  .admin-console .admin-more-group { display: grid; gap: 4px; }
+  .admin-console .admin-more-group h3 { margin: 0 0 3px; color: var(--admin-muted); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; }
+  .admin-console .admin-more-group > button { display: grid; grid-template-columns: 24px minmax(0, 1fr) 20px; align-items: center; gap: 12px; min-height: 52px; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--admin-line); border-radius: 0; background: transparent; color: var(--admin-ink); text-align: left; }
+  .admin-console .admin-more-group > button[aria-current="page"] { background: var(--pale); }
+  .admin-console .admin-more-group > button > :last-child { color: var(--admin-muted); }
   .admin-console .admin-settings-grid { grid-template-columns: minmax(0, 1fr); }
   .admin-console .admin-filters > :is(input, select) { flex: 1 1 100%; max-width: none; }
   .admin-console .admin-table tr { margin-bottom: 8px; }

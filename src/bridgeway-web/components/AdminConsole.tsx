@@ -2,7 +2,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import QRCode from "qrcode";
-import { Activity, ArrowLeft, ArrowRight, Building2, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, Menu, Plus, Radio, UserPlus } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, Building2, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, Menu, MoreHorizontal, Plus, Radio, UserPlus, X } from "lucide-react";
 import AdminOnboarding from "./AdminOnboarding";
 import { planCopy } from "../lib/plan-copy";
 import GoogleSignIn from "./GoogleSignIn";
@@ -53,6 +53,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   const [deleteError, setDeleteError] = useState("");
   const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState<PublicConfig | null>(null);
+  const [moreSectionsOpen, setMoreSectionsOpen] = useState(false);
   const detailRequest = useRef(0);
   const fail = useCallback((e: unknown) => {
     if (e instanceof ApiError && e.status === 401) setState("signin");
@@ -93,6 +94,16 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     try { await action(); } catch (e) { fail(e); } finally { setBusy(""); }
   }
   const refreshAll = async () => { await loadList(); await loadDetail(selected); };
+
+  function navigateAdminTab(next: typeof tab) {
+    setTab(next);
+    setNavigationOpen(false);
+    setMoreSectionsOpen(false);
+    requestAnimationFrame(() => {
+      pageHeading.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+  }
 
   function createBusiness(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
@@ -294,6 +305,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   const patientLink = b ? (session?.publicOrigin ?? "") + "/p/" + b.businessId : "";
   const checkoutOpen = Boolean(b?.checkoutExpiresAt && Date.parse(b.checkoutExpiresAt) > Date.now());
   const sectionTitle = { businesses: "Businesses", cards: b?.name ?? "NFC cards", create: "Create business", website: "Website status", financial: "Financial overview", requests: "Walkthrough requests", signup: "Customer signup", onboarding: "Customer onboarding" }[tab];
+  const isMobileOverflowSection = !(["businesses", "cards", "requests", "financial"] as readonly string[]).includes(tab);
   const shownBusinesses = businesses.filter(x => (!search || x.name.toLowerCase().includes(search.toLowerCase())) && (liveFilter ? liveState(x, session) === liveFilter : !x.archived));
   const activeBilling = businesses.filter(x => !x.archived && !x.billingExempt && x.billingStatus === "active");
   const trialingBilling = businesses.filter(x => !x.archived && !x.billingExempt && x.billingStatus === "trialing");
@@ -337,22 +349,48 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         <p>{group.label}</p>
         {group.items.map(([key, label]) => {
           const Icon = adminIcons[key];
-          return <button type="button" key={key} aria-current={tab === key ? "page" : undefined} onClick={() => {
-            setTab(key);
-            if (navigationOpen) {
-              setNavigationOpen(false);
-              requestAnimationFrame(() => {
-                pageHeading.current?.focus({ preventScroll: true });
-                window.scrollTo({ top: 0, behavior: "instant" });
-              });
-            }
-          }}>
+          return <button type="button" key={key} aria-current={tab === key ? "page" : undefined} onClick={() => navigateAdminTab(key)}>
             <Icon size={17} aria-hidden="true" />{label}
           </button>;
         })}
       </div>)}
       </div>
     </nav>
+    <nav className="admin-mobile-tabs" aria-label="Primary admin sections">
+      {([
+        ["businesses", "Business", Building2],
+        ["cards", "Cards", CreditCard],
+        ["requests", "Requests", Inbox],
+        ["financial", "Financial", DollarSign],
+      ] as const).map(([key, label, Icon]) => <button type="button" key={key} aria-current={tab === key ? "page" : undefined}
+        onClick={() => navigateAdminTab(key)}><Icon size={20} aria-hidden="true" /><span>{label}</span></button>)}
+      <button type="button" aria-haspopup="dialog" aria-expanded={moreSectionsOpen} aria-current={isMobileOverflowSection ? "page" : undefined}
+        onClick={() => setMoreSectionsOpen(true)}><MoreHorizontal size={20} aria-hidden="true" /><span>More</span></button>
+    </nav>
+    <dialog className="admin-more-sheet" ref={node => {
+      if (!node) return;
+      if (moreSectionsOpen && !node.open) node.showModal();
+      if (!moreSectionsOpen && node.open) node.close();
+    }} aria-labelledby="admin-more-title" onClose={() => setMoreSectionsOpen(false)}
+      onClick={event => { if (event.target === event.currentTarget) setMoreSectionsOpen(false); }}>
+      <div className="admin-sheet-handle" aria-hidden="true" />
+      <header className="admin-more-sheet-heading">
+        <div><p className="eyebrow">Platform admin</p><h2 id="admin-more-title">More sections</h2></div>
+        <button type="button" className="admin-more-close" aria-label="Close sections" onClick={() => setMoreSectionsOpen(false)}><X size={20} aria-hidden="true" /></button>
+      </header>
+      {([
+        { label: "Workspaces", items: [["create", "Create business"], ["onboarding", "Customer onboarding"]] },
+        { label: "Platform", items: [["website", "Website status"], ["signup", "Customer signup"]] },
+      ] as const).map(group => <section className="admin-more-group" key={group.label} aria-label={group.label}>
+        <h3>{group.label}</h3>
+        {group.items.map(([key, label]) => {
+          const Icon = adminIcons[key];
+          return <button type="button" key={key} aria-current={tab === key ? "page" : undefined} onClick={() => navigateAdminTab(key)}>
+            <Icon size={19} aria-hidden="true" /><span>{label}</span><ArrowRight size={17} aria-hidden="true" />
+          </button>;
+        })}
+      </section>)}
+    </dialog>
     <div className="admin-workspace-content">
     {deleting && <dialog className="admin-delete-dialog" aria-labelledby="admin-delete-title"
       ref={node => { if (node && !node.open) node.showModal(); }}
