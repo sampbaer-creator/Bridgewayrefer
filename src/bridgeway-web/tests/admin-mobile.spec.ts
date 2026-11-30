@@ -23,8 +23,10 @@ for (const width of [320, 390, 768]) {
       }
     });
     await page.goto("/admin");
-    const navigation = page.getByRole("navigation", { name: "Admin sections" });
-    const toggle = navigation.getByRole("button", { name: "Sections", exact: true });
+    const phone = width <= 640;
+    const navigation = page.getByRole("navigation", { name: phone ? "Primary admin sections" : "Admin sections", exact: true });
+    const toggle = navigation.getByRole("button", { name: phone ? "More" : "Sections", exact: true });
+    const sectionMenu = phone ? page.getByRole("dialog", { name: "More sections" }) : navigation;
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     };
@@ -34,7 +36,7 @@ for (const width of [320, 390, 768]) {
     await fits();
     await toggle.press("Enter");
     if (width === 390) await page.screenshot({ path: testInfo.outputPath("admin-sections.png") });
-    await navigation.getByRole("button", { name: "Financial" }).focus();
+    await sectionMenu.getByRole("button", { name: phone ? "Website status" : "Financial", exact: true }).focus();
     await page.keyboard.press("Escape");
     await expect(toggle).toBeFocused();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -43,8 +45,13 @@ for (const width of [320, 390, 768]) {
       ["Website status", "Website status"], ["Financial", "Financial overview"], ["Walkthrough requests", "Walkthrough requests"],
       ["Customer signup", "Customer signup"], ["Businesses", "Businesses"],
     ]) {
-      await toggle.click();
-      await navigation.getByRole("button", { name: label, exact: true }).click();
+      const phoneLabel = ({ "NFC cards": "Cards", "Walkthrough requests": "Requests", Businesses: "Business", Financial: "Financial" } as Record<string, string>)[label];
+      if (phone && phoneLabel) {
+        await navigation.getByRole("button", { name: phoneLabel, exact: true }).click();
+      } else {
+        await toggle.click();
+        await sectionMenu.getByRole("button", { name: label, exact: true }).click();
+      }
       const title = page.getByRole("heading", { name: heading, level: 1 });
       await expect(title).toBeFocused();
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
