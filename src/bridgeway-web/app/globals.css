@@ -11,7 +11,7 @@ main.editorial > .industry-section { border-radius: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .staff-shell, main.admin-console { transition: grid-template-columns 550ms cubic-bezier(.22,1,.36,1); }
-  .is-revealed:not(:focus-within), .staff-content > section, .admin-console > section { animation: bridgeway-soft-arrival 750ms cubic-bezier(.22,1,.36,1) both; }
+  .is-revealed:not(:focus-within) { animation: bridgeway-soft-arrival 750ms cubic-bezier(.22,1,.36,1) both; }
 }
 @keyframes bridgeway-soft-arrival { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
 
