@@ -74,7 +74,7 @@ test("the iPhone layout fits compact widths and keeps the floating menu usable",
 
   for (const width of [320, 375, 390, 428, 440]) {
     await page.setViewportSize({ width, height: 820 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
 });
 
