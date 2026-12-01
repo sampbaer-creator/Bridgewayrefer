@@ -206,7 +206,7 @@ test("platform admin edits a business logo and can archive and restore the works
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator(".admin-table")).toHaveCSS("overflow-y", "visible");
   await expect(page.locator(".admin-table")).toHaveCSS("max-height", "none");
-  await expect(page.locator(".admin-metrics")).toHaveCSS("display", "grid");
+  await expect(page.getByRole("region", { name: "Platform activity" }).locator(".workbench-metrics")).toHaveCSS("display", "grid");
   await page.setViewportSize({ width: 390, height: 844 });
   const businessButton = page.getByRole("button", { name: "Test Practice", exact: true });
   await businessButton.click();

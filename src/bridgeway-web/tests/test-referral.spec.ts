@@ -46,7 +46,7 @@ test("read-only referral network and patient preview preserve submission and ope
   });
   await page.route("**/missing-office-logo.png", route => route.fulfill({ status: 404 }));
   await page.goto("/staff#management");
-  await expect(page.getByRole("link", { name: "Referral network" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Referral network", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit office" })).toHaveCount(0);
   await page.getByRole("button", { name: "Preview Patient Form" }).click();
   await expect(page.getByText("Submissions are disabled.")).toBeVisible();
