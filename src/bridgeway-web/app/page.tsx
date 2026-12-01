@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import ReferralMotion from "../components/ReferralMotion";
 import coverPhoto from "../public/photos/referral-handoff.jpg";
+import ProductJourney from "../components/ProductJourney";
 
 export const metadata = { title: "BridgeWay | Referrals, followed through", alternates: { canonical: "/" } };
 
@@ -16,6 +17,7 @@ export default function HomePage() {
       <Image src={coverPhoto} alt="Two people exchanging a card by an office window" preload sizes="(max-width: 720px) 100vw, 55vw" />
     </section>
     <ReferralMotion />
+    <ProductJourney />
     <section className="industry-section">
       <h2>Who we work with</h2>
       <div className="industry-grid">{[

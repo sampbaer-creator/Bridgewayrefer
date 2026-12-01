@@ -8,6 +8,7 @@ const targets = [
   "main.editorial .industry-grid > a",
   "main.bw-page > section",
   ".walkthrough > *",
+  ".editorial-article > *, .bw-doc > *, .journey-grid > article",
 ].join(", ");
 
 export default function ScrollReveal() {
@@ -31,9 +32,7 @@ export default function ScrollReveal() {
     const observer = new IntersectionObserver(entries => {
       for (const { target, isIntersecting } of entries) {
         if (!isIntersecting) continue;
-        if (target.getBoundingClientRect().top >= window.innerHeight) {
-          target.classList.add("is-revealed");
-        }
+        target.classList.add("is-revealed");
         observer.unobserve(target);
       }
     }, { rootMargin: "0px 0px 96px 0px" });

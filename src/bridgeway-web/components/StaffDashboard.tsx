@@ -396,6 +396,7 @@ function StaffDashboard() {
   }
 
   return <main className="staff-shell" id="main-content" aria-busy={refreshing}>
+    <button className="workspace-collapse" aria-label="Toggle workspace sidebar" onClick={event => { const main = event.currentTarget.closest('main'); const collapsed = main?.classList.toggle('navigation-collapsed'); event.currentTarget.setAttribute('aria-expanded', String(!collapsed)); }} aria-expanded="true">☰</button>
     <button className={`staff-sidebar-scrim${sidebarOpen ? " is-visible" : ""}`} aria-label="Dismiss navigation overlay" tabIndex={sidebarOpen ? 0 : -1} onClick={() => { setSidebarOpen(false); sidebarTrigger.current?.focus(); }} />
     <nav className="workbench-icon-rail" aria-label="Staff shortcuts">
       <a className="workbench-mark" href="/" aria-label="BridgeWay home"><img src="/brand-mark-square.png" alt="" width={32} height={32} /></a>

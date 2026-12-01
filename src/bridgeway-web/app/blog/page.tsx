@@ -1,2 +1,3 @@
-export const metadata = { title: "Field notes", alternates: { canonical: "/blog" } };
-export default function Page() { return <main className="editorial-article" id="main-content"><h1>Field notes</h1><p>Practical advice for teams that pass work to each other.</p><h2><a href="/blog/nfc-referral-cards">Getting a referral card ready for its first handoff</a></h2></main>; }
+import Image from "next/image";
+export const metadata = { title: "Field notes" };
+export default function Page() { return <main className="editorial-article" id="main-content"><p className="eyebrow">The BridgeWay journal</p><h1>Field notes</h1><p>Practical advice for teams that pass work to each other.</p><a className="journal-card" href="/blog/nfc-referral-cards"><Image src="/photos/referral-handoff.jpg" alt="A card being handed to a customer" width={720} height={450}/><div><small>Getting started · 2 min read</small><h2>Getting a referral card ready for its first handoff</h2><p>Connect the right partner, test the tap and scan, and give your team a clear next step.</p><span>Read the guide →</span></div></a></main>; }
