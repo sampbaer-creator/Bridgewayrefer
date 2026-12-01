@@ -1,21 +1,38 @@
 "use client";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { publicPaths } from "../lib/site";
 
-// Slides public-page sections up into view as the visitor scrolls down.
-// Content stays visible without JavaScript or when reduced motion is requested.
-const targets = "main.editorial > section:not(.cover), main.bw-page > section, .walkthrough > *, .industry-grid > a";
+const targets = [
+  "main.editorial > section:not(.cover, .industry-section)",
+  "main.editorial .industry-grid > a",
+  "main.bw-page > section",
+  ".walkthrough > *",
+].join(", ");
 
 export default function ScrollReveal() {
   const path = usePathname();
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
-    const items = Array.from(document.querySelectorAll<HTMLElement>(targets)).filter(el => el.getBoundingClientRect().top > window.innerHeight * 0.9);
+    if (!publicPaths.includes(path) || typeof window.IntersectionObserver !== "function") return;
+    const items = Array.from(document.querySelectorAll<HTMLElement>(targets))
+      .filter(element => element.getBoundingClientRect().top > window.innerHeight * 0.9);
+
+    // Start below the viewport so the first transform cannot move visible content.
     const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add("is-revealed"); observer.unobserve(entry.target); }
-    }, { rootMargin: "0px 0px -10% 0px", threshold: 0.12 });
-    items.forEach((el, i) => { el.classList.add("reveal"); el.style.setProperty("--reveal-delay", `${(i % 3) * 90}ms`); observer.observe(el); });
-    return () => { observer.disconnect(); items.forEach(el => el.classList.remove("reveal", "is-revealed")); };
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        if (target.getBoundingClientRect().top >= window.innerHeight) {
+          target.classList.add("is-revealed");
+        }
+        observer.unobserve(target);
+      }
+    }, { rootMargin: "0px 0px 96px 0px" });
+
+    items.forEach(element => observer.observe(element));
+    return () => {
+      observer.disconnect();
+      items.forEach(element => element.classList.remove("is-revealed"));
+    };
   }, [path]);
   return null;
 }

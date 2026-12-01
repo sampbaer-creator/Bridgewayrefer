@@ -6,10 +6,10 @@ export const metadata = { title: "BridgeWay | Referrals, followed through", alte
 
 export default function HomePage() {
   return <main className="editorial" id="main-content">
-    <section className="cover">
+    <section className="cover home-cover">
       <div className="cover-copy">
         <h1>Referrals, followed through.</h1>
-        <p>Partners share your referral card. Customers tap or scan, complete a short form, and arrive in your team?s referral inbox. See who sent them and assign the follow-up.</p>
+        <p>Partners share your referral card. Customers tap or scan, complete a short form, and arrive in your team's referral inbox. See who sent them and assign the follow-up.</p>
         <a className="editorial-button" href="#walkthrough">Request a walkthrough</a>
       </div>
       <Image src={coverPhoto} alt="Two people exchanging a card by an office window" preload sizes="(max-width: 720px) 100vw, 55vw" />

@@ -21,13 +21,13 @@ export default function SignupForm() {
 
   const [attempt, setAttempt] = useState(0);
   // A plan-specific link (?plan=…) shows only that plan; /signup with no plan keeps the chooser.
-  const [fixedPlan, setFixedPlan] = useState<Plan | "corporate" | null>(null);
+  const [fixedPlan, setFixedPlan] = useState<Plan | "corporate" | null>();
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("plan");
     if (requested === "managed-calling") setPlan("managed-calling");
-    if (requested === "workspace" || requested === "managed-calling") setFixedPlan(requested);
     if (requested === "corporate" || window.location.hash === "#corporate") setFixedPlan("corporate");
+    else setFixedPlan(requested === "workspace" || requested === "managed-calling" ? requested : null);
   }, []);
 
   useEffect(() => {
@@ -100,7 +100,7 @@ export default function SignupForm() {
             <small>{plan === "managed-calling" ? "Includes Referral Workspace, plus cold calling and CRM follow-up handled by BridgeWay." : "Referral tracking, partners, staff access, reports and NFC card management."}</small>
           </div>
           <p className="bw-plan-other">Need a different plan? <Link href="/#walkthrough">Contact BridgeWay</Link>.</p>
-        </> : <fieldset className="bw-plan-select">
+        </> : <fieldset className="bw-plan-select" disabled={fixedPlan === undefined}>
           <legend>Choose a plan</legend>
           <label className={plan === "workspace" ? "bw-plan-option selected" : "bw-plan-option"}>
             <input type="radio" name="plan" value="workspace" checked={plan === "workspace"} onChange={() => choosePlan("workspace")} />
@@ -170,4 +170,3 @@ export default function SignupForm() {
     </section>
   );
 }
-
