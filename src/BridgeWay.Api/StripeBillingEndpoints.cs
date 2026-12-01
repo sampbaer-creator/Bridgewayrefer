@@ -75,8 +75,21 @@ public static class StripeBillingEndpoints
         app.MapPost("/api/stripe/webhook", async (HttpRequest request, CosmosStore store, StripeBillingService stripe, Settings settings, CancellationToken ct) =>
         {
             if (!settings.StripeConfigured || !stripe.KeyReady) return Results.StatusCode(503);
-            if (request.ContentLength is > 524288) return Results.StatusCode(413);
-            await using var buffer = new MemoryStream(); await request.Body.CopyToAsync(buffer, ct); var rawBody = buffer.ToArray();
+            const int maxWebhookBytes = 512 * 1024;
+            if (request.ContentLength is > maxWebhookBytes) return Results.StatusCode(413);
+
+            using var buffer = new MemoryStream();
+            var chunk = new byte[16 * 1024];
+            while (true)
+            {
+                var remaining = maxWebhookBytes - (int)buffer.Length;
+                var read = await request.Body.ReadAsync(chunk.AsMemory(0, Math.Min(chunk.Length, remaining + 1)), ct);
+                if (read == 0) break;
+                if (read > remaining) return Results.StatusCode(413);
+                buffer.Write(chunk, 0, read);
+            }
+
+            var rawBody = buffer.ToArray();
             if (!StripeWebhookSignature.Verify(rawBody, request.Headers["Stripe-Signature"].FirstOrDefault(), settings.StripeWebhookSecret)) return Results.Unauthorized();
             JObject payload;
             try { payload = JObject.Parse(Encoding.UTF8.GetString(rawBody)); } catch (Newtonsoft.Json.JsonException) { return Results.BadRequest(); }
