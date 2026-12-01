@@ -56,3 +56,43 @@ test("FAQ disclosure communicates its expanded state and keeps keyboard focus", 
   await expect(answer).toBeHidden();
   await expect(disclosure).toHaveJSProperty("open", false);
 });
+
+test("the iPhone layout fits compact widths and keeps the floating menu usable", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "Open menu" });
+  await toggle.click();
+  const menu = page.getByRole("navigation", { name: "Mobile navigation" });
+  await expect(menu.getByRole("link", { name: "Request a walkthrough" })).toBeVisible();
+  await menu.getByText("About", { exact: true }).click();
+  await expect(menu.getByRole("link", { name: "FAQ" })).toBeVisible();
+  await menu.getByText("About", { exact: true }).press("Escape");
+  await expect(menu.getByRole("link", { name: "FAQ" })).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(menu).toBeHidden();
+
+  for (const width of [320, 375, 390, 428, 440]) {
+    await page.setViewportSize({ width, height: 820 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
+
+test("the example referral arrives in the inbox and supports reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/how-it-works");
+  const story = page.getByRole("region", { name: "Referral walkthrough" });
+  const play = story.getByRole("button", { name: "Play handoff" });
+  const status = story.getByRole("status");
+
+  await play.click();
+  await expect(status).toContainText("Share contact details", { timeout: 1400 });
+  await expect(status).toContainText("Give the referral an owner");
+  await expect(story.locator(".demo-inbox-row")).toContainText("Assigned to Alex");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await story.getByRole("button", { name: "Tap", exact: true }).click();
+  await expect(status).toContainText("Open the referral form");
+  await play.click();
+  await expect(story.getByRole("button", { name: "Follow up" })).toHaveAttribute("aria-pressed", "true");
+});

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { publicPaths } from "../lib/site";
 
@@ -12,6 +12,16 @@ const targets = [
 
 export default function ScrollReveal() {
   const path = usePathname();
+  const previousPath = useRef(path);
+  useEffect(() => {
+    const navigated = previousPath.current !== path;
+    previousPath.current = path;
+    if (!navigated || !publicPaths.includes(path)) return;
+    const page = document.getElementById("main-content");
+    page?.classList.add("public-page-arrived");
+    return () => page?.classList.remove("public-page-arrived");
+  }, [path]);
+
   useEffect(() => {
     if (!publicPaths.includes(path) || typeof window.IntersectionObserver !== "function") return;
     const items = Array.from(document.querySelectorAll<HTMLElement>(targets))
