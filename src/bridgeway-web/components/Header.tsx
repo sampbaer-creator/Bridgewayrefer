@@ -12,7 +12,9 @@ const publicLinks = [
 export default function Header() {
   const path = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuReady, setMenuReady] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => { setMenuReady(true); }, []);
   useEffect(() => { setMenuOpen(false); }, [path]);
   useEffect(() => {
     if (!menuOpen) return;
@@ -45,7 +47,7 @@ export default function Header() {
       <div className="public-header-actions">
         <Link className="public-nav-signin" href="/sign-in" aria-current={path === "/sign-in" ? "page" : undefined}>Sign in</Link>
         <Link className="public-nav-cta" href={["/signup", "/sign-in"].includes(path) ? "/contact#walkthrough" : "#walkthrough"}>Request a walkthrough</Link>
-        <button ref={menuToggle} type="button" className="menu-toggle" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen(open => !open)}><span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span></button>
+        <button ref={menuToggle} type="button" className="menu-toggle" disabled={!menuReady} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen(open => !open)}><span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span></button>
       </div>
     </>}
   </div>

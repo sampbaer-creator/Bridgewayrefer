@@ -1796,10 +1796,10 @@ main.admin-console {
 
 /* Analytics consent */
 
-.cookie-banner{width:calc(100% - 2rem);max-width:640px;margin:1rem auto;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;padding:14px 16px;background:#FDFDFE;color:#1F2631;border:1px solid #FDFDFE;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.12);font-size:14px;line-height:1.45}
+.cookie-banner{position:fixed;z-index:95;inset-inline:0;bottom:max(1rem,env(safe-area-inset-bottom));width:calc(100% - 2rem);max-width:640px;max-height:calc(100dvh - 2rem);overflow:auto;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;padding:14px 16px;background:#FDFDFE;color:#1F2631;border:1px solid #FDFDFE;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.12);font-size:14px;line-height:1.45}
 .cookie-banner p{margin:0;flex:1 1 300px}
 .cookie-banner a{color:inherit;text-decoration:underline}
-.cookie-banner-actions{display:flex;gap:8px}
+.cookie-banner-actions{display:flex;flex-wrap:wrap;gap:8px}
 .cookie-banner button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #B3B5AA;background:#FDFDFE;color:#1F2631;font:inherit;cursor:pointer}
 .cookie-banner .cookie-accept{background:#1F2631;border-color:#1F2631;color:#FDFDFE}
 .cookie-banner button:focus-visible{outline:2px solid #698B98;outline-offset:2px}
@@ -1866,16 +1866,13 @@ body { background: var(--linen); color: var(--navy); }
 }
 
 /* ============ Scroll motion: hero stays put while the page slides over it ============ */
-.reveal { opacity: 0; transform: translateY(56px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--reveal-delay, 0ms); }
-.reveal.is-revealed { opacity: 1; transform: none; }
-@media (min-width: 901px) and (min-height: 560px) {
+@media screen and (min-width: 901px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
   .editorial .cover { position: sticky; top: 69px; z-index: 0; min-height: calc(100svh - 69px); }
   .editorial .cover > img { max-height: none; }
   .editorial > section:not(.cover), .walkthrough { position: relative; z-index: 1; background-color: var(--paper); box-shadow: 0 -24px 48px rgb(15 23 32 / 18%); }
   .editorial > section.industry-section { border-radius: 28px 28px 0 0; }
   .walkthrough { background-color: var(--navy); }
 }
-@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
 
 /* Sign-in card */
 .bw-sign-in .bw-access { min-height: 0; }
@@ -1976,41 +1973,8 @@ body { background: var(--linen); color: var(--navy); }
 @media (max-width: 480px) { .bw-setup-details { grid-template-columns: 1fr; gap: 4px; } .bw-setup-details dd { margin-bottom: 12px; } }
 
 /* Public referral walkthrough */
-.editorial .cover.referral-cover, .referral-landing .cover {
-  position: relative;
-  top: auto;
-  min-height: 0;
-}
-.editorial .referral-cover ~ section, .editorial.referral-landing > .referral-story {
-  box-shadow: none;
-}
-/* The photograph paints immediately. The entrance only changes its scale. */
-.editorial .cover.referral-cover {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: end;
-  isolation: isolate;
-  min-height: clamp(460px, 70svh, 780px);
-}
-.referral-cover .cover-copy {
-  z-index: 1;
-  align-self: end;
-  width: min(100%, 650px);
-  padding: clamp(24px, 4vw, 56px);
-  background: var(--navy);
-}
-.referral-cover h1 { font-size: clamp(2.8rem, 5.5vw, 5.75rem); }
-.referral-cover-media {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-.referral-cover-media img { object-fit: cover; object-position: center 55%; }
-@media (max-width: 720px) {
-  .editorial .cover.referral-cover { min-height: 0; }
-  .referral-cover-media { position: relative; aspect-ratio: 3 / 2; }
-  .referral-cover .cover-copy { width: 100%; }
-}
+.referral-landing .cover { position: relative; top: auto; min-height: 0; }
+.editorial.referral-landing > .referral-story { box-shadow: none; }
 .referral-story-panel {
   min-height: 245px;
   padding: clamp(18px, 3vw, 36px);
@@ -2039,24 +2003,51 @@ body { background: var(--linen); color: var(--navy); }
 }
 .referral-step-controls button[aria-pressed="true"] { background: var(--navy); color: var(--linen); }
 @media (prefers-reduced-motion: no-preference) {
-  .referral-cover-media img { animation: referral-photo-settle 800ms cubic-bezier(.2,.7,.2,1) both; }
   .referral-story-beat { animation: referral-arrive 190ms ease-out; }
-  .admin-console .admin-more-sheet[open] { animation: admin-sheet-enter 220ms ease-out; }
-  .staff-referral-primary-row[data-assignment-updated="true"] > :first-child { animation: referral-assigned 1300ms ease-out; }
-  @keyframes referral-photo-settle {
-    from { transform: scale(1.035); }
-    to { transform: none; }
-  }
   @keyframes referral-arrive {
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
   }
-  @keyframes admin-sheet-enter {
-    from { transform: translateY(26px); opacity: .65; }
-    to { transform: none; opacity: 1; }
+}
+
+/* Motion for public editorial content and controls. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root { --public-motion-ease: cubic-bezier(.18, .72, .24, 1); }
+
+  .editorial .cover { overflow: clip; }
+  .editorial .cover-copy { position: relative; z-index: 1; }
+  .editorial .cover-copy h1 { animation: cover-lift 380ms var(--public-motion-ease); }
+  .editorial .home-cover .cover-copy h1 { animation-duration: 520ms; }
+  .editorial .home-cover .cover-copy p { animation: cover-lift 480ms var(--public-motion-ease) 70ms backwards; }
+  .editorial .home-cover > img { animation: cover-glide 700ms var(--public-motion-ease); }
+
+  .is-revealed:not(:focus-within) { animation: public-arrive 480ms var(--public-motion-ease); }
+  .industry-grid > a:nth-child(2).is-revealed { animation-delay: 65ms; }
+  .walkthrough > form.is-revealed { animation-duration: 340ms; }
+  .editorial-article details[open] > p { animation: public-feedback 190ms ease-out both; }
+  .referral-step-controls button { transition: color 160ms ease-out, background-color 160ms ease-out; }
+
+  @media (max-width: 720px) {
+    .editorial .cover > img { --cover-travel: 0px; }
   }
-  @keyframes referral-assigned {
-    from { background-color: var(--linen); }
-    to { background-color: transparent; }
+
+  @keyframes cover-glide {
+    from { transform: translate(var(--cover-travel, 18px), 16px) scale(1.08); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes cover-lift {
+    from { transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes public-arrive {
+    from { transform: translateY(20px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes public-feedback {
+    from { transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
   }
 }
