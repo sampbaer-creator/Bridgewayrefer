@@ -141,3 +141,25 @@ test("a current authorization failure clears the dashboard and late reports cann
   await expect(page.getByRole("heading", { name: "Please sign in again" })).toBeVisible();
   await expect(page.locator("#office-report")).toHaveCount(0);
 });
+
+test("activity chart changes views without changing the report and honors reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await dashboard(page);
+  await page.evaluate(() => { location.hash = "overview"; });
+
+  const chart = page.getByRole("region", { name: "Monthly referral activity" });
+  await expect(chart.getByText("22 card taps")).toBeVisible();
+  await expect(chart.getByText("11 forms received")).toBeVisible();
+  for (const [view, mark] of [["Dots", "circle"], ["Line", "circle"], ["Bars", "rect.bw-chart-column"]]) {
+    const control = chart.getByRole("button", { name: view });
+    await control.click();
+    await expect(control).toHaveAttribute("aria-pressed", "true");
+    const item = chart.locator(mark).first();
+    await expect(item).toBeVisible();
+    if (view === "Line") await expect(chart.locator("polyline")).toHaveCount(2);
+    expect(await item.evaluate(element => getComputedStyle(element).animationName)).toBe("none");
+    await expect(chart.getByText("11 forms received")).toBeVisible();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

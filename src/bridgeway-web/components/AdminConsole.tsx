@@ -1,5 +1,6 @@
 
 "use client";
+import { DashboardCount, DashboardIndicator, DashboardSkeleton } from "./DashboardMotion";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import QRCode from "qrcode";
 import { Activity, ArrowLeft, ArrowRight, Building2, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, Menu, MoreHorizontal, Plus, Radio, UserPlus, X } from "lucide-react";
@@ -296,7 +297,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
 
   if (state === "signin") return <main className="dashboard" id="main-content"><section className="card session-expired"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><h1>Platform admin sign-in</h1><p>Sign in with your BridgeWay admin account.</p>{signInFailed && <p role="alert">Sign-in could not be completed. Choose your admin account and try again.</p>}<a className="session-sign-in" href="/admin/login">Continue with Microsoft</a><GoogleSignIn admin /></section></main>;
   if (state === "denied") return <main className="dashboard" id="main-content"><section className="card session-expired" role="alert"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><h1>Access denied</h1><p>This account is not a platform administrator.</p><p>Choose an approved BridgeWay admin account to continue.</p><a className="session-sign-in" href="/admin/login">Continue with Microsoft</a><GoogleSignIn admin /><p><a href="/staff">Go to the staff dashboard</a></p><button type="button" className="secondary" onClick={() => void signOut("/admin")}>Sign out and use another account</button></section></main>;
-  if (state === "loading") return <main className="dashboard" id="main-content" aria-busy="true"><section className="card session-check"><p className="eyebrow">PLATFORM ADMIN</p><h1>Checking workspace access…</h1><p role="status">Your admin session is being verified before the directory loads.</p>{error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(""); void loadList(); }}>Retry</button></>}</section></main>;
+  if (state === "loading") return <main className="dashboard" id="main-content" aria-busy="true"><section className="card session-check"><p className="eyebrow">PLATFORM ADMIN</p><h1>Checking workspace access…</h1><DashboardSkeleton /><p role="status">Your admin session is being verified before the directory loads.</p>{error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(""); void loadList(); }}>Retry</button></>}</section></main>;
 
   const b = detail?.business.businessId === selected ? detail.business : undefined;
   const routingCard = detail?.cards.find(card => card.id === b?.patientCardCode && card.active);
@@ -350,7 +351,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         {group.items.map(([key, label]) => {
           const Icon = adminIcons[key];
           return <button type="button" key={key} aria-current={tab === key ? "page" : undefined} onClick={() => navigateAdminTab(key)}>
-            <Icon size={17} aria-hidden="true" />{label}
+            {tab === key && <DashboardIndicator group="admin-primary-nav" />}<Icon size={17} aria-hidden="true" />{label}
           </button>;
         })}
       </div>)}
@@ -363,9 +364,9 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         ["requests", "Requests", Inbox],
         ["financial", "Financial", DollarSign],
       ] as const).map(([key, label, Icon]) => <button type="button" key={key} aria-current={tab === key ? "page" : undefined}
-        onClick={() => navigateAdminTab(key)}><Icon size={20} aria-hidden="true" /><span>{label}</span></button>)}
+        onClick={() => navigateAdminTab(key)}>{tab === key && <DashboardIndicator group="admin-mobile-nav" />}<Icon size={20} aria-hidden="true" /><span>{label}</span></button>)}
       <button type="button" aria-haspopup="dialog" aria-expanded={moreSectionsOpen} aria-current={isMobileOverflowSection ? "page" : undefined}
-        onClick={() => setMoreSectionsOpen(true)}><MoreHorizontal size={20} aria-hidden="true" /><span>More</span></button>
+        onClick={() => setMoreSectionsOpen(true)}>{isMobileOverflowSection && <DashboardIndicator group="admin-mobile-nav" />}<MoreHorizontal size={20} aria-hidden="true" /><span>More</span></button>
     </nav>
     <dialog className="admin-more-sheet" ref={node => {
       if (!node) return;
@@ -450,9 +451,9 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     {session && (!session.acceptingGlobally || !session.smtpConfigured || !session.stripeConfigured) && <p className="notice">{!session.acceptingGlobally && "Global intake is off (AcceptReferrals). "}{!session.smtpConfigured && "Email alerts are not configured (SMTP). "}{!session.stripeConfigured && "Stripe billing is not configured."}</p>}
 
     {tab === "businesses" && totals && <dl className="admin-metrics">
-      <div><Building2 className="admin-metric-icon" size={22} aria-hidden="true" /><dt>Businesses</dt><dd>{totals.businesses} <span className="admin-metric-note">{businesses.filter(x => liveState(x, session) === "Live").length} live</span></dd></div>
-      <div><Radio className="admin-metric-icon" size={22} aria-hidden="true" /><dt>Card taps</dt><dd>{totals.taps} <span className="admin-metric-note">{totals.cards} cards issued</span></dd></div>
-      <div><ClipboardList className="admin-metric-icon" size={22} aria-hidden="true" /><dt>Referrals submitted</dt><dd>{totals.referrals}</dd></div>
+      <div><Building2 className="admin-metric-icon" size={22} aria-hidden="true" /><dt>Businesses</dt><dd><DashboardCount value={totals.businesses} /> <span className="admin-metric-note">{businesses.filter(x => liveState(x, session) === "Live").length} live</span></dd></div>
+      <div><Radio className="admin-metric-icon" size={22} aria-hidden="true" /><dt>Card taps</dt><dd><DashboardCount value={totals.taps} /> <span className="admin-metric-note">{totals.cards} cards issued</span></dd></div>
+      <div><ClipboardList className="admin-metric-icon" size={22} aria-hidden="true" /><dt>Referrals submitted</dt><dd><DashboardCount value={totals.referrals} /></dd></div>
     </dl>}
 
     {tab === "onboarding" && <AdminOnboarding />}
@@ -491,7 +492,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         {(requests ?? []).map(r => <tr key={r.id}><td data-label="Received">{new Date(r.createdAt).toLocaleString()}</td><td data-label="Name">{r.name}</td><td data-label="Business">{r.businessName}</td><td data-label="Email"><a href={"mailto:" + r.email}>{r.email}</a></td><td data-label="Phone">{r.phone ? <a href={"tel:" + r.phone}>{r.phone}</a> : "—"}</td><td data-label="Notes">{r.notes || "—"}</td>
           <td data-label="Status and actions">
             <div className="admin-request-actions">
-              {r.contacted ? <span>Contacted</span> : <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => markRequestContacted(r)}>Mark contacted</button>}
+              {r.contacted ? <span className="bw-request-contacted">Contacted</span> : <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => markRequestContacted(r)}>Mark contacted</button>}
               <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => deleteRequest(r)}>Delete</button>
             </div>
           </td>
@@ -504,19 +505,19 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     {tab === "financial" && <section className="admin-finance" aria-label="Financial overview">
       <div className="admin-finance-intro"><div><p className="eyebrow">REVENUE SNAPSHOT</p><h2>Subscription performance</h2><p className="muted">Totals are connected to Stripe when configured and fall back to workspace records while Stripe is unavailable.</p></div><span className="admin-finance-updated">{stripeFinance ? `Stripe ${stripeFinance.mode}` : `${businesses.length} workspaces tracked`}</span></div>
       <dl className="admin-finance-metrics">
-        <div className="admin-finance-primary"><DollarSign size={21} aria-hidden="true" /><dt>Active MRR</dt><dd>${(stripeFinance ? liveStripeMrr(["active"]) : activeMrr).toLocaleString()}<small>per month · {revenueSource}</small></dd></div>
-        <div><dt>Projected ARR</dt><dd>${((stripeFinance ? liveStripeMrr(["active"]) : activeMrr) * 12).toLocaleString()}<small>active subscriptions</small></dd></div>
-        <div><dt>Active subscriptions</dt><dd>{stripeFinance ? liveStripeCount(["active"]) : activeBilling.length}<small>earning workspaces</small></dd></div>
-        <div><dt>At-risk MRR</dt><dd>${(stripeFinance ? liveStripeMrr(["past_due", "unpaid"]) : pastDueMrr).toLocaleString()}<small>{stripeFinance ? liveStripeCount(["past_due", "unpaid"]) : pastDueBilling.length} past due</small></dd></div>
+        <div className="admin-finance-primary"><DollarSign size={21} aria-hidden="true" /><dt>Active MRR</dt><dd><DashboardCount currency value={stripeFinance ? liveStripeMrr(["active"]) : activeMrr} /><small>per month · {revenueSource}</small></dd></div>
+        <div><dt>Projected ARR</dt><dd><DashboardCount currency value={(stripeFinance ? liveStripeMrr(["active"]) : activeMrr) * 12} /><small>active subscriptions</small></dd></div>
+        <div><dt>Active subscriptions</dt><dd><DashboardCount value={stripeFinance ? liveStripeCount(["active"]) : activeBilling.length} /><small>earning workspaces</small></dd></div>
+        <div><dt>At-risk MRR</dt><dd><DashboardCount currency value={stripeFinance ? liveStripeMrr(["past_due", "unpaid"]) : pastDueMrr} /><small>{stripeFinance ? liveStripeCount(["past_due", "unpaid"]) : pastDueBilling.length} past due</small></dd></div>
       </dl>
       <div className="admin-finance-charts">
         <section className="card admin-finance-chart" aria-labelledby="revenue-plan-chart-title">
           <div className="admin-directory-heading"><div><h3 id="revenue-plan-chart-title">Monthly revenue by plan</h3><p className="muted">Current recurring subscription value</p></div><span className="muted">USD</span></div>
-          <div className="admin-bar-chart">{chartPlans.map(([plan, value]) => <div className="admin-bar-row" key={plan}><div className="admin-bar-label"><span>{plan}</span><strong>${value.mrr.toLocaleString()}</strong></div><div className="admin-bar-track"><span style={{ width: `${Math.max(4, value.mrr / maxPlanMrr * 100)}%` }} /></div><small>{value.count} subscription{value.count === 1 ? "" : "s"}</small></div>)}{!chartPlans.length && <p className="empty">No subscriptions to chart yet.</p>}</div>
+          <div className="admin-bar-chart">{chartPlans.map(([plan, value]) => <div className="admin-bar-row" key={plan}><div className="admin-bar-label"><span>{plan}</span><strong>${value.mrr.toLocaleString()}</strong></div><div className="admin-bar-track"><span style={{ transform: `scaleX(${value.mrr / maxPlanMrr})` }} /></div><small>{value.count} subscription{value.count === 1 ? "" : "s"}</small></div>)}{!chartPlans.length && <p className="empty">No subscriptions to chart yet.</p>}</div>
         </section>
         <section className="card admin-finance-chart" aria-labelledby="billing-status-chart-title">
           <div className="admin-directory-heading"><div><h3 id="billing-status-chart-title">Workspace billing status</h3><p className="muted">Subscription health at a glance</p></div><span className="muted">Count</span></div>
-          <div className="admin-bar-chart">{pipeline.map(item => <div className="admin-bar-row" key={item.label}><div className="admin-bar-label"><span>{item.label}</span><strong>{item.count}</strong></div><div className="admin-bar-track"><span style={{ width: `${Math.max(item.count ? 4 : 0, item.count / maxPipelineCount * 100)}%`, background: item.color }} /></div></div>)}</div>
+          <div className="admin-bar-chart">{pipeline.map(item => <div className="admin-bar-row" key={item.label}><div className="admin-bar-label"><span>{item.label}</span><strong>{item.count}</strong></div><div className="admin-bar-track"><span style={{ transform: `scaleX(${item.count / maxPipelineCount})`, background: item.color }} /></div></div>)}</div>
         </section>
       </div>
       <div className="admin-finance-grid">
