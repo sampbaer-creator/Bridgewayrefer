@@ -91,3 +91,14 @@ test("the cookie banner stays fixed and dismissing it does not move the homepage
   await banner.getByRole("button", { name: "Decline" }).click();
   await expect(settings).toBeFocused();
 });
+
+test("cookie settings preserve Global Privacy Control", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true });
+    localStorage.setItem("bridgeway.analytics-consent", "granted");
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Cookie settings" }).click();
+  await expect(page.getByRole("region", { name: "Cookie choices" })).toBeHidden();
+  await expect(page.locator('script[src*="googletagmanager.com/gtm.js"]')).toHaveCount(0);
+});
