@@ -13,7 +13,7 @@ const stages = [
 const routeX = ["22%", "51%", "78%"];
 const routeY = ["24%", "45%", "69%"];
 
-export default function ReferralMotion({ audience = "general" }: { audience?: "general" | "healthcare" | "trades" }) {
+export default function ReferralMotion({ audience = "general", id }: { id?: string; audience?: "general" | "healthcare" | "trades" }) {
   const [step, setStep] = useState(0);
   const [flight, setFlight] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -31,7 +31,7 @@ export default function ReferralMotion({ audience = "general" }: { audience?: "g
     setFlight(value => value + 1);
   }
 
-  return <section className="handoff referral-story" aria-label="Referral walkthrough">
+  return <section id={id} className="handoff referral-story" aria-label="Referral walkthrough">
     <div className="referral-story-copy">
       <h2>One tap starts the handoff.</h2>
       <p>From your partner’s card to your team’s inbox.</p>

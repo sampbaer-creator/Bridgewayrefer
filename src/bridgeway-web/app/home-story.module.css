@@ -1,0 +1,99 @@
+.home > section.cover {
+  position: relative;
+  top: auto;
+  isolation: isolate;
+  min-height: clamp(33rem, 81svh, 52rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.42fr);
+  background: var(--navy);
+}
+
+.cover > :global(.cover-copy) {
+  padding: clamp(32px, 5.5vw, 104px);
+}
+
+.cover > img {
+  min-height: 0;
+  max-height: none;
+  object-position: 53% center;
+  filter: saturate(.84);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px 22px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+
+.actions :global(.editorial-button) { margin-top: 0; }
+
+.chapterLink {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+}
+
+.home > :global(.referral-story) {
+  border-block: 0;
+  box-shadow: none;
+  scroll-margin-top: 12px;
+}
+
+.home > section.industries {
+  border-radius: 0;
+  color: var(--linen);
+  background: var(--navy);
+  box-shadow: none;
+}
+
+.industries :global(.industry-grid) > a {
+  position: relative;
+  display: grid;
+  align-items: end;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(18rem, 31vw, 30rem);
+  border: 1px solid rgb(255 255 255 / 26%);
+  border-radius: 4px;
+  color: var(--linen);
+}
+
+.industries img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+.industryCopy {
+  position: relative;
+  padding: clamp(18px, 3vw, 36px);
+  background: linear-gradient(180deg, rgb(13 23 36 / 75%), rgb(13 23 36 / 97%));
+}
+
+.industryCopy h3 { margin-top: 0; gap: .5rem; }
+.industryCopy h3 span { font: 400 .65em/1.5 var(--font-body); }
+.industryCopy p { margin: .45rem 0 0; }
+.industries a:focus-visible { outline-color: var(--linen); }
+
+@media (max-width: 720px) {
+  .home > section.cover { min-height: 0; grid-template-columns: minmax(0, 1fr); }
+  .cover > img { height: clamp(16rem, 70vw, 23rem); }
+  .industries :global(.industry-grid) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+    overflow: visible;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .industries img { transition: scale 720ms cubic-bezier(.2,.7,.25,1); }
+  .industries a:is(:hover, :focus-visible) img { scale: 1.06; }
+  .chapterLink span { transition: translate 220ms ease-out; }
+  .chapterLink:is(:hover, :focus-visible) span { translate: 0 3px; }
+}
