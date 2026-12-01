@@ -1,4 +1,5 @@
 "use client";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -11,6 +12,7 @@ const publicLinks = [
 
 export default function Header() {
   const path = usePathname();
+  const reducedMotion = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuReady, setMenuReady] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
@@ -36,7 +38,9 @@ export default function Header() {
   const internal = staff || admin;
   const navLinks = <>{publicLinks.map(({ label, href }) => (
     <Link key={href} href={href} aria-current={path === href ? "page" : undefined} onClick={() => setMenuOpen(false)}>{label}</Link>
-  ))}<details className="about-menu" key={path} onKeyDown={e => { if (e.key === "Escape") { e.currentTarget.open = false; e.currentTarget.querySelector("summary")?.focus(); } }}><summary>About</summary><div>{[["FAQ","/faq"],["Blog","/blog"],["Our Story","/our-story"]].map(([label, href]) => <Link key={href} href={href} onClick={e => { e.currentTarget.closest("details")?.removeAttribute("open"); setMenuOpen(false); }}>{label}</Link>)}</div></details></>;
+  ))}<details className="about-menu" key={path} onKeyDown={e => { if (e.key === "Escape" && e.currentTarget.open) { e.stopPropagation(); e.currentTarget.open = false; e.currentTarget.querySelector("summary")?.focus(); } }}><summary>About</summary><div>{[["FAQ","/faq"],["Blog","/blog"],["Our Story","/our-story"]].map(([label, href]) => <Link key={href} href={href} onClick={e => { e.currentTarget.closest("details")?.removeAttribute("open"); setMenuOpen(false); }}>{label}</Link>)}</div></details></>;
+
+  const walkthrough = ["/signup", "/sign-in"].includes(path) ? "/contact#walkthrough" : "#walkthrough";
 
   return <header className={internal ? "site-header" : "site-header public-header"}><div className="header-inner">
     <Link className="brand" href="/" aria-label="BridgeWayRefer home">
@@ -46,14 +50,18 @@ export default function Header() {
       <nav className="public-nav" aria-label="Main navigation">{navLinks}</nav>
       <div className="public-header-actions">
         <Link className="public-nav-signin" href="/sign-in" aria-current={path === "/sign-in" ? "page" : undefined}>Sign in</Link>
-        <Link className="public-nav-cta" href={["/signup", "/sign-in"].includes(path) ? "/contact#walkthrough" : "#walkthrough"}>Request a walkthrough</Link>
+        <Link className="public-nav-cta" href={walkthrough}>Request a walkthrough</Link>
         <button ref={menuToggle} type="button" className="menu-toggle" disabled={!menuReady} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen(open => !open)}><span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span></button>
       </div>
     </>}
   </div>
-  {!internal && <nav className="mobile-menu" id="mobile-menu" aria-label="Mobile navigation" hidden={!menuOpen}>
+  {!internal && <motion.nav className="mobile-menu" id="mobile-menu" aria-label="Mobile navigation"
+    aria-hidden={!menuOpen} inert={!menuOpen} initial={false}
+    animate={{ y: menuOpen || reducedMotion ? 0 : -12, opacity: menuOpen ? 1 : 0 }}
+    transition={reducedMotion ? { duration: 0 } : { type: "spring", visualDuration: 0.3, bounce: 0 }}>
     {navLinks}
     <Link href="/sign-in" onClick={() => setMenuOpen(false)}>Sign in</Link>
-  </nav>}
+    <Link className="mobile-walkthrough" href={walkthrough} onClick={() => setMenuOpen(false)}>Request a walkthrough</Link>
+  </motion.nav>}
   </header>;
 }
