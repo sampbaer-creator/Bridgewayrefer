@@ -1,0 +1,88 @@
+"use client";
+
+import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, animate } from "motion/react";
+import { useEffect, useState } from "react";
+import type { Report } from "../lib/api";
+
+const countFormat = new Intl.NumberFormat("en-US");
+const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+
+export function DashboardCount({ value, currency = false }: { value?: number | null; currency?: boolean }) {
+  const reduced = useReducedMotion();
+  const counter = useMotionValue(0);
+  const [displayed, setDisplayed] = useState(0);
+  const format = (number: number) => currency
+    ? "$" + countFormat.format(Math.round(number * 100) / 100)
+    : countFormat.format(Math.round(number));
+  useMotionValueEvent(counter, "change", setDisplayed);
+
+  useEffect(() => {
+    if (value == null) return;
+    if (reduced || document.hidden) {
+      counter.set(value);
+      return;
+    }
+    const animation = animate(counter, value, { duration: 0.24, ease: [0.22, 1, 0.36, 1] });
+    return () => animation.stop();
+  }, [counter, reduced, value]);
+
+  if (value == null) return <>—</>;
+  return <><span className="sr-only">{format(value)}</span><span aria-hidden="true" className="bw-rolling-count">{format(reduced ? value : displayed)}</span></>;
+}
+
+export function DashboardIndicator({ group }: { group: string }) {
+  const reduced = useReducedMotion();
+  return <motion.span aria-hidden="true" className="bw-dashboard-indicator" layoutId={reduced ? undefined : group}
+    transition={{ type: "spring", stiffness: 500, damping: 40 }} />;
+}
+
+export function DashboardSkeleton() {
+  return <div className="bw-dashboard-skeleton" aria-hidden="true"><span /><span /><span /></div>;
+}
+
+export function ReferralActivityChart({ trend }: { trend: Report["trend"] }) {
+  const [mode, setMode] = useState<"Bars" | "Dots" | "Line">("Bars");
+  const [selected, setSelected] = useState("");
+  const entries = trend.map(row => ({ ...row, label: monthFormat.format(new Date(row.month + "-15T12:00:00Z")) }));
+  const current = entries.find(row => row.month === selected) ?? entries.at(-1);
+  const peak = Math.max(1, ...entries.flatMap(row => [row.opens, row.total]));
+  const chartWidth = 480;
+  const column = chartWidth / Math.max(1, entries.length);
+  const baseline = 126;
+  const scale = (count: number) => count / peak * 112;
+  const series = [{ key: "opens", color: "opens-key" }, { key: "total", color: "forms-key" }] as const;
+
+  return <div className="bw-activity-chart">
+    <div className="bw-chart-controls">
+      <div className="bw-chart-modes" role="group" aria-label="Chart style">
+        {(["Bars", "Dots", "Line"] as const).map(option => <button key={option} type="button" aria-pressed={option === mode}
+          onClick={() => setMode(option)}>{option}</button>)}
+      </div>
+      <label className="sr-only" htmlFor="activity-chart-month">Activity month</label>
+      <select id="activity-chart-month" value={current?.month ?? ""} onChange={event => setSelected(event.target.value)}>
+        {entries.map(row => <option key={row.month} value={row.month}>{row.label}</option>)}
+      </select>
+    </div>
+    <svg key={mode} className="bw-chart-visual" viewBox={`0 0 ${chartWidth} 132`} aria-hidden="true">
+      {current && <rect className="bw-chart-selection" x={entries.indexOf(current) * column} width={column} height="132" rx="6" />}
+      {series.map(({ key, color }, seriesIndex) => <g className={color} key={key}>
+        {mode === "Line" && <polyline className="bw-chart-line" pathLength={1}
+          points={entries.map((row, i) => `${(i + 0.5) * column},${baseline - scale(row[key])}`).join(" ")} />}
+        {entries.map((row, i) => {
+          const center = (i + 0.5) * column;
+          const offset = Math.min(column * 0.21, 9);
+          const x = center + (seriesIndex ? offset : -offset);
+          const height = scale(row[key]);
+          if (mode === "Line") return <circle key={row.month} cx={center} cy={baseline - height} r="3" />;
+          if (mode === "Dots") return <g key={row.month} className="bw-chart-column">
+            {Array.from({ length: height ? Math.ceil(height / 9) : 0 }, (_, dot) =>
+              <circle key={dot} cx={x} cy={baseline - 3 - dot * 9} r={Math.min(offset * 0.55, 3)} />)}
+          </g>;
+          return <rect key={row.month} className="bw-chart-column" x={x - offset * 0.65} y={baseline - height}
+            width={offset * 1.3} height={height} rx="3" />;
+        })}
+      </g>)}
+    </svg>
+    {current && <p className="bw-chart-readout"><strong>{current.label}</strong><span>{countFormat.format(current.opens)} card taps</span><span>{countFormat.format(current.total)} forms received</span></p>}
+  </div>;
+}

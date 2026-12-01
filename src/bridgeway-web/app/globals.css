@@ -2252,3 +2252,107 @@ body { background: var(--linen); color: var(--navy); }
     }
   }
 }
+
+/* Dashboard motion follows the existing navigation and card layout. */
+:is(.staff-sidebar-nav a, .admin-navigation button, .admin-mobile-tabs button):has(> .bw-dashboard-indicator) {
+  position: relative;
+}
+.bw-dashboard-indicator {
+  position: absolute;
+  inset: auto 28% 3px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: .55;
+  pointer-events: none;
+}
+:is(.staff-sidebar-nav, .admin-navigation) .bw-dashboard-indicator {
+  inset: 25% auto 25% 2px;
+  height: auto;
+  width: 2px;
+}
+.bw-rolling-count { font-variant-numeric: tabular-nums; }
+.bw-dashboard-skeleton { display: grid; gap: 8px; width: min(100%, 18rem); margin: .75rem auto; }
+.bw-dashboard-skeleton span { height: .65rem; border-radius: 999px; background: var(--sky); }
+.bw-dashboard-skeleton span:nth-child(2) { width: 84%; }
+.bw-dashboard-skeleton span:nth-child(3) { width: 60%; }
+
+.bw-activity-chart { min-width: 0; }
+.bw-chart-controls, .bw-chart-modes, .bw-chart-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+.bw-chart-controls { justify-content: space-between; padding-block: .75rem .25rem; }
+.bw-chart-modes button, .bw-chart-controls select {
+  min-height: 44px;
+  padding: .35rem .65rem;
+  border: 1px solid var(--sky);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: .85rem;
+}
+.bw-chart-modes button[aria-pressed="true"] { background: var(--sky); color: var(--navy); }
+.bw-chart-visual { display: block; width: 100%; height: clamp(112px, 17vw, 205px); overflow: visible; }
+.bw-chart-visual .opens-key { color: var(--accent); fill: currentColor; }
+.bw-chart-visual .forms-key { color: var(--blue); fill: currentColor; }
+.bw-chart-line { fill: none; stroke: currentColor; stroke-width: 2; }
+.bw-chart-selection { fill: var(--sky); opacity: .45; }
+.bw-chart-readout { gap: .35rem .75rem; font-size: .85rem; margin: .5rem 0 0; }
+.admin-bar-track span { transform-origin: left; transition: none; }
+.bw-referral-saved { display: inline-block; width: .45rem; height: .45rem; position: absolute; translate: -.7rem .5em; border-radius: 50%; background: currentColor; opacity: 0; pointer-events: none; }
+.staff-shell .referral-detail-panel[open] {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(100%, 32rem);
+  max-width: none;
+  max-height: 100dvh;
+  height: 100dvh;
+  padding: 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 760px) {
+  .staff-shell .referral-detail-panel[open] {
+    inset: 0;
+    width: 100%;
+    border-radius: 0;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bw-dashboard-skeleton span { animation: bw-dashboard-loading 1.4s ease-in-out infinite alternate; }
+  .staff-overview-metric, .admin-metrics > div, .admin-finance-metrics > div {
+    animation: bw-dashboard-enter 220ms cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+  :is(.staff-overview-metric, .admin-metrics > div, .admin-finance-metrics > div):nth-child(2) { animation-delay: 35ms; }
+  :is(.staff-overview-metric, .admin-metrics > div, .admin-finance-metrics > div):nth-child(3) { animation-delay: 58ms; }
+  :is(.staff-overview-metric, .admin-finance-metrics > div):nth-child(4) { animation-delay: 72ms; }
+  .referral-detail-panel[open] { animation: bw-dashboard-drawer 250ms cubic-bezier(.22, 1, .36, 1) both; }
+  .admin-more-sheet[open] { animation: bw-dashboard-sheet 250ms cubic-bezier(.22, 1, .36, 1) both; }
+  .bw-chart-column {
+    transform-box: view-box;
+    transform-origin: center 95.45%;
+    animation: bw-dashboard-column 245ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .bw-chart-line { stroke-dasharray: 1; animation: bw-dashboard-line 280ms cubic-bezier(.22, 1, .36, 1) both; }
+  .admin-bar-track span { transition: transform 245ms cubic-bezier(.22, 1, .36, 1); animation: bw-dashboard-bar 245ms cubic-bezier(.22, 1, .36, 1) backwards; }
+  .bw-referral-saved { animation: bw-dashboard-confirm 900ms ease-out; }
+  :is(.staff-inline-detail-toggle, .bw-chart-modes button, .admin-mobile-tabs button):active { transform: scale(.97); }
+}
+@keyframes bw-dashboard-enter { from { opacity: 0; transform: translateY(6px); } }
+@keyframes bw-dashboard-drawer { from { transform: translateX(24px); } }
+@keyframes bw-dashboard-sheet { from { transform: translateY(22px); } }
+@keyframes bw-dashboard-column { from { opacity: 0; transform: scaleY(.14); } }
+@keyframes bw-dashboard-bar { from { opacity: 0; transform: scaleX(.04); } }
+@keyframes bw-dashboard-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes bw-dashboard-loading { from { opacity: .45; } }
+@keyframes bw-dashboard-confirm { from { opacity: 1; } to { opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bw-request-contacted { animation: bw-dashboard-enter 180ms cubic-bezier(.22, 1, .36, 1) backwards; }
+}
