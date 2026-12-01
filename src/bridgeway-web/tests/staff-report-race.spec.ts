@@ -11,7 +11,7 @@ function report(month: string): Report {
   };
 }
 
-async function dashboard(page: Page) {
+async function dashboard(page: Page, withReferral = false) {
   await page.addInitScript(() => { localStorage.setItem("bridgeway.workspace", "demo-business"); sessionStorage.setItem("bridgeway.testMonth", "2026-11"); });
   // Deliberately ignore analytics cancellation: late responses must also be rejected
   // by request ownership, even if a transport does not honor AbortSignal.
@@ -26,9 +26,16 @@ async function dashboard(page: Page) {
     if (url.pathname.endsWith("/analytics")) {
       const month = url.searchParams.get("month");
       if (month) { pending.set(month, [...pending.get(month) || [], route]); return; }
-      await route.fulfill({ json: report("2026-11") });
+      const current = report("2026-11");
+      await route.fulfill({ json: withReferral ? { ...current,
+        trend: [...months.slice(1).reverse().flatMap(month => report(month).trend), ...current.trend],
+      } : current });
     } else if (url.pathname.endsWith("/session")) await route.fulfill({ json: { businessId: "demo-business", role: "Admin", businesses: [{ businessId: "demo-business", name: "Fictional Demo", role: "Admin" }] } });
-    else if (url.pathname.endsWith("/referrals")) await route.fulfill({ json: { referrals: [], limited: false } });
+    else if (url.pathname.endsWith("/referrals")) await route.fulfill({ json: { referrals: withReferral ? [{
+      id: "preview-referral", name: "Jordan Lee", email: "jordan@example.invalid", phone: "8015550100",
+      partnerName: "Meadow Clinic", status: "New", createdAt: "2026-11-19T00:00:00Z", etag: "preview",
+    }] : [], limited: false } });
+    else if (url.pathname.endsWith("/history")) await route.fulfill({ json: { history: [] } });
     else if (url.pathname.endsWith("/doctors")) await route.fulfill({ json: { doctors: [] } });
     else if (url.pathname.endsWith("/partners")) await route.fulfill({ json: { partners: [] } });
     else if (url.pathname.endsWith("/offices")) await route.fulfill({ json: { offices: [] } });
@@ -151,7 +158,7 @@ test("activity chart changes views without changing the report and honors reduce
   const chart = page.getByRole("region", { name: "Monthly referral activity" });
   await expect(chart.getByText("22 card taps")).toBeVisible();
   await expect(chart.getByText("11 forms received")).toBeVisible();
-  for (const [view, mark] of [["Dots", "circle"], ["Line", "circle"], ["Bars", "rect.bw-chart-column"]]) {
+  for (const [view, mark] of [["Dots", "g.bw-chart-column rect"], ["Line", "circle"], ["Bars", "rect.bw-chart-column"]]) {
     const control = chart.getByRole("button", { name: view });
     await control.click();
     await expect(control).toHaveAttribute("aria-pressed", "true");
@@ -162,4 +169,56 @@ test("activity chart changes views without changing the report and honors reduce
     await expect(chart.getByText("11 forms received")).toBeVisible();
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+
+test("overview activity opens the referral in place and restores focus", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await dashboard(page, true);
+  await page.evaluate(() => { location.hash = "overview"; });
+  const activity = page.getByRole("region", { name: "Referral activity", exact: true });
+  await expect(activity.getByRole("heading", { name: "Forms received" })).toBeVisible();
+  const row = page.getByRole("region", { name: "Recent activity" }).getByRole("button", { name: /Jordan Lee/ });
+  await expect(row).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Staff shortcuts" })).toBeVisible();
+  await expect(activity.locator(".workbench-headline .bw-rolling-count")).toHaveText("11");
+  await page.screenshot({ path: testInfo.outputPath("staff-overview-desktop.png"), animations: "disabled" });
+  await row.click();
+  await expect(page.getByRole("dialog", { name: "Jordan Lee" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(row).toBeFocused();
+  await expect(page).toHaveURL(/#overview$/);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("navigation", { name: "Staff shortcuts" })).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const tabs = page.getByRole("navigation", { name: "Primary staff sections" });
+  await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "location");
+  const more = tabs.getByRole("button", { name: "More" });
+  await more.click();
+  await expect(page.getByRole("complementary", { name: "Staff workspace navigation" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+  await tabs.getByRole("link", { name: "Inbox" }).click();
+  await expect(page).toHaveURL(/#inbox$/);
+  await expect(tabs.getByRole("link", { name: "Inbox" })).toHaveAttribute("aria-current", "location");
+  await tabs.getByRole("link", { name: "Overview" }).click();
+  await page.screenshot({ path: testInfo.outputPath("staff-overview-mobile.png"), fullPage: true, animations: "disabled" });
+});
+
+
+test("overview distinguishes an all-zero report from chart loading", async ({ page }) => {
+  await dashboard(page);
+  await page.route(/\/api\/staff\/analytics.*[?&]month=2026-10(?:&|$)/, route => {
+    const selected = report("2026-10");
+    return route.fulfill({ json: { ...selected, total: 0, linkOpens: 0, previousTotal: 0,
+      trend: selected.trend.map(month => ({ ...month, total: 0, opens: 0 })),
+    } });
+  });
+  await page.evaluate(() => { location.hash = "overview"; });
+  await page.getByLabel("Overview month").selectOption("2026-10");
+  const chart = page.getByRole("region", { name: "Monthly referral activity" });
+  await expect(chart.getByText("No referral activity in this period")).toBeVisible();
+  await expect(chart.getByText("0 forms received")).toBeVisible();
+  await expect(chart.locator(".bw-chart-column, .bw-chart-selection")).toHaveCount(0);
 });

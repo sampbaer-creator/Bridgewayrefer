@@ -334,6 +334,19 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   ];
   const maxPipelineCount = Math.max(1, ...pipeline.map(item => item.count));
   return <main className="dashboard dashboard-wide admin-workspace admin-console" id="main-content">
+    <nav className="workbench-icon-rail" aria-label="Platform shortcuts">
+      <a className="workbench-mark" href="/" aria-label="BridgeWay home"><img src="/brand-mark-square.png" alt="" width={32} height={32} /></a>
+      {([
+        ["businesses", "Open businesses"], ["cards", "Open NFC cards"],
+        ["requests", "Open walkthrough requests"], ["financial", "Open financial overview"],
+      ] as const).map(([key, label]) => {
+        const Icon = adminIcons[key];
+        return <button key={key} type="button" aria-label={label} title={label} aria-current={tab === key ? "page" : undefined}
+          onClick={() => navigateAdminTab(key)}>
+          {tab === key && <DashboardIndicator group="admin-icon-rail" />}<Icon size={20} aria-hidden="true" />
+        </button>;
+      })}
+    </nav>
     <nav className="section-nav admin-tabs" aria-label="Admin sections" onKeyDown={event => {
       if (event.key !== "Escape" || !navigationOpen) return;
       setNavigationOpen(false);
@@ -450,11 +463,38 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     {session?.canonicalOriginReady === false && <p className="notice">Public URLs currently use {session.publicOrigin}. Coordinate the API PublicOrigin and Microsoft callback registration for https://bridgewayrefer.com before customer onboarding.</p>}
     {session && (!session.acceptingGlobally || !session.smtpConfigured || !session.stripeConfigured) && <p className="notice">{!session.acceptingGlobally && "Global intake is off (AcceptReferrals). "}{!session.smtpConfigured && "Email alerts are not configured (SMTP). "}{!session.stripeConfigured && "Stripe billing is not configured."}</p>}
 
-    {tab === "businesses" && totals && <dl className="admin-metrics">
-      <div><Building2 className="admin-metric-icon" size={22} aria-hidden="true" /><dt>Businesses</dt><dd><DashboardCount value={totals.businesses} /> <span className="admin-metric-note">{businesses.filter(x => liveState(x, session) === "Live").length} live</span></dd></div>
-      <div><Radio className="admin-metric-icon" size={22} aria-hidden="true" /><dt>Card taps</dt><dd><DashboardCount value={totals.taps} /> <span className="admin-metric-note">{totals.cards} cards issued</span></dd></div>
-      <div><ClipboardList className="admin-metric-icon" size={22} aria-hidden="true" /><dt>Referrals submitted</dt><dd><DashboardCount value={totals.referrals} /></dd></div>
-    </dl>}
+    {tab === "businesses" && totals && <section className="card workbench-admin-summary workbench-activity" aria-label="Platform activity">
+      <div className="workbench-activity-body">
+        <div className="workbench-headline">
+          <h2>Businesses</h2>
+          <strong><DashboardCount value={totals.businesses} /></strong>
+          <p>{businesses.filter(business => liveState(business, session) === "Live").length} live</p>
+        </div>
+        <div className="workbench-admin-overview">
+          <div className="workbench-admin-billing">
+            <h2>Billing status</h2>
+            {pipeline.some(item => item.count > 0) ? <ul>{pipeline.map(item => <li key={item.label}>
+              <div><span>{item.label}</span><strong>{item.count}</strong></div>
+              <div className="admin-bar-track" aria-hidden="true"><span style={{ transform: `scaleX(${item.count / maxPipelineCount})` }} /></div>
+            </li>)}</ul> : <p className="muted">No billing activity yet.</p>}
+          </div>
+          <div className="workbench-admin-actions">
+            <h2>Needs attention</h2>
+            <button type="button" onClick={() => navigateAdminTab("financial")}>
+              <span>Past-due billing</span><strong>{pipeline[2].count} →</strong>
+            </button>
+            <button type="button" onClick={() => navigateAdminTab("requests")}>
+              <span>Walkthrough requests</span><strong>{requests ? requests.filter(request => !request.contacted).length : "Open"} →</strong>
+            </button>
+        </div>
+        </div>
+      </div>
+      <dl className="workbench-metrics">
+        <div><dt>Card taps</dt><dd><DashboardCount value={totals.taps} /></dd></div>
+        <div><dt>Cards issued</dt><dd><DashboardCount value={totals.cards} /></dd></div>
+        <div><dt>Referrals submitted</dt><dd><DashboardCount value={totals.referrals} /></dd></div>
+      </dl>
+    </section>}
 
     {tab === "onboarding" && <AdminOnboarding />}
 
