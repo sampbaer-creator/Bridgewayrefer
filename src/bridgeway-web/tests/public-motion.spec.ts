@@ -88,7 +88,10 @@ test("the example referral arrives in the inbox and supports reduced motion", as
   await play.click();
   await expect(status).toContainText("Share contact details", { timeout: 1400 });
   await expect(status).toContainText("Give the referral an owner");
-  await expect(story.locator(".demo-inbox-row")).toContainText("Assigned to Alex");
+  await expect(story.locator(".demo-inbox-row")).toContainText("New");
+  await story.getByRole("button", { name: "Assign to me" }).click();
+  await expect(story.locator(".demo-inbox-row")).toContainText("Assigned");
+  await expect(status).toContainText("assigned to you");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await story.getByRole("button", { name: "Tap", exact: true }).click();
