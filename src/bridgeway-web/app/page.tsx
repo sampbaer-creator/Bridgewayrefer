@@ -1,20 +1,29 @@
 import Link from "next/link";
 import Image from "next/image";
 import ReferralMotion from "../components/ReferralMotion";
-import handoffPhoto from "../public/photos/referral-handoff.jpg";
+import styles from "./home.module.css";
 
 export const metadata = { title: "BridgeWay | Referrals, followed through", alternates: { canonical: "/" } };
 
 export default function HomePage() {
   return <main className="editorial" id="main-content">
-    <section className="cover referral-cover">
-      <div className="cover-copy">
-        <h1>Referrals, followed through.</h1>
-        <p>Turn a tap or QR scan into a referral your team can assign, track, and follow up on.</p>
-        <a className="editorial-button" href="#walkthrough">Request a walkthrough</a>
-      </div>
-      <div className="referral-cover-media">
-        <Image src={handoffPhoto} alt="" fill preload sizes="100vw" />
+    <section className={styles.hero}>
+      <div className={styles.spread}>
+        <div className={styles.intro}>
+          <h1>Every referral <em>has a next step.</em></h1>
+          <p>Give partners one link to send a referral. See who sent it, who owns it, and when your team follows up.</p>
+          <a href="#walkthrough">Request a walkthrough <span aria-hidden="true">↗</span></a>
+        </div>
+        <div className={styles.workspace} aria-label="Example of a referral in the workspace">
+          <div className={styles.caption}><span>Referral workspace</span><small>Example</small></div>
+          <h2>Jordan Lee</h2>
+          <p>Referred by Meadow Clinic</p>
+          <ol className={styles.timeline}>
+            <li><strong>Referral received</strong><span>Contact details submitted</span></li>
+            <li><strong>Assigned to Alex</strong><span>Care coordination team</span></li>
+            <li><strong>Follow-up scheduled</strong><span>Tomorrow at 9:00 AM</span></li>
+          </ol>
+        </div>
       </div>
     </section>
     <ReferralMotion />
