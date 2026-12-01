@@ -22,7 +22,7 @@ export function DashboardCount({ value, currency = false }: { value?: number | n
       counter.set(value);
       return;
     }
-    const animation = animate(counter, value, { duration: 0.24, ease: [0.22, 1, 0.36, 1] });
+    const animation = animate(counter, value, { duration: 0.72, ease: [0.2, 0.72, 0.25, 1] });
     return () => animation.stop();
   }, [counter, reduced, value]);
 
@@ -33,7 +33,7 @@ export function DashboardCount({ value, currency = false }: { value?: number | n
 export function DashboardIndicator({ group }: { group: string }) {
   const reduced = useReducedMotion();
   return <motion.span aria-hidden="true" className="bw-dashboard-indicator" layoutId={reduced ? undefined : group}
-    transition={{ type: "spring", stiffness: 500, damping: 40 }} />;
+    transition={{ type: "spring", stiffness: 245, damping: 29 }} />;
 }
 
 export function DashboardSkeleton() {
@@ -41,7 +41,7 @@ export function DashboardSkeleton() {
 }
 
 export function ReferralActivityChart({ trend }: { trend: Report["trend"] }) {
-  const [mode, setMode] = useState<"Bars" | "Dots" | "Line">("Bars");
+  const [mode, setMode] = useState<"Bars" | "Dots" | "Line">("Dots");
   const [selected, setSelected] = useState("");
   const entries = trend.map(row => ({ ...row, label: monthFormat.format(new Date(row.month + "-15T12:00:00Z")) }));
   const current = entries.find(row => row.month === selected) ?? entries.at(-1);
@@ -64,6 +64,7 @@ export function ReferralActivityChart({ trend }: { trend: Report["trend"] }) {
       </select>
     </div>
     <svg key={mode} className="bw-chart-visual" viewBox={`0 0 ${chartWidth} 132`} aria-hidden="true">
+      {[14, 42, 70, 98, 126].map(y => <line key={y} className="bw-chart-guide" x1="0" x2={chartWidth} y1={y} y2={y} />)}
       {current && <rect className="bw-chart-selection" x={entries.indexOf(current) * column} width={column} height="132" rx="6" />}
       {series.map(({ key, color }, seriesIndex) => <g className={color} key={key}>
         {mode === "Line" && <polyline className="bw-chart-line" pathLength={1}
@@ -74,12 +75,12 @@ export function ReferralActivityChart({ trend }: { trend: Report["trend"] }) {
           const x = center + (seriesIndex ? offset : -offset);
           const height = scale(row[key]);
           if (mode === "Line") return <circle key={row.month} cx={center} cy={baseline - height} r="3" />;
-          if (mode === "Dots") return <g key={row.month} className="bw-chart-column">
+          if (mode === "Dots") return <g key={row.month} className="bw-chart-column" style={{ animationDelay: Math.min(i * 31 + seriesIndex * 42, 210) + "ms" }}>
             {Array.from({ length: height ? Math.ceil(height / 9) : 0 }, (_, dot) =>
               <circle key={dot} cx={x} cy={baseline - 3 - dot * 9} r={Math.min(offset * 0.55, 3)} />)}
           </g>;
           return <rect key={row.month} className="bw-chart-column" x={x - offset * 0.65} y={baseline - height}
-            width={offset * 1.3} height={height} rx="3" />;
+            width={offset * 1.3} height={height} rx="3" style={{ animationDelay: Math.min(i * 31 + seriesIndex * 42, 210) + "ms" }} />;
         })}
       </g>)}
     </svg>
