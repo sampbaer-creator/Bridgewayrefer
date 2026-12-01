@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import ReferralMotion, { ReferralHero } from "../components/ReferralMotion";
+import ReferralMotion from "../components/ReferralMotion";
+import handoffPhoto from "../public/photos/referral-handoff.jpg";
 
 export const metadata = { title: "BridgeWay | Referrals, followed through", alternates: { canonical: "/" } };
 
@@ -12,8 +13,11 @@ export default function HomePage() {
         <p>Turn a tap or QR scan into a referral your team can assign, track, and follow up on.</p>
         <a className="editorial-button" href="#walkthrough">Request a walkthrough</a>
       </div>
-      <ReferralHero />
+      <div className="referral-cover-media">
+        <Image src={handoffPhoto} alt="" fill preload sizes="100vw" />
+      </div>
     </section>
+    <ReferralMotion />
     <section className="industry-section">
       <h2>Who we work with</h2>
       <div className="industry-grid">{[
@@ -24,6 +28,5 @@ export default function HomePage() {
         <h3>{title}</h3><p>{copy}</p>
       </Link>)}</div>
     </section>
-    <ReferralMotion />
   </main>;
 }
