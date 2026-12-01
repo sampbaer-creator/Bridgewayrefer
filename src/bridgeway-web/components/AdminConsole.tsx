@@ -334,6 +334,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   ];
   const maxPipelineCount = Math.max(1, ...pipeline.map(item => item.count));
   return <main className="dashboard dashboard-wide admin-workspace admin-console" id="main-content">
+    <button className="workspace-collapse" aria-label="Toggle admin sidebar" onClick={event => { const main = event.currentTarget.closest('main'); const collapsed = main?.classList.toggle('navigation-collapsed'); event.currentTarget.setAttribute('aria-expanded', String(!collapsed)); }} aria-expanded="true">☰</button>
     <nav className="workbench-icon-rail" aria-label="Platform shortcuts">
       <a className="workbench-mark" href="/" aria-label="BridgeWay home"><img src="/brand-mark-square.png" alt="" width={32} height={32} /></a>
       {([

@@ -1,2 +1,12 @@
-export const metadata = { title: "Frequently asked questions", alternates: { canonical: "/faq" } };
-export default function Page() { return <main className="editorial-article" id="main-content"><h1>Frequently asked questions</h1><details><summary>Does the customer need an app?</summary><p>No. Tapping the NFC card or scanning its QR code opens a form in the phone’s browser.</p></details><details><summary>Who receives the referral?</summary><p>The receiving business sees the referral in its inbox and can assign someone to follow up.</p></details><details><summary>Can we see which partner sent it?</summary><p>Yes. A partner-specific card or link identifies the source.</p></details></main>; }
+export const metadata = { title: "Frequently asked questions" };
+const questions = [
+["Does the customer need an app?", "No. A tap or QR scan opens the form in the phone’s browser."],
+["Who receives the referral?", "The receiving business sees it in its inbox and can assign someone to follow up."],
+["Can we see which partner sent it?", "Yes. A partner-specific card or link identifies the source."],
+["How do we get started?", "Request a walkthrough. We’ll discuss your offices and partners and help prepare your workspace."],
+["Can several people use the inbox?", "Authorized members can review requests, assign an owner, and update follow-up status."],
+["What if a phone cannot read NFC?", "The printed QR opens the same form through the phone’s camera. Test both before sharing cards."],
+["Where do staff sign in?", "Choose Microsoft or Google using the email invited to your workspace."],
+["Where do we manage billing?", "Workspace administrators can review billing and available subscription management options in the workspace."]
+];
+export default function Page() { return <main className="editorial-article faq-page" id="main-content"><p className="eyebrow">Good to know</p><h1>Frequently asked questions</h1><p>From the first tap to your team’s next call.</p>{questions.map(([q,a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}<p>Still have a question? <a href="/contact">Talk to BridgeWay →</a></p></main>; }

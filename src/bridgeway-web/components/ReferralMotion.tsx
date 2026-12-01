@@ -14,6 +14,7 @@ export default function ReferralMotion({ audience = "general" }: { audience?: "g
   const [step, setStep] = useState(0);
   const [run, setRun] = useState<number | null>(null);
   const [assigned, setAssigned] = useState(false);
+  const [paused, setPaused] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const interacted = useRef(false);
   const reducedMotion = useReducedMotion();
@@ -23,7 +24,7 @@ export default function ReferralMotion({ audience = "general" }: { audience?: "g
   const office = trades ? "Service desk" : "Receiving office";
 
   useEffect(() => {
-    if (run === null) return;
+    if (run === null || paused) return;
     if (reducedMotion) {
       setStep(2);
       setRun(null);
@@ -32,13 +33,14 @@ export default function ReferralMotion({ audience = "general" }: { audience?: "g
     const submit = window.setTimeout(() => setStep(1), 650);
     const receive = window.setTimeout(() => {
       setStep(2);
-      setRun(null);
     }, 1900);
+    const repeat = window.setTimeout(() => { if (!interacted.current) { setStep(0); setRun(previous => (previous ?? 0) + 1); } else setRun(null); }, 6500);
     return () => {
       window.clearTimeout(submit);
       window.clearTimeout(receive);
+      window.clearTimeout(repeat);
     };
-  }, [run, reducedMotion]);
+  }, [run, reducedMotion, paused]);
 
   function selectStep(index: number) {
     setRun(null);
@@ -110,7 +112,8 @@ export default function ReferralMotion({ audience = "general" }: { audience?: "g
       </div>
       <div className="demo-caption">
         <small>Example referral</small>
-        <button type="button" onClick={() => { rememberInteraction(); replay(); }}><RotateCcw size={16} aria-hidden="true" /> Play handoff</button>
+        <button type="button" onClick={() => setPaused(value => !value)} aria-pressed={paused}>{paused ? "Resume animation" : "Pause animation"}</button>
+        <button type="button" onClick={() => { interacted.current = false; setPaused(false); replay(); }}><RotateCcw size={16} aria-hidden="true" /> Replay</button>
       </div>
     </div>
   </section>;

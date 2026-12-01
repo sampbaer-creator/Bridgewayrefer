@@ -1,4 +1,19 @@
 /* BridgeWay design tokens and base styles */
+.workspace-collapse { display: none; }
+.about-menu[open] > div { border-radius: 16px; box-shadow: 0 12px 32px rgb(31 38 49 / 12%); }
+main.editorial > .industry-section { border-radius: 0; }
+.workbench-queues header a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 12px; border-radius: 10px; background: var(--workbench-tint); text-decoration: none; font-weight: 600; }
+.workbench-queues header a:hover { background: var(--line); }
+@media (min-width: 1050px) {
+  .workspace-collapse { display: block; position: fixed; left: 16px; bottom: 28px; z-index: 50; width: 36px; padding: 8px; background: var(--dashboard-rail); color: white; }
+  .staff-shell.navigation-collapsed, main.admin-console.navigation-collapsed { grid-template-columns: 60px 0 minmax(0, 1fr); }
+  .navigation-collapsed .staff-sidebar, .navigation-collapsed .section-nav.admin-tabs { visibility: hidden; overflow: hidden; padding: 0; width: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .staff-shell, main.admin-console { transition: grid-template-columns 550ms cubic-bezier(.22,1,.36,1); }
+  .is-revealed:not(:focus-within) { animation: bridgeway-soft-arrival 750ms cubic-bezier(.22,1,.36,1) both; }
+}
+@keyframes bridgeway-soft-arrival { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
 
 :root {
   --dashboard-rail: #1F2631;
@@ -2498,3 +2513,45 @@ body { background: var(--linen); color: var(--navy); }
   :is(.workbench-primary, .workbench-referral):active { scale: .97; }
 }
 @keyframes workbench-phone-sheet-close { to { transform: translateY(42px); opacity: 0; } }
+
+/* Consistent public surfaces and deliberate entrances. */
+.editorial > section:not(.cover), .walkthrough { box-shadow: none; }
+.editorial > section.industry-section { border-radius: 0; }
+.editorial .cover { min-height: min(760px, 82svh); }
+.editorial.referral-landing .cover { display: grid; grid-template-columns: 1fr 1fr; }
+.editorial.referral-landing .cover > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.product-journey { padding: clamp(32px, 7vw, 96px) max(24px, calc((100vw - 1200px)/2)); background: var(--paper); }
+.product-journey > h2 { max-width: 800px; }
+.journey-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; margin: 36px 0; }
+.journey-grid article { padding: 28px; border: 1px solid var(--line); border-radius: 16px; }
+.journey-grid h3 { font-size: 1.3rem; }
+.journey-number { float: right; color: var(--accent); font-variant-numeric: tabular-nums; }
+.journal-card { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; margin: 32px 0; text-decoration: none; }
+.journal-card img { width: 100%; height: 100%; object-fit: cover; }
+.journal-card > div { padding: 24px; }
+.journal-card h2 { font-size: 1.5rem; }
+.faq-page details { padding: 18px 0; }
+.faq-page summary { cursor: pointer; min-height: 32px; }
+.editorial-article, .bw-doc { max-width: 850px; }
+.about-menu[open] > div { border-radius: 16px; }
+.about-menu[open] > div a { padding: 8px 10px; border-radius: 8px; text-decoration: none; }
+.about-menu[open] > div a:hover { background: var(--line); }
+.demo-caption { flex-wrap: wrap; gap: 8px; }
+.document-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 36px; }
+.document-nav a { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: .85rem; text-decoration: none; }
+.bw-doc h2 { scroll-margin-top: 100px; padding-top: 20px; border-top: 1px solid var(--line); }
+.bw-page > .card { margin-block: 24px; }
+@media (prefers-reduced-motion: no-preference) {
+ .is-revealed:not(:focus-within) { animation: bridgeway-soft-arrival 750ms cubic-bezier(.22,1,.36,1) both; }
+ .journey-grid article:nth-child(2) { animation-delay: 70ms; }
+ .journey-grid article:nth-child(3) { animation-delay: 140ms; }
+ .referral-story-beat { animation-duration: 450ms; }
+ .faq-page details[open] > p { animation: bridgeway-soft-arrival 350ms ease-out; }
+}
+@media(max-width:760px) {
+ .editorial.referral-landing .cover, .journal-card, .journey-grid { grid-template-columns: 1fr; }
+ .editorial .cover { min-height: 0; }
+ .editorial.referral-landing .cover > img { height: 240px; }
+ .journal-card img { height: 220px; }
+ .product-journey { padding: 40px 20px; }
+}

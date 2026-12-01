@@ -82,7 +82,7 @@ test("the example referral arrives in the inbox and supports reduced motion", as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/how-it-works");
   const story = page.getByRole("region", { name: "Referral walkthrough" });
-  const play = story.getByRole("button", { name: "Play handoff" });
+  const play = story.getByRole("button", { name: "Replay", exact: true });
   const status = story.getByRole("status");
 
   await play.click();
