@@ -32,7 +32,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Properties) {
   const { growthSlug } = await params;
   const page = findPage(growthSlug);
-  return marketingMetadata("/" + growthSlug, page.title, page.description);
+  return marketingMetadata("/" + growthSlug, page.seoTitle ?? page.title, page.description);
 }
 
 export default async function GrowthPage({ params }: Properties) {
