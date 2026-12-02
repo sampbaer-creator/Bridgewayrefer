@@ -14,6 +14,15 @@ export default function Page() {
     <p>A general dentist recommends an endodontic consultation and gives the patient the specialist’s NFC card. The patient taps it to send a callback request. The specialist’s front desk can see which practice referred them, assign the call, and record when they reach the patient.</p>
     <ReferralMotion audience="dental" />
     <p>See <a href="/blog/nfc-referral-cards">how NFC referral cards work</a> or explore the <a href="/industries/healthcare">healthcare referral workflow</a>.</p>
+    <h2>Set up your referral workflow</h2>
+    <ul>
+      <li><a href="/dental-referral-management">Dental referral management</a></li>
+      <li><a href="/digital-dental-referral-cards">Digital dental referral cards</a></li>
+      <li><a href="/orthodontic-referral-form">Orthodontic referral form</a></li>
+      <li><a href="/oral-surgery-referral-form">Oral surgery referral form</a></li>
+      <li><a href="/endodontic-referral-form">Endodontic referral form</a></li>
+      <li><a href="/pediatric-dental-referral-form">Pediatric dental referral form</a></li>
+    </ul>
     <h2>Start with five referring offices</h2>
     <p>Choose the offices you want to pilot with, test each card and review attributed requests together after the first month. Use the <a href="/tools/referral-tracker">referring-office tracker</a> to record follow-up at the office level.</p>
     <p><a href="#walkthrough">Request a walkthrough</a> or <a href="/">see how BridgeWay works</a>.</p>

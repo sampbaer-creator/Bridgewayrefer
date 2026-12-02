@@ -18,6 +18,10 @@ export default function Page() {
     <section className="industry-section">
       <h2>Set up your first partner and measure the results</h2>
       <ul>
+        <li><a href="/referral-cards">Referral cards for local partners</a></li>
+        <li><a href="/referral-tracking-software">Referral tracking software</a></li>
+        <li><a href="/referral-management-software">Referral management software</a></li>
+        <li><a href="/referral-software-for-small-business">Referral software for small businesses</a></li>
         <li><a href="/blog/nfc-referral-cards">NFC card setup guide</a></li>
         <li><a href="/tools/referral-rate">Referral rate calculator</a></li>
         <li><a href="/tools/referral-roi">Referral ROI calculator</a></li>
