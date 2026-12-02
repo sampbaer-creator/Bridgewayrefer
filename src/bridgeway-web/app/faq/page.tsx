@@ -1,4 +1,5 @@
-export const metadata = { title: "Frequently asked questions" };
+import { marketingMetadata } from "../../lib/site";
+export const metadata = marketingMetadata("/faq", "NFC referral and workspace FAQ", "Get answers about tapping a referral card, sharing contact details, assigning callbacks, and setting up a BridgeWay workspace.");
 const questions = [
 ["Does the customer need an app?", "No. Tapping the NFC card opens the form in a compatible phone’s browser."],
 ["Who receives the referral?", "The receiving business sees it in its inbox and can assign someone to follow up."],

@@ -2,6 +2,7 @@ type Section = { title: string; copy: string };
 type PageLink = { href: string; label: string };
 type GrowthPage = {
   title: string;
+  seoTitle?: string;
   description: string;
   sections: Section[];
   related: string[];
@@ -16,6 +17,7 @@ const specialtySetup = {
 
 export const growthPages: Record<string, GrowthPage> = {
   "dental-referral-management": {
+    seoTitle: "Dental referral management software",
     title: "Dental referral management for specialist offices",
     description: "Give referring dentists NFC cards tied to their office. Track which patients request a callback and who on your team owns the follow-up.",
     sections: [
@@ -35,6 +37,7 @@ export const growthPages: Record<string, GrowthPage> = {
     related: ["/nfc-referral-card", "/dental-referral-management", "/bridgeway-vs-bright-referral"],
   },
   "orthodontic-referral-form": {
+    seoTitle: "Orthodontic referral form",
     title: "Orthodontic referral form for consultation requests",
     description: "Give general dentists a tap-to-open orthodontic callback form with the referring practice attached to each request.",
     sections: [
@@ -57,6 +60,7 @@ export const growthPages: Record<string, GrowthPage> = {
     related: ["/dental-referral-management", "/bridgeway-vs-caselink", "/security"],
   },
   "endodontic-referral-form": {
+    seoTitle: "Endodontic referral form",
     title: "Endodontic referral form for specialist callbacks",
     description: "Let patients request a call from your endodontic office after a general dentist hands them an NFC referral card.",
     sections: [
@@ -68,6 +72,7 @@ export const growthPages: Record<string, GrowthPage> = {
     related: ["/dental-referral-management", "/digital-dental-referral-cards", "/security"],
   },
   "pediatric-dental-referral-form": {
+    seoTitle: "Pediatric dental referral form",
     title: "Pediatric dental referral form for parent callbacks",
     description: "Give referring offices an NFC card that opens a form for a parent or caregiver to request a callback from your pediatric dental office.",
     sections: [
@@ -79,6 +84,7 @@ export const growthPages: Record<string, GrowthPage> = {
     related: ["/dental-referral-management", "/digital-dental-referral-cards", "/healthcare-security-baa"],
   },
   "referral-cards": {
+    seoTitle: "Referral cards for local partners",
     title: "Referral cards for businesses that work with partners",
     description: "Hand customers a physical referral card, keep track of which partner sent them, and give your team a place to follow up.",
     sections: [
@@ -88,6 +94,7 @@ export const growthPages: Record<string, GrowthPage> = {
     related: ["/nfc-referral-card", "/digital-dental-referral-cards", "/contractor-referral-tracking"],
   },
   "nfc-referral-card": {
+    seoTitle: "NFC referral cards for businesses",
     title: "NFC referral cards that open your form with a tap",
     description: "See what happens when a customer taps a physical BridgeWay NFC referral card and asks your team to contact them.",
     sections: [
@@ -97,6 +104,7 @@ export const growthPages: Record<string, GrowthPage> = {
     related: ["/blog/nfc-referral-cards", "/referral-cards", "/referral-tracking-software"],
   },
   "referral-tracking-software": {
+    seoTitle: "Referral tracking software",
     title: "Referral tracking software for partner introductions",
     description: "Track who sent a referral, who owns the callback, and what happened next in BridgeWay’s shared inbox.",
     sections: [
@@ -106,6 +114,7 @@ export const growthPages: Record<string, GrowthPage> = {
     related: ["/referral-management-software", "/tools/referral-rate", "/tools/referral-tracker"],
   },
   "referral-management-software": {
+    seoTitle: "Referral management software",
     title: "Referral management software for the team doing the follow-up",
     description: "Give your team a shared place to assign referrals, keep a contact history, and manage follow-up after an NFC card handoff.",
     sections: [
@@ -115,6 +124,7 @@ export const growthPages: Record<string, GrowthPage> = {
     related: ["/referral-tracking-software", "/dental-referral-management", "/referral-software-for-small-business"],
   },
   "referral-software-for-small-business": {
+    seoTitle: "Referral software for small businesses",
     title: "Referral software for small businesses with local partners",
     description: "Give local partners NFC referral cards and keep every submitted callback request in one place.",
     sections: [
@@ -133,6 +143,7 @@ export const growthPages: Record<string, GrowthPage> = {
     related: ["/industries/trades", "/referral-tracking-software", "/compare-referral-software"],
   },
   "med-spa-referral-tracking": {
+    seoTitle: "Med spa referral tracking",
     title: "Med spa referral tracking for consultation callbacks",
     description: "Let partner businesses share an NFC card that opens a call request for your front desk.",
     sections: [
@@ -142,6 +153,7 @@ export const growthPages: Record<string, GrowthPage> = {
     related: ["/industries/healthcare", "/healthcare-security-baa", "/nfc-referral-card"],
   },
   "real-estate-referral-tracking": {
+    seoTitle: "Real estate referral tracking",
     title: "Real estate referral tracking for local introductions",
     description: "Use partner-assigned NFC cards to capture callback requests and track who will contact each prospect.",
     sections: [
@@ -181,6 +193,7 @@ export const growthPages: Record<string, GrowthPage> = {
     related: ["/dental-referral-management", "/healthcare-security-baa", "/bridgeway-vs-refera"],
   },
   "compare-referral-software": {
+    seoTitle: "Compare referral software for local businesses",
     title: "BridgeWay, Referral Rock, Snoball, and Get The Referral",
     description: "Compare referral software for physical NFC handoffs, customer rewards, and home-service review campaigns.",
     sections: [
@@ -193,6 +206,7 @@ export const growthPages: Record<string, GrowthPage> = {
     related: ["/contractor-referral-tracking", "/referral-software-for-small-business", "/tools/referral-roi"],
   },
   "orthodontic-marketing-ideas": {
+    seoTitle: "Orthodontic marketing for dentist referrals",
     title: "Orthodontic marketing ideas for a practice that relies on dentist referrals",
     description: "Give referring dentists a clear way to introduce patients, then review what happens from the handoff through your first contact.",
     sections: [
@@ -202,6 +216,7 @@ export const growthPages: Record<string, GrowthPage> = {
     related: ["/orthodontic-referral-form", "/digital-dental-referral-cards", "/tools/referral-tracker"],
   },
   "dental-marketing-ideas": {
+    seoTitle: "Dental marketing ideas for local referrals",
     title: "Dental marketing ideas for building a local referral network",
     description: "Start with the practices that already refer to you. Give them a clear handoff and a reason to keep your contact information close.",
     sections: [
