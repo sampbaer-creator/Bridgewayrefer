@@ -1,5 +1,28 @@
 import ProductJourney from "../../components/ProductJourney";
-import Image from "next/image";
 import ReferralMotion from "../../components/ReferralMotion";
-export const metadata = { title: "From tap to follow-up", alternates: { canonical: "/how-it-works" } };
-export default function Page() { return <main id="main-content" className="editorial referral-landing"><section className="cover"><div className="cover-copy"><h1>From tap to follow-up</h1><p>Give each partner their own card or QR link. A customer opens your form and shares their contact details. Your team sees the referral source, assigns an owner and records the outcome.</p><a className="editorial-button" href="#walkthrough">Request a walkthrough</a></div><Image src="/photos/office.jpg" width={1440} height={960} sizes="(max-width: 720px) 100vw, 55vw" alt="" /></section><ReferralMotion audience="general" /><ProductJourney audience="general" /></main>; }
+import { marketingMetadata } from "../../lib/site";
+
+export const metadata = marketingMetadata("/how-it-works", "How NFC Referral Tracking Works", "Assign an NFC referral card to a partner, test the tap, and see how referrals reach your team for follow-up.");
+
+export default function Page() {
+  return <main id="main-content" className="editorial referral-landing">
+    <section className="cover home-cover">
+      <div className="cover-copy">
+        <h1>From tap to follow-up</h1>
+        <p>Give each partner an NFC card. When a customer taps it, your branded form opens and your team can see who sent the referral.</p>
+        <a className="editorial-button" href="#walkthrough">Request a walkthrough</a>
+      </div>
+      <ReferralMotion audience="general" hero />
+    </section>
+    <ProductJourney audience="general" />
+    <section className="industry-section">
+      <h2>Set up your first partner and measure the results</h2>
+      <ul>
+        <li><a href="/blog/nfc-referral-cards">NFC card setup guide</a></li>
+        <li><a href="/tools/referral-rate">Referral rate calculator</a></li>
+        <li><a href="/tools/referral-roi">Referral ROI calculator</a></li>
+        <li><a href="/tools/referral-tracker">Referring-office tracker</a></li>
+      </ul>
+    </section>
+  </main>;
+}

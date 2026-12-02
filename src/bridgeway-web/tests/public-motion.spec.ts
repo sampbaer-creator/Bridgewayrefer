@@ -4,11 +4,11 @@ test("the homepage hero is visible during its entrance and skips motion when req
   await page.goto("/");
   const hero = page.locator(".home-cover");
   const heading = hero.getByRole("heading", { level: 1 });
-  const photo = hero.getByRole("img");
+  const card = hero.locator(".bw-physical-card");
   const action = hero.getByRole("link", { name: "Request a walkthrough" });
 
-  await expect(photo).toHaveCSS("animation-duration", "0.7s");
-  await expect(photo).toHaveCSS("opacity", "1");
+  await expect(card).toHaveCSS("animation-duration", "1.65s");
+  await expect(card).toHaveCSS("opacity", "1");
   await expect(heading).toHaveCSS("opacity", "1");
   await action.focus();
   await expect(action).toBeFocused();
@@ -16,7 +16,7 @@ test("the homepage hero is visible during its entrance and skips motion when req
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(heading).toHaveCSS("animation-name", "none");
-  await expect(photo).toHaveCSS("animation-name", "none");
+  await expect(card).toHaveCSS("animation-name", "none");
   await expect(hero).not.toHaveCSS("position", "sticky");
 });
 
@@ -36,7 +36,7 @@ test("public content stays visible when an observer never reports an intersectio
   await expect(form).toHaveCSS("opacity", "1");
   await expect(page).toHaveURL(/#walkthrough$/);
   await page.emulateMedia({ media: "print" });
-  await expect(page.locator(".home-cover > img")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".home-cover .bw-physical-card")).toHaveCSS("animation-name", "none");
   await expect(form).toHaveCSS("opacity", "1");
 });
 
@@ -82,12 +82,11 @@ test("the example referral arrives in the inbox and supports reduced motion", as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/how-it-works");
   const story = page.getByRole("region", { name: "Referral walkthrough" });
-  const play = story.getByRole("button", { name: "Replay", exact: true });
   const status = story.getByRole("status");
 
-  await play.click();
-  await expect(status).toContainText("Share contact details", { timeout: 1400 });
-  await expect(status).toContainText("Give the referral an owner");
+  await story.scrollIntoViewIfNeeded();
+  await expect(story.getByRole("button", { name: "Submit", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(story.getByRole("button", { name: "Follow up" })).toHaveAttribute("aria-pressed", "true");
   await expect(story.locator(".demo-inbox-row")).toContainText("New");
   await story.getByRole("button", { name: "Assign to me" }).click();
   await expect(story.locator(".demo-inbox-row")).toContainText("Assigned");
@@ -96,6 +95,6 @@ test("the example referral arrives in the inbox and supports reduced motion", as
   await page.emulateMedia({ reducedMotion: "reduce" });
   await story.getByRole("button", { name: "Tap", exact: true }).click();
   await expect(status).toContainText("Open the referral form");
-  await play.click();
-  await expect(story.getByRole("button", { name: "Follow up" })).toHaveAttribute("aria-pressed", "true");
+  await expect(story.getByRole("button", { name: "Pause animation" })).toHaveCount(0);
+  await expect(story.getByRole("button", { name: "Tap", exact: true })).toHaveAttribute("aria-pressed", "true");
 });

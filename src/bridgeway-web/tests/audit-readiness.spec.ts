@@ -14,7 +14,7 @@ test("marketing routes expose metadata and private routes are excluded from inde
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Referrals, followed through.");
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Referral management.*NFC and QR links/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Referral tracking software.*NFC cards/i);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   const robots = await request.get("/robots.txt"); expect(robots.status()).toBe(200);
