@@ -9,6 +9,8 @@ const config: NextConfig = {
       { source: "/guides/:path*", destination: "/blog", permanent: true },
       { source: "/compare/spreadsheet", destination: "/how-it-works", permanent: true },
       { source: "/referral-tracking-system", destination: "/how-it-works", permanent: true },
+      { source: "/referral-management-software", destination: "/how-it-works", permanent: true },
+      { source: "/referral-tracking-software", destination: "/how-it-works", permanent: true },
     ];
   },
   async headers() {

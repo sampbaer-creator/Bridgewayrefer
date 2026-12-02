@@ -1,83 +1,94 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ClipboardList, Inbox, Radio } from "lucide-react";
+import { Check, ClipboardList, Inbox, Radio, RotateCcw } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 
 const stages = [
-  { label: "Tap", title: "Open the referral form", detail: "Tapping the NFC card opens your branded form in the browser." },
+  { label: "Tap", title: "Open the referral form", detail: "A tap or QR scan opens your branded form in the browser." },
   { label: "Submit", title: "Share contact details", detail: "Jordan shares contact details and agrees to a follow-up." },
   { label: "Follow up", title: "Give the referral an owner", detail: "The receiving office sees the source and can assign the follow-up." },
 ];
 
-export default function ReferralMotion({ audience = "general", hero = false }: {
-  audience?: "general" | "healthcare" | "dental" | "trades";
-  hero?: boolean;
-}) {
+export default function ReferralMotion({ audience = "general" }: { audience?: "general" | "healthcare" | "trades" }) {
   const [step, setStep] = useState(0);
+  const [run, setRun] = useState<number | null>(null);
   const [assigned, setAssigned] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const [pageVisible, setPageVisible] = useState(true);
   const stage = useRef<HTMLDivElement>(null);
+  const interacted = useRef(false);
   const reducedMotion = useReducedMotion();
   const trades = audience === "trades";
-  const partner = trades ? "Oakline Plumbing" : audience === "dental" ? "Meadow Family Dental" : "Meadow Clinic";
-  const service = trades ? "Water heater repair" : audience === "dental" ? "Endodontic consultation" : "New consultation";
-  const office = trades ? "Service desk" : audience === "dental" ? "Specialist front desk" : "Receiving office";
+  const partner = trades ? "Oakline Plumbing" : "Meadow Clinic";
+  const service = trades ? "Water heater repair" : audience === "healthcare" ? "Orthodontic consultation" : "New consultation";
+  const office = trades ? "Service desk" : "Receiving office";
 
   useEffect(() => {
-    const element = stage.current;
-    if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.2 });
-    const updateVisibility = () => setPageVisible(!document.hidden);
-    observer.observe(element);
-    updateVisibility();
-    document.addEventListener("visibilitychange", updateVisibility);
+    if (run === null || paused) return;
+    if (reducedMotion) {
+      setStep(2);
+      setRun(null);
+      return;
+    }
+    const submit = window.setTimeout(() => setStep(1), 650);
+    const receive = window.setTimeout(() => {
+      setStep(2);
+    }, 1900);
+    const repeat = window.setTimeout(() => { if (!interacted.current) { setStep(0); setRun(previous => (previous ?? 0) + 1); } else setRun(null); }, 6500);
     return () => {
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", updateVisibility);
+      window.clearTimeout(submit);
+      window.clearTimeout(receive);
+      window.clearTimeout(repeat);
     };
-  }, []);
-
-  const running = visible && pageVisible && !paused && reducedMotion === false;
-  useEffect(() => {
-    if (!running) return;
-    const timer = window.setTimeout(() => {
-      setAssigned(false);
-      setStep((step + 1) % stages.length);
-    }, [1800, 2200, 5000][step]);
-    return () => window.clearTimeout(timer);
-  }, [running, step]);
+  }, [run, reducedMotion, paused]);
 
   function selectStep(index: number) {
-    setPaused(true);
+    setRun(null);
     setStep(index);
     setAssigned(false);
   }
 
-  return <section className={hero ? "handoff referral-story referral-story-hero" : "handoff referral-story"} aria-label="Referral walkthrough">
+  function replay() {
+    setAssigned(false);
+    setStep(reducedMotion ? 2 : 0);
+    setRun(previous => reducedMotion ? null : (previous ?? 0) + 1);
+  }
+
+  useEffect(() => {
+    const element = stage.current;
+    if (!element || reducedMotion !== false || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      observer.disconnect();
+      if (!interacted.current) setRun(previous => previous ?? 1);
+    }, { threshold: 0.35 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [reducedMotion]);
+
+  function rememberInteraction() {
+    interacted.current = true;
+  }
+
+  return <section className="handoff referral-story" aria-label="Referral walkthrough">
     <div className="referral-story-copy">
       <h2>One tap starts the handoff.</h2>
       <p>From your partner’s card to your team’s inbox.</p>
       <div className="referral-step-controls" role="group" aria-label="Referral walkthrough steps">
-        {stages.map((item, index) => <button type="button" key={item.label} aria-pressed={step === index} onClick={() => selectStep(index)}>{item.label}</button>)}
+        {stages.map((item, index) => <button type="button" key={item.label} aria-pressed={step === index} onClick={() => {
+          rememberInteraction();
+          selectStep(index);
+        }}>{item.label}</button>)}
       </div>
       <div className="referral-story-beat" key={step}>
         <h3>{stages[step].title}</h3>
         <p>{stages[step].detail}</p>
       </div>
-      <span className="sr-only" role="status">{assigned ? "Example referral assigned to you." : paused ? stages[step].title : ""}</span>
+      <span className="sr-only" role="status">{assigned ? "Example referral assigned to you." : stages[step].title + ". " + stages[step].detail}</span>
     </div>
     <div className="referral-story-panel">
-      <div className="bw-handoff-stage" ref={stage} data-step={step} data-running={running}>
-        <div className="bw-handoff-source">
-          <div className="bw-physical-card">
-            <img src="/brand-mark-square.png" alt="" width={24} height={24} />
-            <Radio size={19} aria-hidden="true" />
-            <strong>BridgeWay</strong><span>NFC referral card</span>
-          </div>
-        </div>
+      <div className="bw-handoff-stage" ref={stage} data-step={step}>
+        <div className="bw-handoff-source"><Radio size={16} aria-hidden="true" /><strong>NFC referral card</strong><span>{partner}</span></div>
         <article className="bw-handoff-card bw-handoff-form">
           <h3><ClipboardList size={17} aria-hidden="true" /> Referral form</h3>
           <dl><div><dt>Name</dt><dd>Jordan Lee</dd></div>
@@ -94,13 +105,15 @@ export default function ReferralMotion({ audience = "general", hero = false }: {
               : <small>Waiting for a referral</small>}
           </div>
           <button type="button" aria-disabled={step < 2 || assigned} onClick={() => {
-            if (step === 2 && !assigned) { setPaused(true); setAssigned(true); }
+            rememberInteraction();
+            if (step === 2) setAssigned(true);
           }}>Assign to me</button>
         </article>
       </div>
       <div className="demo-caption">
         <small>Example referral</small>
-        {!reducedMotion && <button type="button" onClick={() => setPaused(value => !value)}>{paused ? "Resume animation" : "Pause animation"}</button>}
+        <button type="button" onClick={() => setPaused(value => !value)} aria-pressed={paused}>{paused ? "Resume animation" : "Pause animation"}</button>
+        <button type="button" onClick={() => { interacted.current = false; setPaused(false); replay(); }}><RotateCcw size={16} aria-hidden="true" /> Replay</button>
       </div>
     </div>
   </section>;

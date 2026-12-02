@@ -96,14 +96,11 @@ public sealed class CosmosStore(CosmosClient client, IConfiguration config, Sett
         new QueryDefinition("SELECT * FROM c WHERE c.type = 'business' AND c.id = 'business' AND NOT IS_DEFINED(c.deletedAt)"), null, 5000, ct);
     public async Task<Dictionary<(string Business, string Type), long>> CountsByBusiness(CancellationToken ct = default)
     {
-        var rows = Collect(Operations, new QueryDefinition("SELECT c.businessId, c.type, COUNT(1) AS n FROM c WHERE (c.type = 'referral' AND (NOT IS_DEFINED(c.isTest) OR c.isTest = false)) OR c.type = 'link-open' GROUP BY c.businessId, c.type"), null, null, ct);
-        var cards = Collect(Cards, new QueryDefinition("SELECT c.businessId, COUNT(1) AS n FROM c GROUP BY c.businessId"), null, null, ct);
-        var failedAlerts = Collect(Operations, new QueryDefinition("SELECT c.businessId, COUNT(1) AS n FROM c WHERE c.type = 'alert' AND c.state = 'Failed' GROUP BY c.businessId"), null, null, ct);
-        await Task.WhenAll(rows, cards, failedAlerts);
+        var rows = await Collect(Operations, new QueryDefinition("SELECT c.businessId, c.type, COUNT(1) AS n FROM c WHERE (c.type = 'referral' AND (NOT IS_DEFINED(c.isTest) OR c.isTest = false)) OR c.type = 'link-open' GROUP BY c.businessId, c.type"), null, null, ct);
+        var cards = await Collect(Cards, new QueryDefinition("SELECT c.businessId, COUNT(1) AS n FROM c GROUP BY c.businessId"), null, null, ct);
         var result = new Dictionary<(string, string), long>();
-        foreach (var row in await rows) result[(row.Value<string>("businessId") ?? "", row.Value<string>("type") ?? "")] = row.Value<long>("n");
-        foreach (var row in await cards) result[(row.Value<string>("businessId") ?? "", "card")] = row.Value<long>("n");
-        foreach (var row in await failedAlerts) result[(row.Value<string>("businessId") ?? "", "failed-alert")] = row.Value<long>("n");
+        foreach (var row in rows) result[(row.Value<string>("businessId") ?? "", row.Value<string>("type") ?? "")] = row.Value<long>("n");
+        foreach (var row in cards) result[(row.Value<string>("businessId") ?? "", "card")] = row.Value<long>("n");
         return result;
     }
     public Task<List<JObject>> Partners(CancellationToken ct = default) => Query("partner", ct: ct);

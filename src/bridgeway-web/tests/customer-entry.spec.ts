@@ -128,7 +128,7 @@ test("platform admin issues a card for the selected office", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Create a business", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Businesses", exact: true })).toBeHidden();
   await sections.getByRole("button", { name: "Businesses", exact: true }).click();
-  await page.getByRole("button", { name: "Test Practice", exact: true }).click();
+  await page.getByRole("button", { name: "Test Practice" }).click();
   await expect(sections.getByRole("button", { name: "NFC cards", exact: true })).toHaveAttribute("aria-current", "page");
   await page.getByLabel("Referring partner").selectOption(partner.id);
   await page.getByLabel("Receiving office").selectOption(office.id);
@@ -286,7 +286,7 @@ test("platform admin can schedule and undo Stripe cancellation", async ({ page }
   });
 
   await page.goto("/admin");
-  await page.getByRole("button", { name: "Billing Practice", exact: true }).click();
+  await page.getByRole("button", { name: "Billing Practice" }).click();
   await page.getByRole("button", { name: "Business settings" }).click();
   const stripe = page.getByRole("region", { name: "Stripe subscription" });
   await expect(stripe.getByRole("link", { name: "Open in Stripe" })).toBeVisible();

@@ -88,7 +88,7 @@ public static class AdminEndpoints
             checkoutExpiresAt = b.Value<string>("checkoutSessionExpiresAt"),
             hasStripeSubscription = b.Value<string>("stripeSubscriptionId") is { Length: > 0 },
             billingStatus = b.Value<string>("billingStatus") ?? "not_configured", alertEmail = b.Value<string>("alertEmail") ?? "",
-            cards = Count("card"), taps = Count("link-open"), referrals = Count("referral"), failedAlerts = Count("failed-alert"), etag = b.Value<string>("_etag"),
+            cards = Count("card"), taps = Count("link-open"), referrals = Count("referral"), etag = b.Value<string>("_etag"),
         };
     }
 
@@ -176,14 +176,12 @@ public static class AdminEndpoints
             var business = await RequireBusiness(store, businessId, ct);
             var cards = store.BusinessCards(businessId, ct); var partners = store.Query("partner", ct: ct); var offices = store.Query("office", ct: ct);
             var members = store.Query("membership", ct: ct); var invites = store.Query("membership-invite", ct: ct); var counts = store.CountsByBusiness(ct);
-            var tests = store.TestReferrals(ct);
-            await Task.WhenAll(cards, partners, offices, members, invites, counts, tests);
+            await Task.WhenAll(cards, partners, offices, members, invites, counts);
             var opensByCard = (await store.Query("link-open", summaries: true, ct: ct)).GroupBy(o => o.Value<string>("doctorCode") ?? "").ToDictionary(g => g.Key, g => g.Count());
             var referralsByCard = (await store.Query("referral", summaries: true, ct: ct)).GroupBy(r => r.Value<string>("doctorCode") ?? "").ToDictionary(g => g.Key, g => g.Count());
             return Results.Ok(new
             {
                 business = Summary(business, counts.Result, settings),
-                lastTestReferralAt = tests.Result.FirstOrDefault()?.Value<string>("createdAt"),
                 cards = cards.Result.OrderByDescending(c => c.Value<string>("createdAt"), StringComparer.Ordinal).Select(c => new
                 {
                     id = c.Value<string>("id"), label = c.Value<string>("label") ?? "", partnerId = c.Value<string>("partnerId"), partnerName = c.Value<string>("partnerName"),
