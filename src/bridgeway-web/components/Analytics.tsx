@@ -31,6 +31,7 @@ export default function Analytics() {
   useEffect(() => { setConsent(browserOptedOut() ? "denied" : readConsent()); }, []);
 
   useEffect(() => {
+    if (!tracked || browserOptedOut()) return;
     const reopen = (event: MouseEvent) => {
       const control = (event.target as Element | null)?.closest<HTMLElement>("[data-cookie-settings]");
       if (!control) return;
@@ -41,7 +42,7 @@ export default function Analytics() {
     };
     document.addEventListener("click", reopen);
     return () => document.removeEventListener("click", reopen);
-  }, []);
+  }, [tracked]);
 
   // GTM cannot be unloaded once running. Leaving a tracked page for any other page becomes a full page
   // load, so tags never see dashboards, sign-in or referral forms.
@@ -65,10 +66,11 @@ export default function Analytics() {
 
   useEffect(() => {
     const w = window as unknown as Layer;
-    if (tracked && consent === "granted" && !w.__bwGtmLoaded) { w.__bwGtmLoaded = true; pushConsent(); setLoaded(true); }
+    if (tracked && consent === "granted" && !browserOptedOut() && !w.__bwGtmLoaded) { w.__bwGtmLoaded = true; pushConsent(); setLoaded(true); }
   }, [tracked, consent]);
 
   function choose(value: Consent) {
+    if (value === "granted" && browserOptedOut()) return;
     try { localStorage.setItem(CONSENT_KEY, value); } catch { /* storage blocked: choice lasts for this page only */ }
     if (value === "denied" && loaded) { location.reload(); return; }
     setConsent(value);

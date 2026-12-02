@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { publicPaths } from "../lib/site";
 
 const publicLinks = [
   { label: "How it works", href: "/how-it-works" },
@@ -28,7 +29,7 @@ export default function Header() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
   if (path.startsWith("/p/") || path.startsWith("/r/")) return null;
-  const staff = path.startsWith("/staff");
+  const staff = path === "/staff" || path.startsWith("/staff/");
   const admin = path === "/admin";
   async function logout() {
     await fetch("/api/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
@@ -40,7 +41,7 @@ export default function Header() {
     <Link key={href} href={href} aria-current={path === href ? "page" : undefined} onClick={() => setMenuOpen(false)}>{label}</Link>
   ))}<details className="about-menu" key={path} onKeyDown={e => { if (e.key === "Escape" && e.currentTarget.open) { e.stopPropagation(); e.currentTarget.open = false; e.currentTarget.querySelector("summary")?.focus(); } }}><summary>About</summary><div>{[["FAQ","/faq"],["Blog","/blog"],["Our Story","/our-story"]].map(([label, href]) => <Link key={href} href={href} onClick={e => { e.currentTarget.closest("details")?.removeAttribute("open"); setMenuOpen(false); }}>{label}</Link>)}</div></details></>;
 
-  const walkthrough = ["/signup", "/sign-in"].includes(path) ? "/contact#walkthrough" : "#walkthrough";
+  const walkthrough = publicPaths.includes(path) ? "#walkthrough" : "/contact#walkthrough";
 
   return <header className={internal ? "site-header" : "site-header public-header"}><div className="header-inner">
     <Link className="brand" href="/" aria-label="BridgeWayRefer home">
