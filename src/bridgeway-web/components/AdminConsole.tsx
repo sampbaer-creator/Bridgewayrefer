@@ -489,7 +489,6 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
           <button type="button" className="secondary" onClick={() => navigateAdminTab("financial")}>Past-due billing <small>{pipeline[2].count}</small></button>
         </div>
       </div>
-      {totals && <p className="muted">{totals.businesses} businesses · {totals.cards} NFC cards · {totals.referrals} referrals</p>}
     </section>}
 
     {tab === "onboarding" && <AdminOnboarding />}
@@ -572,6 +571,15 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         {!shownBusinesses.length && <tr><td colSpan={6}>{error ? "Directory unavailable." : businesses.length ? "No businesses match." : "No businesses yet. Create the first one."}</td></tr>}
       </tbody></table></div>
     </section>
+
+    {tab === "businesses" && totals && <section className="card" aria-label="Platform activity">
+      <h2>Platform activity</h2>
+      <dl className="workbench-metrics">
+        <div><dt>Card form opens</dt><dd><DashboardCount value={totals.taps} /></dd></div>
+        <div><dt>NFC cards issued</dt><dd><DashboardCount value={totals.cards} /></dd></div>
+        <div><dt>Referrals submitted</dt><dd><DashboardCount value={totals.referrals} /></dd></div>
+      </dl>
+    </section>}
 
     {tab === "cards" && !b && <section className="card workspace-empty" id="admin-cards"><h2>Connect NFC cards</h2><p>{selected ? "Loading workspace..." : "Choose a workspace to issue cards, edit settings, or manage invitations."}</p></section>}
     {b?.archived && tab === "cards" && <section className="card" id="admin-cards">

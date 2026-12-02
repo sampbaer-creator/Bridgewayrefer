@@ -2628,5 +2628,5 @@ body { background: var(--linen); color: var(--navy); }
 .admin-activation ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: .6rem 1.2rem; padding-left: 1.2rem; }
 @media (max-width: 760px) { .admin-exception-grid { grid-template-columns: 1fr; } }
 @media print {
-  .bw-handoff-stage .bw-physical-card { animation: none; }
+  .bw-handoff-stage[data-step] .bw-physical-card { animation: none; }
 }
