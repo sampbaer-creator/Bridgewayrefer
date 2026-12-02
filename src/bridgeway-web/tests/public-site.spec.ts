@@ -30,6 +30,7 @@ test("the mobile menu restores focus and navigates to homepage anchors", async (
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/industries/trades");
   const toggle = page.getByRole("button", { name: "Open menu" });
+  await expect(toggle).toBeEnabled();
   await toggle.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("navigation", { name: "Mobile navigation" })).toBeVisible();
@@ -71,4 +72,22 @@ test("both signup providers receive the chosen plan", async ({ page }) => {
   for (const provider of ["Microsoft", "Google"]) {
     await expect(page.getByRole("link", { name: `Sign up with ${provider}` })).toHaveAttribute("href", new RegExp(`flow=signup&plan=managed-calling&provider=${provider.toLowerCase()}`));
   }
+});
+
+test("the cookie banner stays fixed and dismissing it does not move the homepage", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const banner = page.getByRole("region", { name: "Cookie choices" });
+  const main = page.locator("#main-content");
+  await expect(banner).toHaveCSS("position", "fixed");
+  await page.evaluate(() => document.fonts.ready);
+  const top = await main.evaluate(element => element.getBoundingClientRect().top);
+  await banner.getByRole("button", { name: "Decline" }).click();
+  await expect(banner).toHaveCount(0);
+  expect(await main.evaluate(element => element.getBoundingClientRect().top)).toBe(top);
+  const settings = page.getByRole("button", { name: "Cookie settings" });
+  await settings.click();
+  await expect(banner).toBeFocused();
+  await banner.getByRole("button", { name: "Decline" }).click();
+  await expect(settings).toBeFocused();
 });

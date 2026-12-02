@@ -1796,10 +1796,10 @@ main.admin-console {
 
 /* Analytics consent */
 
-.cookie-banner{width:calc(100% - 2rem);max-width:640px;margin:1rem auto;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;padding:14px 16px;background:#FDFDFE;color:#1F2631;border:1px solid #FDFDFE;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.12);font-size:14px;line-height:1.45}
+.cookie-banner{position:fixed;z-index:95;inset-inline:0;bottom:max(1rem,env(safe-area-inset-bottom));width:calc(100% - 2rem);max-width:640px;max-height:calc(100dvh - 2rem);overflow:auto;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;padding:14px 16px;background:#FDFDFE;color:#1F2631;border:1px solid #FDFDFE;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.12);font-size:14px;line-height:1.45}
 .cookie-banner p{margin:0;flex:1 1 300px}
 .cookie-banner a{color:inherit;text-decoration:underline}
-.cookie-banner-actions{display:flex;gap:8px}
+.cookie-banner-actions{display:flex;flex-wrap:wrap;gap:8px}
 .cookie-banner button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #B3B5AA;background:#FDFDFE;color:#1F2631;font:inherit;cursor:pointer}
 .cookie-banner .cookie-accept{background:#1F2631;border-color:#1F2631;color:#FDFDFE}
 .cookie-banner button:focus-visible{outline:2px solid #698B98;outline-offset:2px}
@@ -1866,16 +1866,13 @@ body { background: var(--linen); color: var(--navy); }
 }
 
 /* ============ Scroll motion: hero stays put while the page slides over it ============ */
-.reveal { opacity: 0; transform: translateY(56px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--reveal-delay, 0ms); }
-.reveal.is-revealed { opacity: 1; transform: none; }
-@media (min-width: 901px) and (min-height: 560px) {
+@media screen and (min-width: 901px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
   .editorial .cover { position: sticky; top: 69px; z-index: 0; min-height: calc(100svh - 69px); }
   .editorial .cover > img { max-height: none; }
   .editorial > section:not(.cover), .walkthrough { position: relative; z-index: 1; background-color: var(--paper); box-shadow: 0 -24px 48px rgb(15 23 32 / 18%); }
   .editorial > section.industry-section { border-radius: 28px 28px 0 0; }
   .walkthrough { background-color: var(--navy); }
 }
-@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
 
 /* Sign-in card */
 .bw-sign-in .bw-access { min-height: 0; }
@@ -2058,5 +2055,47 @@ body { background: var(--linen); color: var(--navy); }
   @keyframes referral-assigned {
     from { background-color: var(--linen); }
     to { background-color: transparent; }
+  }
+}
+
+/* Motion for public editorial content and controls. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root { --public-motion-ease: cubic-bezier(.18, .72, .24, 1); }
+
+  .editorial .cover { overflow: clip; }
+  .editorial .cover-copy { position: relative; z-index: 1; }
+  .editorial .cover-copy h1 { animation: cover-lift 380ms var(--public-motion-ease); }
+  .editorial .home-cover .cover-copy h1 { animation-duration: 520ms; }
+  .editorial .home-cover .cover-copy p { animation: cover-lift 480ms var(--public-motion-ease) 70ms backwards; }
+  .editorial .home-cover > img { animation: cover-glide 700ms var(--public-motion-ease); }
+
+  .is-revealed:not(:focus-within) { animation: public-arrive 480ms var(--public-motion-ease); }
+  .industry-grid > a:nth-child(2).is-revealed { animation-delay: 65ms; }
+  .walkthrough > form.is-revealed { animation-duration: 340ms; }
+  .editorial-article details[open] > p { animation: public-feedback 190ms ease-out both; }
+  .referral-step-controls button { transition: color 160ms ease-out, background-color 160ms ease-out; }
+
+  @media (max-width: 720px) {
+    .editorial .cover > img { --cover-travel: 0px; }
+  }
+
+  @keyframes cover-glide {
+    from { transform: translate(var(--cover-travel, 18px), 16px) scale(1.08); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes cover-lift {
+    from { transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes public-arrive {
+    from { transform: translateY(20px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes public-feedback {
+    from { transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
   }
 }
