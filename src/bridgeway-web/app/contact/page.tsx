@@ -1,5 +1,4 @@
-import { marketingMetadata } from "../../lib/site";
-export const metadata = marketingMetadata("/contact", "Contact", "Get help with your BridgeWay workspace or request a walkthrough for your practice or business.");
+export const metadata = { title: "Contact BridgeWay" };
 export default function ContactPage() {
   return <main id="main-content" className="bw-page">
     <h1>Contact BridgeWay</h1>

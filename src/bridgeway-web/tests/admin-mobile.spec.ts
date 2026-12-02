@@ -58,7 +58,7 @@ for (const width of [320, 390, 768]) {
       if (label === "Walkthrough requests") await expect(page.getByText("very-long-fictional-work-email@example.invalid")).toBeVisible();
       await fits();
     }
-    await page.getByRole("button", { name: "An exceptionally long fictional workspace name", exact: true }).click();
+    await page.getByRole("button", { name: "An exceptionally long fictional workspace name" }).click();
     await expect(page.getByRole("heading", { name: "An exceptionally long fictional workspace name", level: 1 })).toBeVisible();
     for (const label of ["Patient form", "Business settings", "People", "Activity"]) {
       await page.getByRole("button", { name: label, exact: true }).click();
