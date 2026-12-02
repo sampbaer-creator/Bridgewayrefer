@@ -14,7 +14,7 @@ test("marketing routes expose metadata and private routes are excluded from inde
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Referrals, followed through.");
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Referral management.*NFC and QR links/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Referral tracking software.*NFC cards/i);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   const robots = await request.get("/robots.txt"); expect(robots.status()).toBe(200);
@@ -27,12 +27,13 @@ test("marketing routes expose metadata and private routes are excluded from inde
   await expect(page).toHaveURL(/\/industries\/dental$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Dental referral software");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/industries/dental");
-  await page.goto("/referral-management-software");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("From tap to follow-up");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/how-it-works");
-  await page.goto("/referral-tracking-software");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("From tap to follow-up");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/how-it-works");
+  for (const slug of ["referral-management-software", "referral-tracking-software", "orthodontic-referral-form", "bridgeway-vs-bright-referral"]) {
+    await page.goto("/" + slug);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/" + slug);
+    expect(sitemapText).toContain("/" + slug);
+    await expect(page.getByRole("form", { name: "Request a walkthrough" })).toBeAttached();
+  }
   await page.goto("/industries/trades");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Keep the next job in sight");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/industries/trades");

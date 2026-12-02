@@ -1,10 +1,12 @@
+import { growthPaths } from "./growth-pages";
+
 export const GTM_ID = "GTM-TSJS8XCM";
 export const CONSENT_KEY = "bridgeway.analytics-consent";
 export type Consent = "granted" | "denied";
 
 /** Public marketing pages that may load Google Tag Manager. Everything else (dashboards, sign-in,
  *  signup, referral intake under /r and /p, admin, legal pages) is never tracked. */
-const TRACKED = new Set(["/", "/how-it-works", "/contact", "/blog", "/blog/nfc-referral-cards", "/faq", "/our-story", "/industries/dental", "/industries/trades", "/industries/healthcare"]);
+const TRACKED = new Set(["/", "/how-it-works", "/contact", "/blog", "/blog/nfc-referral-cards", "/faq", "/our-story", "/industries/dental", "/industries/trades", "/industries/healthcare", ...growthPaths]);
 
 export function isTrackedPath(pathname: string | null | undefined) {
   if (!pathname) return false;

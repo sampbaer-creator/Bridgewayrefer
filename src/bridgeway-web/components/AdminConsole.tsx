@@ -2,7 +2,6 @@
 "use client";
 import { DashboardCount, DashboardIndicator, DashboardSkeleton } from "./DashboardMotion";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import QRCode from "qrcode";
 import { Activity, ArrowLeft, ArrowRight, Building2, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, Menu, MoreHorizontal, Plus, Radio, UserPlus, X } from "lucide-react";
 import AdminOnboarding from "./AdminOnboarding";
 import { planCopy } from "../lib/plan-copy";
@@ -14,11 +13,11 @@ import { signOut, type Account } from "../lib/account";
 import { api, ApiError, type PublicConfig, type PatientFormDesign } from "../lib/api";
 
 type AdminSession = { email: string; account?: Account; acceptingGlobally: boolean; smtpConfigured: boolean; stripeConfigured: boolean; monthlyPriceUsd: number; publicOrigin?: string; canonicalOriginReady?: boolean };
-type BusinessSummary = { businessId: string; name: string; createdAt: string; suspended: boolean; archived?: boolean; logoUrl?: string; officeName?: string; patientForm?: PatientFormDesign | null; patientCardCode?: string; welcomeText?: string; phone?: string; acceptReferrals: boolean; billingExempt: boolean; billingStatus: string; plan?: string; monthlyPriceUsd?: number; hasStripeSubscription?: boolean; intakeOpen?: boolean; checkoutExpiresAt?: string; alertEmail: string; cards: number; taps: number; referrals: number; etag: string };
+type BusinessSummary = { businessId: string; name: string; createdAt: string; suspended: boolean; archived?: boolean; logoUrl?: string; officeName?: string; patientForm?: PatientFormDesign | null; patientCardCode?: string; welcomeText?: string; phone?: string; acceptReferrals: boolean; billingExempt: boolean; billingStatus: string; plan?: string; monthlyPriceUsd?: number; hasStripeSubscription?: boolean; intakeOpen?: boolean; checkoutExpiresAt?: string; alertEmail: string; cards: number; taps: number; referrals: number; failedAlerts?: number; etag: string };
 type Totals = { businesses: number; cards: number; taps: number; referrals: number };
 type StripeFinance = { connected: boolean; mode: "live" | "test"; subscriptions: { businessId: string; plan: string; status: string; monthlyAmountUsd: number; cancelAtPeriodEnd: boolean; currentPeriodEnd?: number }[] };
 type AdminCard = { id: string; label: string; partnerId: string; partnerName: string; officeId?: string; officeName: string; active: boolean; createdAt: string; etag: string; url: string; taps: number; referrals: number };
-type Detail = { business: BusinessSummary; cards: AdminCard[]; partners: { id: string; name: string; active: boolean }[]; offices: { id: string; name: string; logoUrl?: string; active: boolean }[]; members: { id: string; etag: string; email: string; role: string }[]; invitations: { id: string; etag: string; email: string; role: string; expiresAt: string }[] };
+type Detail = { business: BusinessSummary; lastTestReferralAt?: string; cards: AdminCard[]; partners: { id: string; name: string; active: boolean }[]; offices: { id: string; name: string; logoUrl?: string; active: boolean }[]; members: { id: string; etag: string; email: string; role: string }[]; invitations: { id: string; etag: string; email: string; role: string; expiresAt: string }[] };
 
 const adminIcons = { businesses: Building2, cards: CreditCard, create: Plus, website: Activity, financial: DollarSign, requests: Inbox, signup: ExternalLink, onboarding: UserPlus };
 type WalkthroughRequest = { id: string; contacted: boolean; name: string; email: string; businessName: string; phone?: string; notes?: string; createdAt: string };
@@ -44,7 +43,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   const [session, setSession] = useState<AdminSession | null>(null), [businesses, setBusinesses] = useState<BusinessSummary[]>([]), [totals, setTotals] = useState<Totals | null>(null), [stripeFinance, setStripeFinance] = useState<StripeFinance | null>(null);
   const [selected, setSelected] = useState(""), [detail, setDetail] = useState<Detail | null>(null);
   const [search, setSearch] = useState(""), [liveFilter, setLiveFilter] = useState("");
-  const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<{ label: string; url: string }[]>([]), [qr, setQr] = useState<{ id: string; data: string } | null>(null);
+  const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<{ label: string; url: string }[]>([]);
 
   const [activity, setActivity] = useState<{ id: string; createdAt: string; actor: string; action: string }[]>([]);
   const [activityBusiness, setActivityBusiness] = useState("");
@@ -83,12 +82,12 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   useEffect(() => { if (new URLSearchParams(window.location.search).has("mailbox")) setTab("onboarding"); }, []);
   useEffect(() => { void loadList(); }, [loadList]);
   useEffect(() => {
-    if (tab !== "requests") return;
+    if (state !== "ready" || (tab !== "businesses" && tab !== "requests")) return;
     let live = true;
-    api<{ requests: WalkthroughRequest[] }>("/api/admin/demo-requests").then(r => { if (live) setRequests(r.requests); }).catch(e => { if (live) fail(e); });
+    api<{ requests: WalkthroughRequest[] }>("/api/admin/demo-requests").then(r => { if (live) setRequests(r.requests); }).catch(e => { if (live && tab === "requests") fail(e); });
     return () => { live = false; };
-  }, [tab, fail]);
-  useEffect(() => { setIssued([]); setQr(null); void loadDetail(selected); }, [selected, loadDetail]);
+  }, [tab, fail, state]);
+  useEffect(() => { setIssued([]); void loadDetail(selected); }, [selected, loadDetail]);
 
   async function run(key: string, action: () => Promise<void>) {
     setBusy(key); setError(""); setNotice("");
@@ -269,7 +268,6 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   function toggleCard(card: AdminCard) {
     void run(card.id, async () => { await api("/api/admin/cards/" + card.id, { method: "PATCH", body: JSON.stringify({ active: !card.active, etag: card.etag }) }); await loadDetail(selected); });
   }
-  async function makeQr(card: AdminCard) { try { setQr({ id: card.id, data: await QRCode.toDataURL(card.url, { width: 320, margin: 1, errorCorrectionLevel: "M" }) }); } catch { setError("Could not create the QR code."); } }
   function copy(text: string) { void navigator.clipboard.writeText(text).then(() => setNotice("Copied.")).catch(() => setError("Copy unavailable. Select the text to copy it manually.")); }
   function markRequestContacted(request: WalkthroughRequest) {
     void run("contact-request", async () => {
@@ -307,6 +305,10 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   const checkoutOpen = Boolean(b?.checkoutExpiresAt && Date.parse(b.checkoutExpiresAt) > Date.now());
   const sectionTitle = { businesses: "Businesses", cards: b?.name ?? "NFC cards", create: "Create business", website: "Website status", financial: "Financial overview", requests: "Walkthrough requests", signup: "Customer signup", onboarding: "Customer onboarding" }[tab];
   const isMobileOverflowSection = !(["businesses", "cards", "requests", "financial"] as readonly string[]).includes(tab);
+  const setupBlockers = businesses.filter(row => !row.archived && !row.suspended && (
+    !row.cards || !row.acceptReferrals || (!row.billingExempt && !paid.includes(row.billingStatus))
+  ));
+  const deliveryFailures = businesses.filter(row => !row.archived && (row.failedAlerts ?? 0) > 0);
   const shownBusinesses = businesses.filter(x => (!search || x.name.toLowerCase().includes(search.toLowerCase())) && (liveFilter ? liveState(x, session) === liveFilter : !x.archived));
   const activeBilling = businesses.filter(x => !x.archived && !x.billingExempt && x.billingStatus === "active");
   const trialingBilling = businesses.filter(x => !x.archived && !x.billingExempt && x.billingStatus === "trialing");
@@ -464,37 +466,29 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     {session?.canonicalOriginReady === false && <p className="notice">Public URLs currently use {session.publicOrigin}. Coordinate the API PublicOrigin and Microsoft callback registration for https://bridgewayrefer.com before customer onboarding.</p>}
     {session && (!session.acceptingGlobally || !session.smtpConfigured || !session.stripeConfigured) && <p className="notice">{!session.acceptingGlobally && "Global intake is off (AcceptReferrals). "}{!session.smtpConfigured && "Email alerts are not configured (SMTP). "}{!session.stripeConfigured && "Stripe billing is not configured."}</p>}
 
-    {tab === "businesses" && totals && <section className="card workbench-admin-summary workbench-activity" aria-label="Platform activity">
-      <div className="workbench-activity-body">
-        <div className="workbench-headline">
-          <h2>Businesses</h2>
-          <strong><DashboardCount value={totals.businesses} /></strong>
-          <p>{businesses.filter(business => liveState(business, session) === "Live").length} live</p>
+    {tab === "businesses" && <section className="card admin-exceptions" aria-labelledby="admin-exceptions-title">
+      <h2 id="admin-exceptions-title">Needs attention</h2>
+      <div className="admin-exception-grid">
+        <div>
+          <h3>Setup blockers <span>{setupBlockers.length}</span></h3>
+          {setupBlockers.slice(0, 5).map(row => <button key={row.businessId} type="button" className="secondary" aria-label={`Review setup for ${row.name}`} onClick={() => {
+            setSelected(row.businessId);
+            setWorkspaceView(row.cards ? "settings" : "cards");
+            navigateAdminTab("cards");
+          }}>{row.name} <small>{!row.cards ? "Issue an NFC card" : !row.acceptReferrals ? "Review intake settings" : "Review payment setup"}</small></button>)}
+          {!setupBlockers.length && <p>No setup blockers in the directory.</p>}
         </div>
-        <div className="workbench-admin-overview">
-          <div className="workbench-admin-billing">
-            <h2>Billing status</h2>
-            {pipeline.some(item => item.count > 0) ? <ul>{pipeline.map(item => <li key={item.label}>
-              <div><span>{item.label}</span><strong>{item.count}</strong></div>
-              <div className="admin-bar-track" aria-hidden="true"><span style={{ transform: `scaleX(${item.count / maxPipelineCount})` }} /></div>
-            </li>)}</ul> : <p className="muted">No billing activity yet.</p>}
-          </div>
-          <div className="workbench-admin-actions">
-            <h2>Needs attention</h2>
-            <button type="button" onClick={() => navigateAdminTab("financial")}>
-              <span>Past-due billing</span><strong>{pipeline[2].count} →</strong>
-            </button>
-            <button type="button" onClick={() => navigateAdminTab("requests")}>
-              <span>Walkthrough requests</span><strong>{requests ? requests.filter(request => !request.contacted).length : "Open"} →</strong>
-            </button>
+        <div>
+          <h3>Failed notifications <span>{deliveryFailures.reduce((count, row) => count + (row.failedAlerts ?? 0), 0)}</span></h3>
+          {deliveryFailures.slice(0, 5).map(row => <a key={row.businessId} className="secondary" href={`/staff?workspace=${encodeURIComponent(row.businessId)}#settings`}>{row.name} <small>{row.failedAlerts} failed</small></a>)}
+          {!deliveryFailures.length && <p>{session?.smtpConfigured ? "No failed notifications." : "Email delivery needs configuration."}</p>}
         </div>
+        <div>
+          <h3>Walkthrough requests <span>{requests?.filter(request => !request.contacted).length ?? "…"}</span></h3>
+          <button type="button" className="secondary" onClick={() => navigateAdminTab("requests")}>Review requests</button>
+          <button type="button" className="secondary" onClick={() => navigateAdminTab("financial")}>Past-due billing <small>{pipeline[2].count}</small></button>
         </div>
       </div>
-      <dl className="workbench-metrics">
-        <div><dt>Card taps</dt><dd><DashboardCount value={totals.taps} /></dd></div>
-        <div><dt>Cards issued</dt><dd><DashboardCount value={totals.cards} /></dd></div>
-        <div><dt>Referrals submitted</dt><dd><DashboardCount value={totals.referrals} /></dd></div>
-      </dl>
     </section>}
 
     {tab === "onboarding" && <AdminOnboarding />}
@@ -578,6 +572,15 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
       </tbody></table></div>
     </section>
 
+    {tab === "businesses" && totals && <section className="card" aria-label="Platform activity">
+      <h2>Platform activity</h2>
+      <dl className="workbench-metrics">
+        <div><dt>Card form opens</dt><dd><DashboardCount value={totals.taps} /></dd></div>
+        <div><dt>NFC cards issued</dt><dd><DashboardCount value={totals.cards} /></dd></div>
+        <div><dt>Referrals submitted</dt><dd><DashboardCount value={totals.referrals} /></dd></div>
+      </dl>
+    </section>}
+
     {tab === "cards" && !b && <section className="card workspace-empty" id="admin-cards"><h2>Connect NFC cards</h2><p>{selected ? "Loading workspace..." : "Choose a workspace to issue cards, edit settings, or manage invitations."}</p></section>}
     {b?.archived && tab === "cards" && <section className="card" id="admin-cards">
       <h2>{b.name}</h2>
@@ -599,8 +602,19 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         </nav>
         <span className="admin-status-pill" data-live={liveState(b, session) === "Live"}>{liveState(b, session)}</span>
       </div>
+      {workspaceView === "cards" && <section className="card admin-activation" aria-label="Workspace activation">
+        <h2>Activation checklist</h2>
+        <ul>
+          <li>Billing: {b.billingExempt || paid.includes(b.billingStatus) ? "Ready" : "Awaiting setup"}</li>
+          <li>Receiving location: {detail.offices.some(office => office.active) ? "Ready" : "Add a location"}</li>
+          <li>Referring partner: {detail.partners.some(partner => partner.active) ? "Ready" : "Add a partner"}</li>
+          <li>NFC card assignment: {detail.cards.some(card => card.active) ? "Ready" : "Issue and activate a card"}</li>
+          <li>Referral intake: {b.intakeOpen ? "Open" : "Closed"}</li>
+          <li>Test referral: {detail.lastTestReferralAt ? `Received ${new Date(detail.lastTestReferralAt).toLocaleDateString()}` : "Pending"}</li>
+        </ul>
+      </section>}
       {workspaceView === "cards" && <section className="card admin-card-issuer" key={b.businessId}><h2>Issue NFC cards</h2>
-        <p className="muted">Copy the patient form link to NFC Tools. Choose Write, add a URL record, then tap the card against your phone. Use the same link for the QR code.</p>
+        <p className="muted">Copy the patient form link to NFC Tools. Choose Write, add a URL record, then tap the card against your phone.</p>
         <form className="form-grid" onSubmit={issueCards}>
           <label htmlFor="card-partner">Referring partner<select id="card-partner" name="partnerId" required defaultValue=""><option value="" disabled>Choose partner</option>{detail.partners.filter(p => p.active).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}<option value="__new">+ New partner…</option></select></label>
           <label htmlFor="card-partner-name">New partner name<input id="card-partner-name" name="partnerName" maxLength={120} placeholder="Only for a new partner"/></label>
@@ -611,7 +625,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         </form>
         {issued.length > 0 && <div className="notice"><strong>Write these URLs to NFC tags:</strong>{issued.map(c => <div className="card-row" key={c.url}><div><strong>{c.label || "Card"}</strong><small>{c.url}</small></div><button className="secondary" onClick={() => copy(c.url)}>Copy</button></div>)}<button className="secondary" onClick={() => copy(issued.map(c => c.url).join("\n"))}>Copy all</button></div>}
         <div className="section-heading" style={{ marginTop: 24 }}><p className="eyebrow">ISSUED CARDS</p>{detail.cards.length > 0 && <button className="secondary" onClick={downloadCsv}>Download CSV</button>}</div>
-        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName} → {card.officeName}</strong><dl className="facts">{[["Status", card.active ? "Active" : "Inactive"], ["Taps", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><button className="secondary" onClick={() => copy(card.url)}>Copy NFC link</button>{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}<button className="secondary" onClick={() => void makeQr(card)}>Show QR code</button><button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button></div>{qr?.id === card.id && <div className="qr-download"><img src={qr.data} alt={`QR code for ${card.partnerName}`}/><a href={qr.data} download={`bridgeway-${card.id}.png`}>Download QR PNG</a></div>}</article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
+        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName} → {card.officeName}</strong><dl className="facts">{[["Status", card.active ? "Active" : "Inactive"], ["Taps", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><button className="secondary" onClick={() => copy(card.url)}>Copy NFC link</button>{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}<button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button></div></article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
       </section>}
       {workspaceView === "patient" && <div className="admin-settings-grid">
         <section className="card">
@@ -671,9 +685,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
             <p className="card-url">{patientLink}</p>
             <a href={patientLink} target="_blank" rel="noreferrer">Open patient link</a>
             <button type="button" className="secondary" onClick={() => copy(new URL(patientLink, window.location.origin).href)}>Copy patient link</button>
-            <button type="button" className="secondary" onClick={() => void makeQr({ ...routingCard, url: new URL(patientLink, window.location.origin).href, id: "patient-link" })}>Show patient QR</button>
-            {qr?.id === "patient-link" && <div className="qr-download"><img src={qr.data} alt="Patient link QR code" />
-              <a href={qr.data} download={`bridgeway-${b.businessId}-patient.png`}>Download QR PNG</a></div>}
+
             <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => {
               if (window.confirm("Unpublish this workspace's unique patient page? Existing NFC card links will stay active.")) updateBusiness({ patientCardCode: "" });
             }}>Unpublish patient page</button>

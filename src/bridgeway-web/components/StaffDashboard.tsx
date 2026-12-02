@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import AccountMenu from "./AccountMenu";
 import { signOut as sharedSignOut, type Account } from "../lib/account";
-import QRCode from "qrcode";
 import { api, ApiError, statuses, WORKSPACE_KEY, type Alerts, type Business, type Partner, type Referral, type ReferralHistory, type ReferralTotals, type Report, type PublicConfig } from "../lib/api";
 import FollowUpEditor from "./FollowUpEditor";
 import { isOverdue as overdueReferral } from "../lib/follow-up";
@@ -60,15 +59,16 @@ function StaffDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const sidebarTrigger = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLElement>(null);
-  const [activeSection, setActiveSection] = useState("overview");
+  const [activeSection, setActiveSection] = useState("inbox");
   const [sandboxMode, setSandboxMode] = useState(false);
   const [platformAdmin, setPlatformAdmin] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
   const [error, setError] = useState(""), [notice, setNotice] = useState(""), [session, setSession] = useState<"loading" | "active" | "expired" | "denied">("loading"), [busy, setBusy] = useState(""), [refreshing, setRefreshing] = useState(false);
   const reducedMotion = useReducedMotion();
-  const [detailId, setDetailId] = useState(""), [history, setHistory] = useState<Record<string, ReferralHistory[]>>({}), [qrCard, setQrCard] = useState<{ id: string; data: string } | null>(null), [inviteLink, setInviteLink] = useState("");
+  const [detailId, setDetailId] = useState(""), [history, setHistory] = useState<Record<string, ReferralHistory[]>>({}), [inviteLink, setInviteLink] = useState("");
   const [nextCursor, setNextCursor] = useState<string | null>(null), [unresolvedOnly, setUnresolvedOnly] = useState(false);
-  const [totals, setTotals] = useState<ReferralTotals | null>(null), [attentionOnly, setAttentionOnly] = useState(false);
+  const [totals, setTotals] = useState<ReferralTotals | null>(null), [attentionOnly, setAttentionOnly] = useState(() => typeof window !== "undefined" && !window.location.hash);
+  const [queue, setQueue] = useState<"" | "new" | "mine">("");
   const searchRef = useRef("");
   const [due, setDue] = useState("");
   const [readView, setReadView] = useState<"All" | "Unread" | "Read">("All");
@@ -178,13 +178,15 @@ function StaffDashboard() {
       if (toDate) params.set("to", toDate);
       if (unresolvedOnly) params.set("unresolved", "true");
       if (attentionOnly) params.set("attention", "true");
+      if (queue === "new") params.set("status", "New");
+      if (queue === "mine") params.set("owner", "mine");
       const next = params.toString();
       if (next === searchRef.current) return;
       searchRef.current = next; generation.current++; loading.current?.controller.abort();
       setNextCursor(null); setReferrals([]); setTotals(null); void refresh(false);
     }, 300);
     return () => clearTimeout(timer);
-  }, [query, partnerFilter, due, fromDate, toDate, unresolvedOnly, attentionOnly, refresh]);
+  }, [query, partnerFilter, due, fromDate, toDate, unresolvedOnly, attentionOnly, queue, refresh]);
 
   useEffect(() => {
     if (!sidebarOpen) return;
@@ -267,7 +269,7 @@ function StaffDashboard() {
     void loadHistory(referralId);
   }
   function clearFilters() {
-    setQuery(""); setPartnerFilter(""); setDue(""); setFromDate(""); setToDate(""); setUnresolvedOnly(false); setAttentionOnly(false);
+    setQuery(""); setPartnerFilter(""); setDue(""); setFromDate(""); setToDate(""); setUnresolvedOnly(false); setAttentionOnly(false); setQueue("");
   }
   async function openPatientPreview(card: CardLink) {
     const requestWorkspace = workspaceRef.current;
@@ -303,13 +305,13 @@ function StaffDashboard() {
   }
   async function subscribe() { setBusy("billing"); setError(""); try { const response = await api<{ url: string }>("/api/staff/billing/checkout", { method: "POST", body: JSON.stringify({ plan: checkoutPlan }) }); window.location.assign(response.url); } catch (e) { handleError(e); setBusy(""); } }
   async function manageBilling() { setBusy("billing"); setError(""); try { const response = await api<{ url: string }>("/api/staff/billing/portal", { method: "POST", body: "{}" }); window.location.assign(response.url); } catch (e) { handleError(e); setBusy(""); } }
-  async function makeQr(card: CardLink) { try { setQrCard({ id: card.id, data: await QRCode.toDataURL(card.url, { width: 320, margin: 1, errorCorrectionLevel: "M" }) }); } catch { setError("Could not create the QR code. Copy the link instead."); } }
   async function testAlert() { setBusy("alert"); setNotice(""); try { await api("/api/staff/alerts/test", { method: "POST", body: "{}" }); setNotice("Test alert queued."); } catch (e) { handleError(e); } finally { setBusy(""); } }
   async function signOut() {
     await sharedSignOut();
   }
 
   const selectedBusiness = businesses.find(b => b.businessId === workspace), isAdmin = selectedBusiness?.role === "Admin";
+  const currentMember = members.find(member => account && member.email?.toLowerCase() === account.email.toLowerCase());
   const allowedStatuses = statuses.filter(status => status !== "Won" && status !== "Closed");
   useEffect(() => {
     function syncView() {
@@ -320,7 +322,7 @@ function StaffDashboard() {
         section = "overview";
         window.history.replaceState(window.history.state, "", "#overview");
       }
-      const target = section === "referrals" ? "inbox" : ["management", "cards"].includes(section) ? "network" : section;
+      const target = !section || section === "referrals" ? "inbox" : ["management", "cards"].includes(section) ? "network" : section;
       setActiveSection(sharedViews.includes(target) || (isAdmin && adminViews.includes(target)) ? target : "overview");
     }
     syncView();
@@ -348,7 +350,7 @@ function StaffDashboard() {
   const filtered = readView === "All" ? referrals : referrals.filter(referral =>
     readView === "Read" ? readIds.has(referral.id) : !readIds.has(referral.id) || detailId === referral.id
   );
-  const hasFilters = Boolean(query.trim() || partnerFilter || due || fromDate || toDate || unresolvedOnly || attentionOnly);
+  const hasFilters = Boolean(query.trim() || partnerFilter || due || fromDate || toDate || unresolvedOnly || attentionOnly || queue);
   const needsAttentionTotal = totals?.needsAttention ?? null;
   const previousTotal = selectedReport?.previousTotal;
   const referralChange = selectedReport && typeof previousTotal === "number" ? selectedReport.total - previousTotal : null;
@@ -389,7 +391,12 @@ function StaffDashboard() {
       onCancel={event => { event.preventDefault(); closeReferralDetails(event.currentTarget); }}
       className="card referral-detail-panel">
       <button autoFocus className="secondary" type="button" onClick={event => closeReferralDetails(event.currentTarget.closest("dialog"))}>Close details</button>
-      <h2 id="referral-detail-title">{displayName}</h2><p className="workbench-referral-source">{r.partnerName || "Direct request"} · {cards.find(card => card.id === (r.cardId || r.doctorCode))?.officeName || r.doctorName || "Receiving office"}</p><p role="status" className="workbench-save-state" key={savedReferral?.id === r.id ? savedReferral.revision : "pending"}>{busy === r.id || busy === "owner-" + r.id ? "Saving…" : savedReferral?.id === r.id ? notice : ""}</p>{error && <p className="error-message" role="alert">{error}</p>}<div className="staff-referral-details"><div className="staff-referral-contact"><a href={"mailto:" + encodeURIComponent(r.email)}>{r.email}</a><a href={"tel:" + r.phone.replace(/[^+\d]/g, "")}>{r.phone}</a><span>Received {new Date(r.createdAt).toLocaleString("en-US", { timeZone: "America/Denver" })} MT</span>{r.serviceType && <span>{r.serviceType}</span>}{r.postalCode && <span>{r.postalCode}</span>}</div><div className="staff-referral-actions">{needsFollowup && <span className="referral-priority">{isOverdue ? "Overdue" : r.status === "New" ? "New request" : "Unassigned"}</span>}<span className="next-action">Next: {nextAction}</span><label htmlFor={`detail-status-${r.id}`}>Status<select id={`detail-status-${r.id}`} value={r.status} disabled={!!busy || refreshing} onChange={e => void changeStatus(r, e.target.value)}>{!allowedStatuses.some(status => status === r.status) && <option disabled>{r.status}</option>}{allowedStatuses.map(s => <option key={s}>{s}</option>)}</select></label><label htmlFor={`owner-${r.id}`}>Owner<select id={`owner-${r.id}`} value={r.ownerId || ""} disabled={!!busy || refreshing} onChange={e => void assign(r, members.find(m => m.id === e.target.value))}><option value="">Unassigned</option>{r.ownerId && !members.some(m => m.id === r.ownerId) && <option value={r.ownerId}>{r.ownerName || "Former staff member"}</option>}{members.map(m => <option value={m.id} key={m.id}>{m.name}</option>)}</select></label></div></div>
+      <h2 id="referral-detail-title">{displayName}</h2><p className="workbench-referral-source">{r.partnerName || "Direct request"} · {cards.find(card => card.id === (r.cardId || r.doctorCode))?.officeName || r.doctorName || "Receiving office"}</p><p role="status" className="workbench-save-state" key={savedReferral?.id === r.id ? savedReferral.revision : "pending"}>{busy === r.id || busy === "owner-" + r.id ? "Saving…" : savedReferral?.id === r.id ? notice : ""}</p>{error && <p className="error-message" role="alert">{error}</p>}<div className="staff-referral-details"><div className="staff-referral-contact"><a href={"mailto:" + encodeURIComponent(r.email)}>{r.email}</a><a href={"tel:" + r.phone.replace(/[^+\d]/g, "")}>{r.phone}</a><span>Received {new Date(r.createdAt).toLocaleString("en-US", { timeZone: "America/Denver" })} MT</span>{r.serviceType && <span>{r.serviceType}</span>}{r.postalCode && <span>{r.postalCode}</span>}</div><div className="staff-referral-actions">{needsFollowup && <span className="referral-priority">{isOverdue ? "Overdue" : r.status === "New" ? "New request" : "Unassigned"}</span>}<span className="next-action">Next: {nextAction}</span>
+          <div className="staff-detail-shortcuts">
+            {currentMember && r.ownerId !== currentMember.id && <button type="button" className="secondary" disabled={!!busy || refreshing} onClick={() => void assign(r, currentMember)}>Assign to me</button>}
+            {r.status === "New" && <button type="button" className="secondary" disabled={!!busy || refreshing} onClick={() => void changeStatus(r, "Contacted")}>Record contact</button>}
+            <button type="button" className="secondary" onClick={event => event.currentTarget.closest("dialog")?.querySelector<HTMLInputElement>('input[name="action"]')?.focus()}>Set next action</button>
+          </div><label htmlFor={`detail-status-${r.id}`}>Status<select id={`detail-status-${r.id}`} value={r.status} disabled={!!busy || refreshing} onChange={e => void changeStatus(r, e.target.value)}>{!allowedStatuses.some(status => status === r.status) && <option disabled>{r.status}</option>}{allowedStatuses.map(s => <option key={s}>{s}</option>)}</select></label><label htmlFor={`owner-${r.id}`}>Owner<select id={`owner-${r.id}`} value={r.ownerId || ""} disabled={!!busy || refreshing} onChange={e => void assign(r, members.find(m => m.id === e.target.value))}><option value="">Unassigned</option>{r.ownerId && !members.some(m => m.id === r.ownerId) && <option value={r.ownerId}>{r.ownerName || "Former staff member"}</option>}{members.map(m => <option value={m.id} key={m.id}>{m.name}</option>)}</select></label></div></div>
                 {r.notes && <p className="notes staff-referral-notes">{r.notes}</p>}
                 <div className="referral-history"><FollowUpEditor key={r.id + r.etag} referral={r} onSaved={refresh} />{r.nextActionAt && <p>Follow-up due: {new Date(r.nextActionAt).toLocaleString("en-US", { timeZone: "America/Denver", timeZoneName: "short" })}</p>}{isAdmin && <button className="secondary" disabled={!alerts?.enabled || busy === "notify"} onClick={() => void notifyReferral(r.id)}>Queue missing staff notification</button>}<h3>Referral history</h3>{historyError ? <div role="alert"><p>{historyError}</p><button className="secondary" onClick={() => void loadHistory(r.id)}>Retry history</button></div> : !history[r.id] ? <p role="status">Loading history…</p> : history[r.id].length ? <ol>{history[r.id].map((item, index) => <li key={index}>{item.kind === "assignment" ? item.unassigned ? "Unassigned" : item.ownerName ? `Assigned to ${item.ownerName}` : "Staff assignment changed" : item.status} · {new Date(item.changedAt).toLocaleString("en-US", { timeZone: "America/Denver" })} MT · {item.actor}</li>)}</ol> : <p>No referral activity yet.</p>}</div>
               </dialog>;
@@ -535,6 +542,20 @@ function StaffDashboard() {
             {refreshing ? "Refreshing…" : "Refresh inbox"}
           </button>
         </div>
+        <div className="staff-inbox-views staff-queue-views" role="group" aria-label="Referral queues">
+          {([
+            ["Needs follow-up", attentionOnly && !queue && !due, () => setAttentionOnly(true)],
+            ["New", queue === "new" && !due, () => setQueue("new")],
+            ["Mine", queue === "mine" && !due, () => setQueue("mine")],
+            ["Overdue", due === "overdue" && !queue, () => setDue("overdue")],
+            ["All referrals", !attentionOnly && !queue && !due, () => {}],
+          ] as const).map(([label, selected, apply]) => (
+            <button key={label} type="button" aria-pressed={selected} aria-controls="referrals"
+              onClick={() => { setAttentionOnly(false); setQueue(""); setDue(""); setReadView("All"); apply(); }}>
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="staff-inbox-views" role="group" aria-label="Filter by read status">
           {(["All", "Unread", "Read"] as const).map(view => (
             <button key={view} type="button" className="staff-inbox-text-button" aria-pressed={readView === view}
@@ -593,7 +614,7 @@ function StaffDashboard() {
       {activeSection === "network" && <section className="card doctors">
         <h2>Referral network</h2>
         <p className="muted">See who has a BridgeWay card and where it sends referrals. Contact BridgeWay to change an assignment.</p>
-        {cards.length ? <div className="partner-card-list">{cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.partnerName} · {card.officeName}</strong><small>{card.active ? "Active" : "Inactive"} · {card.url}</small></div><div className="card-row-actions"><button className="secondary" onClick={() => void navigator.clipboard.writeText(card.url).then(() => setNotice("Referral link copied.")).catch(() => setError("Copy unavailable. Select the link to copy it manually."))}>Copy link</button>{card.active ? <button className="secondary" disabled={busy === "patient-preview"} onClick={() => void openPatientPreview(card)}>Preview Patient Form</button> : <small>Form preview is available for active cards.</small>}<button className="secondary" onClick={() => void makeQr(card)}>Show QR code</button></div>{qrCard?.id === card.id && <div className="qr-download"><img src={qrCard.data} alt={`QR code for ${card.partnerName}`}/><a href={qrCard.data} download={`bridgewayrefer-${card.id}.png`}>Download QR PNG</a></div>}</article>)}</div> : <p>No cards have been assigned yet.</p>}
+        {cards.length ? <div className="partner-card-list">{cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.partnerName} · {card.officeName}</strong><small>{card.active ? "Active" : "Inactive"} · {card.url}</small></div><div className="card-row-actions"><button className="secondary" onClick={() => void navigator.clipboard.writeText(card.url).then(() => setNotice("Referral link copied.")).catch(() => setError("Copy unavailable. Select the link to copy it manually."))}>Copy NFC link</button>{card.active ? <button className="secondary" disabled={busy === "patient-preview"} onClick={() => void openPatientPreview(card)}>Preview Patient Form</button> : <small>Form preview is available for active cards.</small>}</div></article>)}</div> : <p>No cards have been assigned yet.</p>}
       </section>}
 
         {activeSection === "settings" && isAdmin && profile && <section className="card"><p className="eyebrow">PUBLIC INTAKE</p><h2>Business profile</h2><form className="form-grid" onSubmit={saveProfile}><label htmlFor="profile-name">Business name<input id="profile-name" name="name" maxLength={120} defaultValue={profile.name} required/></label><label className="span-two" htmlFor="profile-welcome">Form welcome<input id="profile-welcome" name="welcomeText" maxLength={500} defaultValue={profile.welcomeText}/></label><label htmlFor="profile-phone">Business phone<input id="profile-phone" name="phone" maxLength={40} defaultValue={profile.phone}/></label><label htmlFor="profile-logo">Logo URL<input id="profile-logo" name="logoUrl" maxLength={500} defaultValue={profile.logoUrl} placeholder="https://…"/></label><label className="span-two" htmlFor="profile-alert">New-referral alert email<input id="profile-alert" name="alertEmail" type="email" maxLength={254} defaultValue={profile.alertEmail} placeholder="frontdesk@yourbusiness.com"/></label><label className="check span-two"><input type="checkbox" name="acceptReferrals" defaultChecked={profile.acceptReferrals}/><span>Accept referral requests from our cards.</span></label><button className="primary span-two" disabled={busy === "profile"}>Save business profile</button></form></section>}

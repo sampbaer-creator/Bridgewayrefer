@@ -5,13 +5,16 @@ import { api } from "../lib/api";
 
 export default function DemoRequestForm() {
   const requestId = useRef("");
+  const submitting = useRef(false);
   const [busy, setBusy] = useState(false), [done, setDone] = useState(false), [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError("");
+    event.preventDefault();
+    if (submitting.current || done) return;
+    submitting.current = true; setBusy(true); setError("");
     const values = new FormData(event.currentTarget); requestId.current ||= crypto.randomUUID();
     try { await api("/api/demo-requests", { method: "POST", body: JSON.stringify({ name: values.get("name"), email: values.get("email"), businessName: values.get("businessName"), phone: values.get("phone") || null, consent: values.get("consent") === "on", submissionId: requestId.current }) }); setDone(true); trackWalkthrough("walkthrough_submitted", "form"); }
     catch (failure) { setError(failure instanceof Error ? failure.message : "Could not send your request. Please try again."); }
-    finally { setBusy(false); }
+    finally { submitting.current = false; setBusy(false); }
   }
   if (done) return <div className="bw-form-success" role="status"><h2>Request received</h2><p>Thanks for reaching out. We’ll email you to arrange a time.</p></div>;
   return <form onSubmit={submit} className="bw-contact-form" aria-label="Request a walkthrough">
