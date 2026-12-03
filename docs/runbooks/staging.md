@@ -58,7 +58,7 @@ Record pass/fail and the run ID without including credentials, referral contents
 
 ## Founder approvals
 
-- Confirm the old Azure DevOps trigger is disconnected. Require the GitHub Verification gate, review and protected updates for `main`. Configure production reviewers, block self-review and limit production deployments to `main`.
+- Confirm the old Azure DevOps trigger is disconnected. Require the GitHub Verification gate and a protected pull request for `main`. For a sole owner, require zero PR approvals and retain the owner as the manual production deployment reviewer. Disable administrator bypass and limit production deployments to `main`.
 - Confirm secret scanning, push protection and Dependabot. Keep the current production deployment permission in place until a distinct least-privilege identity passes staging and a rollback rehearsal.
 - Approve the isolated staging account, budget, provider registrations, founder alert mailbox and test email service. Verify ingress header handling in staging before supplying any trusted proxy addresses.
 - Approve production monitoring, verify Storage clients support TLS 1.2, verify Key Vault recovery before enabling irreversible purge protection, and verify Cosmos clients use managed identity before disabling account keys. Rotate credentials with overlapping validity and documented rollback.

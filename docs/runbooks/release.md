@@ -11,12 +11,12 @@ These cannot be set from the repository. The workflows are written to work with 
 | Setting | Where | Value |
 |---|---|---|
 | Required status check on `main` | Settings > Branches > Branch protection rule for `main` | **`Verification gate`** (one check; it fails unless every blocking job passed). Select it after the first PR run, GitHub only lists checks that have run once. |
-| Require a pull request, up-to-date branch, no force pushes, apply to administrators | same rule | all on |
-| Required reviewers on production | Settings > Environments > `production` | the owner; deployment branches limited to `main` |
+| Require a pull request, up-to-date branch, no force pushes, apply to administrators | same rule | all on, with zero required PR approvals while there is one owner |
+| Required reviewers on production | Settings > Environments > `production` | the owner; deployment branches limited to `main`; Prevent self-review off; administrator bypass off |
 | Optional wait timer | same | 5 minutes gives a window to cancel |
 | Secret scanning and push protection | Settings > Code security | enable if the plan includes it; the CI gitleaks job works regardless |
 
-Use different people to dispatch and approve production. Disable self-review and administrator bypass.
+The sole owner can dispatch and manually approve the production job after verification. In the workflow run, select **Review deployments**, select **production**, then choose **Approve and deploy**. Keep administrator bypass disabled.
 
 ## 2. What runs, and what blocks
 
