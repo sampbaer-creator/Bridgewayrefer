@@ -13,6 +13,12 @@ az bicep build --file infra/monitoring.bicep --stdout
 
 The monitoring module can also target an existing environment. An existing environment must route logs to Azure Monitor. The module prepares metrics and notification logs, and optionally enables a public health probe. Check the rollout and probes with synthetic traffic before enabling production monitoring. HTTP logs are omitted from the diagnostics settings because request paths may contain sensitive identifiers.
 
+## Reuse staging between releases
+
+Check the existing staging apps, OIDC binding, workflow variables, and approved secret store before provisioning.
+The staged apps retain their test-only provider configuration across digest updates. Resolve only missing or expired
+configuration. Verify both apps and the synthetic isolation before dispatching the staging workflow on the merged commit.
+
 ## Commands for the approved staging window
 
 Run these only after the founder approves provisioning and its incremental cost. Set the subscription explicitly and use names from the private parameter file.
