@@ -83,3 +83,16 @@ jobs:
           curl --retry 3 --retry-all-errors --max-time 30 --fail --silent --show-error "$ORIGIN/" >/dev/null
           trap - ERR
           printf 'Staging health checks passed.\n\n- API: `%s`\n- Web: `%s`\n' "$API_DIGEST" "$WEB_DIGEST" >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Record staged image provenance
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          jq -n --arg sha "$SOURCE_SHA" --arg api "$API_DIGEST" --arg web "$WEB_DIGEST" \
+            '{sha: $sha, api: $api, web: $web}' > staged-images.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staged-images
+          path: staged-images.json
+          if-no-files-found: error
+          retention-days: 14

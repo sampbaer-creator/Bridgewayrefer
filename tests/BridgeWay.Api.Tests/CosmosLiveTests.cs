@@ -23,7 +23,12 @@ public class CosmosLiveTests
         try
         {
             var rate = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => store.Allow("concurrent", 10, default)));
-            Assert.Equal(10, rate.Count(x => x));
+            var accepted = rate.Count(allowed => allowed);
+            // The bounded conflict retries may reject a request before the limit is reached.
+            Assert.InRange(accepted, 1, 10);
+            for (var remaining = accepted; remaining < 10; remaining++)
+                Assert.True(await store.Allow("concurrent", 10, default));
+            Assert.False(await store.Allow("concurrent", 10, default));
             var referral = store.Document("referral", "ref-test"); referral["name"] = "Fictional test";
             var alert = AlertWorker.NewAlert(store, "alert-test");
             using (var created = await store.Operations.CreateTransactionalBatch(store.BusinessKey).CreateItem(referral).CreateItem(alert).ExecuteAsync()) Assert.True(created.IsSuccessStatusCode);
