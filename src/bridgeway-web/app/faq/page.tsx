@@ -1,11 +1,11 @@
 export const metadata = { title: "Frequently asked questions" };
 const questions = [
-["Does the customer need an app?", "No. A tap or QR scan opens the form in the phone’s browser."],
+["Does the customer need an app?", "No. Tapping the NFC card opens the form in the phone’s browser."],
 ["Who receives the referral?", "The receiving business sees it in its inbox and can assign someone to follow up."],
 ["Can we see which partner sent it?", "Yes. A partner-specific card or link identifies the source."],
 ["How do we get started?", "Request a walkthrough. We’ll discuss your offices and partners and help prepare your workspace."],
 ["Can several people use the inbox?", "Authorized members can review requests, assign an owner, and update follow-up status."],
-["What if a phone cannot read NFC?", "The printed QR opens the same form through the phone’s camera. Test both before sharing cards."],
+["What if a phone cannot read NFC?", "Share the card’s referral link directly. It opens the same form in the phone’s browser."],
 ["Where do staff sign in?", "Choose Microsoft or Google using the email invited to your workspace."],
 ["Where do we manage billing?", "Workspace administrators can review billing and available subscription management options in the workspace."]
 ];

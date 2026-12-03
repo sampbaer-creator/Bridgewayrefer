@@ -1,26 +1,30 @@
 
 "use client";
-import { DashboardCount, DashboardIndicator, DashboardSkeleton } from "./DashboardMotion";
+import BillingAnomalies from "./BillingAnomalies";
+import PlatformOffices from "./PlatformOffices";
+import SupportInspection from "./SupportInspection";
+import { DashboardIndicator, DashboardCount, DashboardSkeleton } from "./DashboardMotion";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import QRCode from "qrcode";
-import { Activity, ArrowLeft, ArrowRight, Building2, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, Menu, MoreHorizontal, Plus, Radio, UserPlus, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
 import AdminOnboarding from "./AdminOnboarding";
 import { planCopy } from "../lib/plan-copy";
 import GoogleSignIn from "./GoogleSignIn";
 import AdminStripeSubscription from "./AdminStripeSubscription";
 import PatientForm from "./PatientForm";
 import AccountMenu from "./AccountMenu";
+import { DashboardMetric } from "./DashboardMetric";
 import { signOut, type Account } from "../lib/account";
 import { api, ApiError, type PublicConfig, type PatientFormDesign } from "../lib/api";
 
 type AdminSession = { email: string; account?: Account; acceptingGlobally: boolean; smtpConfigured: boolean; stripeConfigured: boolean; monthlyPriceUsd: number; publicOrigin?: string; canonicalOriginReady?: boolean };
-type BusinessSummary = { businessId: string; name: string; createdAt: string; suspended: boolean; archived?: boolean; logoUrl?: string; officeName?: string; patientForm?: PatientFormDesign | null; patientCardCode?: string; welcomeText?: string; phone?: string; acceptReferrals: boolean; billingExempt: boolean; billingStatus: string; plan?: string; monthlyPriceUsd?: number; hasStripeSubscription?: boolean; intakeOpen?: boolean; checkoutExpiresAt?: string; alertEmail: string; cards: number; taps: number; referrals: number; etag: string };
+type BusinessSummary = { businessId: string; name: string; createdAt: string; suspended: boolean; archived?: boolean; logoUrl?: string; officeName?: string; patientForm?: PatientFormDesign | null; patientCardCode?: string; welcomeText?: string; phone?: string; acceptReferrals: boolean; billingExempt: boolean; billingStatus: string; plan?: string; monthlyPriceUsd?: number; monthlyRecurringUsd?: number | null; hasStripeSubscription?: boolean; intakeOpen?: boolean; checkoutExpiresAt?: string; alertEmail: string; cards: number; taps: number; referrals: number; etag: string };
 type Totals = { businesses: number; cards: number; taps: number; referrals: number };
-type StripeFinance = { connected: boolean; mode: "live" | "test"; subscriptions: { businessId: string; plan: string; status: string; monthlyAmountUsd: number; cancelAtPeriodEnd: boolean; currentPeriodEnd?: number }[] };
-type AdminCard = { id: string; label: string; partnerId: string; partnerName: string; officeId?: string; officeName: string; active: boolean; createdAt: string; etag: string; url: string; taps: number; referrals: number };
-type Detail = { business: BusinessSummary; cards: AdminCard[]; partners: { id: string; name: string; active: boolean }[]; offices: { id: string; name: string; logoUrl?: string; active: boolean }[]; members: { id: string; etag: string; email: string; role: string }[]; invitations: { id: string; etag: string; email: string; role: string; expiresAt: string }[] };
+type StripeFinance = { quantityReview?: { businessId: string; billedLocations: number | null; activeOffices: number }[]; connected: boolean; mode: "live" | "test"; subscriptions: { businessId: string; plan: string; status: string; monthlyAmountUsd: number | null; cancelAtPeriodEnd: boolean; currentPeriodEnd?: number }[] };
+type AdminCard = { retired?: boolean; id: string; label: string; partnerId: string; partnerName: string; officeId?: string; officeName: string; active: boolean; createdAt: string; etag: string; url: string; taps: number; referrals: number };
+type Detail = { lastTestReferral?: { id: string; createdAt: string; status: string; cardId: string; partnerId: string; officeId: string } | null; business: BusinessSummary; cards: AdminCard[]; partners: { id: string; name: string; active: boolean; etag?: string }[]; offices: { id: string; name: string; logoUrl?: string; active: boolean; etag?: string }[]; members: { id: string; etag: string; email: string; role: string }[]; invitations: { id: string; etag: string; email: string; role: string; expiresAt: string }[] };
 
-const adminIcons = { businesses: Building2, cards: CreditCard, create: Plus, website: Activity, financial: DollarSign, requests: Inbox, signup: ExternalLink, onboarding: UserPlus };
+const adminIcons = {
+  offices: Building2, businesses: Building2, cards: CreditCard, create: Plus, website: Activity, financial: DollarSign, requests: Inbox, signup: ExternalLink, onboarding: UserPlus };
 type WalkthroughRequest = { id: string; contacted: boolean; name: string; email: string; businessName: string; phone?: string; notes?: string; createdAt: string };
 
 const paid = ["active", "trialing", "past_due"];
@@ -33,19 +37,72 @@ function liveState(b: BusinessSummary, session: AdminSession | null) {
   return "Live";
 }
 
+function WorkspaceDirectory({ title, rows, cards, relationship, busy, onToggle }: {
+  title: string;
+  busy: string;
+  onToggle: (row: { id: string; active: boolean; etag?: string }) => void;
+  rows: Detail["offices"] | Detail["partners"];
+  cards: AdminCard[];
+  relationship: "officeId" | "partnerId";
+}) {
+  const [search, setSearch] = useState("");
+  const [state, setState] = useState("");
+  const counts = new Map<string, number>();
+  for (const card of cards) {
+    const id = card[relationship];
+    if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  const visible = rows.filter(row => (!state || row.active === (state === "active")) &&
+    `${row.name} ${row.id}`.toLowerCase().includes(search.trim().toLowerCase()));
+  return <section className="card platform-relationship-directory" aria-labelledby="relationship-title">
+    <h2 id="relationship-title">{title}</h2>
+    <div className="platform-ops-toolbar">
+      <input type="search" aria-label={`Search ${title.toLowerCase()}`} placeholder="Search name or ID" value={search} onChange={event => setSearch(event.target.value)} />
+      <select aria-label="Filter directory status" value={state} onChange={event => setState(event.target.value)}>
+        <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
+      </select>
+    </div>
+    <div className="admin-table"><table className="office-table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Issued cards</th><th scope="col">Intake action</th></tr></thead>
+      <tbody>{visible.map(row => <tr key={row.id}>
+        <td data-label="Name"><strong>{row.name}</strong><small className="admin-business-id">{row.id}</small></td>
+        <td data-label="Status"><span className="admin-status-pill" data-live={row.active}>{row.active ? "Active" : "Inactive"}</span></td>
+        <td data-label="Issued cards">{counts.get(row.id) ?? 0}</td>
+        <td>{row.etag && <button className="secondary" type="button" disabled={Boolean(busy)} onClick={() => onToggle(row)}>{row.active ? "Pause intake" : "Enable intake"}</button>}</td>
+      </tr>)}</tbody>
+    </table></div>
+    {!visible.length && <p className="empty" role="status">{rows.length ? "No entries match these filters." : "No entries in this workspace."}</p>}
+  </section>;
+}
+
+function Revenue({ value }: { value: number | null }) {
+  return value === null ? <span>Unavailable</span> : <DashboardCount currency value={value} />;
+}
+
+function sumRevenue(values: (number | undefined | null)[]) {
+  return values.some(value => typeof value !== "number" || !Number.isFinite(value))
+    ? null : values.reduce<number>((total, value) => total + (value ?? 0), 0);
+}
+
 export default function AdminConsole({ signInFailed = false }: { signInFailed?: boolean }) {
-  const [tab, setTab] = useState<"businesses" | "cards" | "create" | "website" | "financial" | "requests" | "signup" | "onboarding">("businesses");
-  const [navigationOpen, setNavigationOpen] = useState(false);
-  const navigationToggle = useRef<HTMLButtonElement>(null);
+  const [tab, setTab] = useState<"businesses" | "offices" | "cards" | "create" | "website" | "financial" | "requests" | "signup" | "onboarding">("businesses");
+  const [railCollapsed, setRailCollapsed] = useState(false);
+  const [directoryPage, setDirectoryPage] = useState(0);
+  const [directorySort, setDirectorySort] = useState("name");
+  const [billingFilter, setBillingFilter] = useState("");
   const pageHeading = useRef<HTMLHeadingElement>(null);
+  const [requestQuery, setRequestQuery] = useState("");
+  const [requestStatus, setRequestStatus] = useState("");
   const [requests, setRequests] = useState<WalkthroughRequest[] | null>(null);
-  const [workspaceView, setWorkspaceView] = useState<"cards" | "patient" | "settings" | "people" | "activity">("cards");
+  const [workspaceView, setWorkspaceView] = useState<"cards" | "offices" | "partners" | "inspection" | "patient" | "settings" | "people" | "activity">("cards");
   const [state, setState] = useState<"loading" | "ready" | "signin" | "denied">("loading");
   const [session, setSession] = useState<AdminSession | null>(null), [businesses, setBusinesses] = useState<BusinessSummary[]>([]), [totals, setTotals] = useState<Totals | null>(null), [stripeFinance, setStripeFinance] = useState<StripeFinance | null>(null);
   const [selected, setSelected] = useState(""), [detail, setDetail] = useState<Detail | null>(null);
   const [search, setSearch] = useState(""), [liveFilter, setLiveFilter] = useState("");
-  const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<{ label: string; url: string }[]>([]), [qr, setQr] = useState<{ id: string; data: string } | null>(null);
+  const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<{ label: string; url: string }[]>([]);
 
+  const [notificationHealth, setNotificationHealth] = useState<{ businessId: string; failedNotifications: number }[] | null>(null);
+  const [notificationError, setNotificationError] = useState(false);
   const [activity, setActivity] = useState<{ id: string; createdAt: string; actor: string; action: string }[]>([]);
   const [activityBusiness, setActivityBusiness] = useState("");
   const [logoCheck, setLogoCheck] = useState<{ url: string; loaded: boolean } | null>(null);
@@ -88,7 +145,15 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     api<{ requests: WalkthroughRequest[] }>("/api/admin/demo-requests").then(r => { if (live) setRequests(r.requests); }).catch(e => { if (live) fail(e); });
     return () => { live = false; };
   }, [tab, fail]);
-  useEffect(() => { setIssued([]); setQr(null); void loadDetail(selected); }, [selected, loadDetail]);
+  useEffect(() => {
+    if (tab !== "website") return;
+    const controller = new AbortController();
+    api<{ workspaces: { businessId: string; failedNotifications: number }[] }>("/api/admin/notification-health", { signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) { setNotificationHealth(data.workspaces ?? null); setNotificationError(!data.workspaces); } })
+      .catch(() => { if (!controller.signal.aborted) setNotificationError(true); });
+    return () => controller.abort();
+  }, [tab]);
+  useEffect(() => { setIssued([]); void loadDetail(selected); }, [selected, loadDetail]);
 
   async function run(key: string, action: () => Promise<void>) {
     setBusy(key); setError(""); setNotice("");
@@ -98,7 +163,6 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
 
   function navigateAdminTab(next: typeof tab) {
     setTab(next);
-    setNavigationOpen(false);
     setMoreSectionsOpen(false);
     requestAnimationFrame(() => {
       pageHeading.current?.focus({ preventScroll: true });
@@ -266,10 +330,41 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
       form.reset(); setIssued(result.cards); setNotice(`${result.cards.length} card link${result.cards.length === 1 ? "" : "s"} issued for ${result.partnerName}. Write each URL to an NFC tag.`); await refreshAll();
     });
   }
+  function addReceivingOffice(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    void run("office", async () => {
+      await api(`/api/admin/businesses/${encodeURIComponent(selected)}/directory/offices`, {
+        method: "POST", body: JSON.stringify({ name: formData.get("name") }),
+      });
+      form.reset();
+      await loadDetail(selected);
+      setNotice("Receiving office added.");
+    });
+  }
+
+  function updateDirectoryAccess(collection: "offices" | "partners", row: { id: string; active: boolean; etag?: string }) {
+    if (!selected || !row.etag) return;
+    if (row.active && !window.confirm("Pause intake for cards assigned to this entry? Existing records and links are retained.")) return;
+    void run("directory:" + row.id, async () => {
+      await api(`/api/admin/businesses/${encodeURIComponent(selected)}/directory/${collection}/${encodeURIComponent(row.id)}`, {
+        method: "PATCH", body: JSON.stringify({ active: !row.active, etag: row.etag }),
+      });
+      await loadDetail(selected);
+    });
+  }
+
   function toggleCard(card: AdminCard) {
     void run(card.id, async () => { await api("/api/admin/cards/" + card.id, { method: "PATCH", body: JSON.stringify({ active: !card.active, etag: card.etag }) }); await loadDetail(selected); });
   }
-  async function makeQr(card: AdminCard) { try { setQr({ id: card.id, data: await QRCode.toDataURL(card.url, { width: 320, margin: 1, errorCorrectionLevel: "M" }) }); } catch { setError("Could not create the QR code."); } }
+  function retireCard(card: AdminCard) {
+    if (!window.confirm("Permanently retire this card? Its link and identifier stay reserved.")) return;
+    void run(card.id, async () => {
+      await api("/api/admin/cards/" + card.id, { method: "PATCH", body: JSON.stringify({ active: false, etag: card.etag, retire: true }) });
+      await loadDetail(selected);
+    });
+  }
   function copy(text: string) { void navigator.clipboard.writeText(text).then(() => setNotice("Copied.")).catch(() => setError("Copy unavailable. Select the text to copy it manually.")); }
   function markRequestContacted(request: WalkthroughRequest) {
     void run("contact-request", async () => {
@@ -297,7 +392,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
 
   if (state === "signin") return <main className="dashboard" id="main-content"><section className="card session-expired"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><h1>Platform admin sign-in</h1><p>Sign in with your BridgeWay admin account.</p>{signInFailed && <p role="alert">Sign-in could not be completed. Choose your admin account and try again.</p>}<a className="session-sign-in" href="/admin/login">Continue with Microsoft</a><GoogleSignIn admin /></section></main>;
   if (state === "denied") return <main className="dashboard" id="main-content"><section className="card session-expired" role="alert"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><h1>Access denied</h1><p>This account is not a platform administrator.</p><p>Choose an approved BridgeWay admin account to continue.</p><a className="session-sign-in" href="/admin/login">Continue with Microsoft</a><GoogleSignIn admin /><p><a href="/staff">Go to the staff dashboard</a></p><button type="button" className="secondary" onClick={() => void signOut("/admin")}>Sign out and use another account</button></section></main>;
-  if (state === "loading") return <main className="dashboard" id="main-content" aria-busy="true"><section className="card session-check"><p className="eyebrow">PLATFORM ADMIN</p><h1>Checking workspace access…</h1><DashboardSkeleton /><p role="status">Your admin session is being verified before the directory loads.</p>{error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(""); void loadList(); }}>Retry</button></>}</section></main>;
+  if (state === "loading") return <main className="dashboard" id="main-content" aria-busy="true"><section className="card session-check platform-loading"><p className="eyebrow">PLATFORM ADMIN</p><h1>Checking workspace access…</h1><DashboardSkeleton /><p role="status">Your admin session is being verified before the directory loads.</p>{error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(""); void loadList(); }}>Retry</button></>}</section></main>;
 
   const b = detail?.business.businessId === selected ? detail.business : undefined;
   const routingCard = detail?.cards.find(card => card.id === b?.patientCardCode && card.active);
@@ -305,84 +400,85 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   const effectiveLogo = b?.logoUrl || routingOffice?.logoUrl;
   const patientLink = b ? (session?.publicOrigin ?? "") + "/p/" + b.businessId : "";
   const checkoutOpen = Boolean(b?.checkoutExpiresAt && Date.parse(b.checkoutExpiresAt) > Date.now());
-  const sectionTitle = { businesses: "Businesses", cards: b?.name ?? "NFC cards", create: "Create business", website: "Website status", financial: "Financial overview", requests: "Walkthrough requests", signup: "Customer signup", onboarding: "Customer onboarding" }[tab];
+  const visibleRequests = requests?.filter(request =>
+    (!requestStatus || request.contacted === (requestStatus === "contacted")) &&
+    [request.name, request.businessName, request.email].some(value => value.toLowerCase().includes(requestQuery.trim().toLowerCase())));
+  const sectionTitle = { businesses: "Businesses", offices: "Offices", cards: b?.name ?? "NFC cards", create: "Create business", website: "Website status", financial: "Financial overview", requests: "Walkthrough requests", signup: "Customer signup", onboarding: "Customer onboarding" }[tab];
   const isMobileOverflowSection = !(["businesses", "cards", "requests", "financial"] as readonly string[]).includes(tab);
-  const shownBusinesses = businesses.filter(x => (!search || x.name.toLowerCase().includes(search.toLowerCase())) && (liveFilter ? liveState(x, session) === liveFilter : !x.archived));
+  const query = search.trim().toLowerCase();
+  const billingLabel = (business: BusinessSummary) => business.billingExempt ? "Exempt" : business.billingStatus === "not_configured" ? "Not configured" : (business.billingStatus ?? "Unknown").replaceAll("_", " ");
+  const shownBusinesses = businesses.filter(business =>
+    (!query || [business.name, business.businessId, business.officeName].some(value => value?.toLowerCase().includes(query))) &&
+    (!billingFilter || billingLabel(business) === billingFilter) &&
+    (liveFilter ? liveState(business, session) === liveFilter : !business.archived));
+  if (directorySort === "newest") shownBusinesses.sort((first, second) => Date.parse(second.createdAt) - Date.parse(first.createdAt));
+  const pageSize = 12;
+  const pageIndex = Math.min(directoryPage, Math.max(0, Math.ceil(shownBusinesses.length / pageSize) - 1));
+  const pageStart = pageIndex * pageSize;
+  const pageBusinesses = shownBusinesses.slice(pageStart, pageStart + pageSize);
+  const cardSetupBusinesses = businesses.filter(business => !business.archived && !business.suspended && business.cards === 0);
   const activeBilling = businesses.filter(x => !x.archived && !x.billingExempt && x.billingStatus === "active");
   const trialingBilling = businesses.filter(x => !x.archived && !x.billingExempt && x.billingStatus === "trialing");
   const pastDueBilling = businesses.filter(x => !x.archived && !x.billingExempt && x.billingStatus === "past_due");
   const exemptBilling = businesses.filter(x => !x.archived && x.billingExempt);
-  const monthlyTotal = (rows: BusinessSummary[]) => rows.reduce((sum, row) => sum + (row.monthlyPriceUsd ?? 0), 0);
+  const monthlyTotal = (rows: BusinessSummary[]) => sumRevenue(rows.map(row => row.monthlyRecurringUsd));
   const activeMrr = monthlyTotal(activeBilling), trialingMrr = monthlyTotal(trialingBilling), pastDueMrr = monthlyTotal(pastDueBilling);
   const stripeRows = stripeFinance?.subscriptions ?? [];
-  const liveStripeMrr = (statuses: string[]) => stripeRows.filter(row => statuses.includes(row.status)).reduce((sum, row) => sum + row.monthlyAmountUsd, 0);
+  const liveStripeMrr = (statuses: string[]) => sumRevenue(stripeRows.filter(row => statuses.includes(row.status)).map(row => row.monthlyAmountUsd));
   const liveStripeCount = (statuses: string[]) => stripeRows.filter(row => statuses.includes(row.status)).length;
-  const revenueSource = stripeFinance ? "stripe" : "workspace records";
-  const planTotals = businesses.filter(x => !x.archived && !x.billingExempt).reduce<Record<string, { count: number; mrr: number }>>((all, row) => {
+  const revenueSource = stripeFinance?.connected ? "Stripe" : "workspace records";
+  const reportedActiveMrr = stripeFinance?.connected ? liveStripeMrr(["active"]) : activeMrr;
+  const planTotals = businesses.filter(x => !x.archived && !x.billingExempt).reduce<Record<string, { count: number; mrr: number | null }>>((all, row) => {
     const key = row.plan === "managed-calling" ? "Managed Calling" : "Referral Workspace";
-    all[key] ??= { count: 0, mrr: 0 }; all[key].count += 1; all[key].mrr += row.monthlyPriceUsd ?? 0; return all;
+    all[key] ??= { count: 0, mrr: 0 }; all[key].count += 1; all[key].mrr = all[key].mrr === null || !Number.isFinite(row.monthlyRecurringUsd) ? null : all[key].mrr + row.monthlyRecurringUsd!; return all;
   }, {});
-  const chartPlans = stripeFinance
-    ? Object.entries(stripeRows.reduce<Record<string, { count: number; mrr: number }>>((all, row) => { const key = row.plan === "managed-calling" ? "Managed Calling" : "Referral Workspace"; all[key] ??= { count: 0, mrr: 0 }; all[key].count += 1; all[key].mrr += row.monthlyAmountUsd; return all; }, {}))
+  const chartPlans = stripeFinance?.connected
+    ? Object.entries(stripeRows.reduce<Record<string, { count: number; mrr: number | null }>>((all, row) => { const key = row.plan === "managed-calling" ? "Managed Calling" : "Referral Workspace"; all[key] ??= { count: 0, mrr: 0 }; all[key].count += 1; all[key].mrr = all[key].mrr === null || !Number.isFinite(row.monthlyAmountUsd) ? null : all[key].mrr + row.monthlyAmountUsd!; return all; }, {}))
     : Object.entries(planTotals);
-  const maxPlanMrr = Math.max(1, ...chartPlans.map(([, value]) => value.mrr));
+  const maxPlanMrr = Math.max(1, ...chartPlans.map(([, value]) => value.mrr ?? 0));
   const pipeline = [
-    { label: "Active", count: stripeFinance ? liveStripeCount(["active"]) : activeBilling.length, color: "#287b9f" },
-    { label: "Trialing", count: stripeFinance ? liveStripeCount(["trialing"]) : trialingBilling.length, color: "#5c7fc2" },
-    { label: "Past due", count: stripeFinance ? liveStripeCount(["past_due", "unpaid"]) : pastDueBilling.length, color: "#c27b5c" },
-    { label: "Exempt", count: exemptBilling.length, color: "#8a98a3" },
+    { label: "Active", count: stripeFinance?.connected ? liveStripeCount(["active"]) : activeBilling.length },
+    { label: "Trialing", count: stripeFinance?.connected ? liveStripeCount(["trialing"]) : trialingBilling.length },
+    { label: "Past due", count: stripeFinance?.connected ? liveStripeCount(["past_due", "unpaid"]) : pastDueBilling.length },
+    { label: "Exempt", count: exemptBilling.length },
   ];
   const maxPipelineCount = Math.max(1, ...pipeline.map(item => item.count));
-  return <main className="dashboard dashboard-wide admin-workspace admin-console" id="main-content">
-    <button className="workspace-collapse" aria-label="Toggle admin sidebar" onClick={event => { const main = event.currentTarget.closest('main'); const collapsed = main?.classList.toggle('navigation-collapsed'); event.currentTarget.setAttribute('aria-expanded', String(!collapsed)); }} aria-expanded="true">☰</button>
-    <nav className="workbench-icon-rail" aria-label="Platform shortcuts">
-      <a className="workbench-mark" href="/" aria-label="BridgeWay home"><img src="/brand-mark-square.png" alt="" width={32} height={32} /></a>
+  return <main className={`dashboard dashboard-wide admin-workspace admin-console phase-one platform-v3${railCollapsed ? " platform-rail-collapsed" : ""}`} id="main-content">
+    <nav id="platform-section-navigation" data-glass="rail" className="section-nav admin-tabs" aria-label="Admin sections">
+      <div className="platform-brand">
+        <a className="admin-rail-brand" href="/" aria-label="BridgeWayRefer home"><img src="/brand-logo.png" alt="" /></a>
+        <button className="platform-collapse" type="button" aria-label={railCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-controls="admin-navigation" aria-expanded={!railCollapsed} onClick={() => setRailCollapsed(!railCollapsed)}>
+          {railCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+        </button>
+      </div>
+      <div className="admin-navigation" id="admin-navigation">
       {([
-        ["businesses", "Open businesses"], ["cards", "Open NFC cards"],
-        ["requests", "Open walkthrough requests"], ["financial", "Open financial overview"],
-      ] as const).map(([key, label]) => {
-        const Icon = adminIcons[key];
-        return <button key={key} type="button" aria-label={label} title={label} aria-current={tab === key ? "page" : undefined}
-          onClick={() => navigateAdminTab(key)}>
-          {tab === key && <DashboardIndicator group="admin-icon-rail" />}<Icon size={20} aria-hidden="true" />
-        </button>;
-      })}
-    </nav>
-    <nav className="section-nav admin-tabs" aria-label="Admin sections" onKeyDown={event => {
-      if (event.key !== "Escape" || !navigationOpen) return;
-      setNavigationOpen(false);
-      navigationToggle.current?.focus();
-    }}>
-      <a className="admin-rail-brand" href="/" aria-label="BridgeWayRefer home"><img src="/brand-logo.png" alt="" /></a>
-      <button className="admin-navigation-toggle" type="button" ref={navigationToggle} aria-controls="admin-navigation" aria-expanded={navigationOpen}
-        onClick={() => setNavigationOpen(open => !open)}><Menu size={18} aria-hidden="true" />Sections</button>
-      <div className="admin-navigation" id="admin-navigation" data-open={navigationOpen}>
-      {([
-        { label: "Workspaces", items: [["businesses", "Businesses"], ["cards", "NFC cards"], ["create", "Create business"], ["onboarding", "Customer onboarding"]] },
+        { label: "Workspaces", items: [["businesses", "Businesses"], ["offices", "Offices"], ["cards", "NFC cards"], ["onboarding", "Customer onboarding"], ["create", "Create business"]] },
         { label: "Platform", items: [["website", "Website status"], ["financial", "Financial"], ["requests", "Walkthrough requests"], ["signup", "Customer signup"]] },
       ] as const).map(group => <div className="admin-nav-group" key={group.label}>
         <p>{group.label}</p>
         {group.items.map(([key, label]) => {
           const Icon = adminIcons[key];
-          return <button type="button" key={key} aria-current={tab === key ? "page" : undefined} onClick={() => navigateAdminTab(key)}>
-            {tab === key && <DashboardIndicator group="admin-primary-nav" />}<Icon size={17} aria-hidden="true" />{label}
+          return <button type="button" key={key} aria-label={label} title={railCollapsed ? label : undefined} aria-current={tab === key ? "page" : undefined} onClick={() => navigateAdminTab(key)}>
+            <Icon size={17} aria-hidden="true" /><span>{label}</span>
           </button>;
         })}
       </div>)}
       </div>
+      <a className="platform-workspace-link" href="/staff" aria-label="Business workspace"><Building2 size={17} aria-hidden="true" /><span>Business workspace</span></a>
     </nav>
-    <nav className="admin-mobile-tabs" aria-label="Primary admin sections">
+    <nav data-glass="dock" className="admin-mobile-tabs" aria-label="Primary admin sections">
       {([
         ["businesses", "Business", Building2],
         ["cards", "Cards", CreditCard],
         ["requests", "Requests", Inbox],
         ["financial", "Financial", DollarSign],
       ] as const).map(([key, label, Icon]) => <button type="button" key={key} aria-current={tab === key ? "page" : undefined}
-        onClick={() => navigateAdminTab(key)}>{tab === key && <DashboardIndicator group="admin-mobile-nav" />}<Icon size={20} aria-hidden="true" /><span>{label}</span></button>)}
+        onClick={() => navigateAdminTab(key)}>{tab === key && <DashboardIndicator group="platform-dock" />}<Icon size={20} aria-hidden="true" /><span>{label}</span></button>)}
       <button type="button" aria-haspopup="dialog" aria-expanded={moreSectionsOpen} aria-current={isMobileOverflowSection ? "page" : undefined}
-        onClick={() => setMoreSectionsOpen(true)}>{isMobileOverflowSection && <DashboardIndicator group="admin-mobile-nav" />}<MoreHorizontal size={20} aria-hidden="true" /><span>More</span></button>
+        onClick={() => setMoreSectionsOpen(true)}>{isMobileOverflowSection && <DashboardIndicator group="platform-dock" />}<MoreHorizontal size={20} aria-hidden="true" /><span>More</span></button>
     </nav>
-    <dialog className="admin-more-sheet" ref={node => {
+    <dialog data-glass="sheet" className="admin-more-sheet" ref={node => {
       if (!node) return;
       if (moreSectionsOpen && !node.open) node.showModal();
       if (!moreSectionsOpen && node.open) node.close();
@@ -394,7 +490,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         <button type="button" className="admin-more-close" aria-label="Close sections" onClick={() => setMoreSectionsOpen(false)}><X size={20} aria-hidden="true" /></button>
       </header>
       {([
-        { label: "Workspaces", items: [["create", "Create business"], ["onboarding", "Customer onboarding"]] },
+        { label: "Workspaces", items: [["offices", "Offices"], ["create", "Create business"], ["onboarding", "Customer onboarding"]] },
         { label: "Platform", items: [["website", "Website status"], ["signup", "Customer signup"]] },
       ] as const).map(group => <section className="admin-more-group" key={group.label} aria-label={group.label}>
         <h3>{group.label}</h3>
@@ -406,6 +502,12 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         })}
       </section>)}
     </dialog>
+    <div className="platform-main">
+    <div className="platform-topbar">
+      <a href="/staff"><ChevronLeft size={14} aria-hidden="true" />Business workspace</a>
+      <span>Platform console</span>
+      <img className="platform-mobile-brand" src="/brand-logo.png" alt="BridgeWay Refer" />
+    </div>
     <div className="admin-workspace-content">
     {deleting && <dialog className="admin-delete-dialog" aria-labelledby="admin-delete-title"
       ref={node => { if (node && !node.open) node.showModal(); }}
@@ -449,7 +551,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         </select>
       </label>}
       <AccountMenu account={session?.account ?? null} area="admin" platformAdmin actions={b && !b.archived ? [
-        { label: "Open staff dashboard", onSelect: () => { window.location.assign("/staff?workspace=" + encodeURIComponent(b.businessId)); } },
+        { label: "Customer inspection", onSelect: () => { setTab("cards"); setWorkspaceView("inspection"); } },
         { label: "NFC cards", onSelect: () => { setTab("cards"); setWorkspaceView("cards"); } },
         { label: "Patient form", onSelect: () => { setTab("cards"); setWorkspaceView("patient"); } },
         { label: "Workspace settings", onSelect: () => { setTab("cards"); setWorkspaceView("settings"); } },
@@ -464,37 +566,39 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     {session?.canonicalOriginReady === false && <p className="notice">Public URLs currently use {session.publicOrigin}. Coordinate the API PublicOrigin and Microsoft callback registration for https://bridgewayrefer.com before customer onboarding.</p>}
     {session && (!session.acceptingGlobally || !session.smtpConfigured || !session.stripeConfigured) && <p className="notice">{!session.acceptingGlobally && "Global intake is off (AcceptReferrals). "}{!session.smtpConfigured && "Email alerts are not configured (SMTP). "}{!session.stripeConfigured && "Stripe billing is not configured."}</p>}
 
-    {tab === "businesses" && totals && <section className="card workbench-admin-summary workbench-activity" aria-label="Platform activity">
-      <div className="workbench-activity-body">
-        <div className="workbench-headline">
-          <h2>Businesses</h2>
-          <strong><DashboardCount value={totals.businesses} /></strong>
-          <p>{businesses.filter(business => liveState(business, session) === "Live").length} live</p>
-        </div>
-        <div className="workbench-admin-overview">
-          <div className="workbench-admin-billing">
-            <h2>Billing status</h2>
-            {pipeline.some(item => item.count > 0) ? <ul>{pipeline.map(item => <li key={item.label}>
-              <div><span>{item.label}</span><strong>{item.count}</strong></div>
-              <div className="admin-bar-track" aria-hidden="true"><span style={{ transform: `scaleX(${item.count / maxPipelineCount})` }} /></div>
-            </li>)}</ul> : <p className="muted">No billing activity yet.</p>}
-          </div>
-          <div className="workbench-admin-actions">
-            <h2>Needs attention</h2>
-            <button type="button" onClick={() => navigateAdminTab("financial")}>
-              <span>Past-due billing</span><strong>{pipeline[2].count} →</strong>
-            </button>
-            <button type="button" onClick={() => navigateAdminTab("requests")}>
-              <span>Walkthrough requests</span><strong>{requests ? requests.filter(request => !request.contacted).length : "Open"} →</strong>
-            </button>
-        </div>
-        </div>
+    {tab === "offices" && <PlatformOffices businesses={businesses} onOpen={businessId => {
+      setSelected(businessId);
+      setWorkspaceView("offices");
+      navigateAdminTab("cards");
+    }} />}
+    {tab === "website" && <section className="card" aria-labelledby="notification-health-title">
+      <h2 id="notification-health-title">Referral notification failures</h2>
+      {notificationError ? <p role="status">Notification status is unavailable.</p> : notificationHealth === null
+        ? <p role="status">Loading notification status?</p> : !notificationHealth.length
+        ? <p>No exhausted referral notifications recorded.</p>
+        : <ul>{notificationHealth.map(item => <li key={item.businessId}>
+          {businesses.find(business => business.businessId === item.businessId)?.name ?? "Workspace"} ? {item.failedNotifications} failed
+        </li>)}</ul>}
+    </section>}
+    {tab === "financial" && <BillingAnomalies />}
+    {tab === "financial" && !!stripeFinance?.quantityReview?.length && <section className="card" aria-labelledby="billing-review-title">
+      <h2 id="billing-review-title">Billing quantity review</h2>
+      <p>These differences are for review. Active offices may have billing exceptions.</p>
+      <div className="table-scroll"><table className="office-table">
+        <thead><tr><th scope="col">Workspace</th><th scope="col">Billed offices</th><th scope="col">Active offices</th></tr></thead>
+        <tbody>{stripeFinance.quantityReview.map(row => <tr key={row.businessId}>
+          <th scope="row">{businesses.find(business => business.businessId === row.businessId)?.name ?? "Unavailable"}</th>
+          <td>{row.billedLocations ?? "Unavailable"}</td><td>{row.activeOffices}</td>
+        </tr>)}</tbody>
+      </table></div>
+    </section>}
+    {tab === "businesses" && totals && <section className="phase-business-summary" aria-label="Platform activity">
+      <div className="phase-metrics" role="group" aria-label="Platform metrics">
+        <DashboardMetric label="Businesses" value={totals.businesses} primary />
+        <DashboardMetric label="Live intake" value={businesses.filter(business => liveState(business, session) === "Live").length} />
+        <DashboardMetric label="NFC setup needed" value={cardSetupBusinesses.length} />
+        <DashboardMetric label="Past-due subscriptions" value={pipeline[2].count} />
       </div>
-      <dl className="workbench-metrics">
-        <div><dt>Card taps</dt><dd><DashboardCount value={totals.taps} /></dd></div>
-        <div><dt>Cards issued</dt><dd><DashboardCount value={totals.cards} /></dd></div>
-        <div><dt>Referrals submitted</dt><dd><DashboardCount value={totals.referrals} /></dd></div>
-      </dl>
     </section>}
 
     {tab === "onboarding" && <AdminOnboarding />}
@@ -526,11 +630,15 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
 
     {tab === "requests" && <section className="card" id="admin-requests" aria-label="Walkthrough requests">
       <div className="admin-directory-heading"><div><h2>Walkthrough requests</h2><p className="muted">Everyone who filled out the Request a walkthrough form, newest first.</p></div><span className="muted">{requests ? `${requests.length} total` : ""}</span></div>
-      <div className="card-row">
+      <div className="platform-ops-toolbar">
+        <input type="search" aria-label="Search walkthrough requests" placeholder="Search name, business or email" value={requestQuery} onChange={event => setRequestQuery(event.target.value)} />
+        <select aria-label="Filter walkthrough status" value={requestStatus} onChange={event => setRequestStatus(event.target.value)}>
+          <option value="">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option>
+        </select>
         <button type="button" className="secondary" onClick={() => copy(new URL("/signup", window.location.origin).href)}>Copy signup link</button>
       </div>
       <div className="admin-table"><table className="office-table"><thead><tr><th>Received</th><th>Name</th><th>Business</th><th>Email</th><th>Phone</th><th>Notes</th><th>Status and actions</th></tr></thead><tbody>
-        {(requests ?? []).map(r => <tr key={r.id}><td data-label="Received">{new Date(r.createdAt).toLocaleString()}</td><td data-label="Name">{r.name}</td><td data-label="Business">{r.businessName}</td><td data-label="Email"><a href={"mailto:" + r.email}>{r.email}</a></td><td data-label="Phone">{r.phone ? <a href={"tel:" + r.phone}>{r.phone}</a> : "—"}</td><td data-label="Notes">{r.notes || "—"}</td>
+        {(visibleRequests ?? []).map(r => <tr key={r.id}><td data-label="Received">{new Date(r.createdAt).toLocaleString()}</td><td data-label="Name">{r.name}</td><td data-label="Business">{r.businessName}</td><td data-label="Email"><a href={"mailto:" + r.email}>{r.email}</a></td><td data-label="Phone">{r.phone ? <a href={"tel:" + r.phone}>{r.phone}</a> : "—"}</td><td data-label="Notes">{r.notes || "—"}</td>
           <td data-label="Status and actions">
             <div className="admin-request-actions">
               {r.contacted ? <span className="bw-request-contacted">Contacted</span> : <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => markRequestContacted(r)}>Mark contacted</button>}
@@ -538,45 +646,111 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
             </div>
           </td>
         </tr>)}
-        {requests && !requests.length && <tr><td colSpan={7}>No walkthrough requests yet.</td></tr>}
+        {requests && !visibleRequests?.length && <tr><td colSpan={7}>{requests.length ? "No requests match these filters." : "No walkthrough requests yet."}</td></tr>}
         {!requests && <tr><td colSpan={7}>Loading requests…</td></tr>}
       </tbody></table></div>
     </section>}
 
     {tab === "financial" && <section className="admin-finance" aria-label="Financial overview">
-      <div className="admin-finance-intro"><div><p className="eyebrow">REVENUE SNAPSHOT</p><h2>Subscription performance</h2><p className="muted">Totals are connected to Stripe when configured and fall back to workspace records while Stripe is unavailable.</p></div><span className="admin-finance-updated">{stripeFinance ? `Stripe ${stripeFinance.mode}` : `${businesses.length} workspaces tracked`}</span></div>
+      <div className="admin-finance-intro"><div><p className="eyebrow">REVENUE SNAPSHOT</p><h2>Subscription performance</h2><p className="muted">Recurring revenue and subscription status.</p></div><span className="admin-finance-updated">{stripeFinance?.connected ? `Stripe ${stripeFinance.mode}` : `${businesses.length} workspaces tracked`}</span></div>
       <dl className="admin-finance-metrics">
-        <div className="admin-finance-primary"><DollarSign size={21} aria-hidden="true" /><dt>Active MRR</dt><dd><DashboardCount currency value={stripeFinance ? liveStripeMrr(["active"]) : activeMrr} /><small>per month · {revenueSource}</small></dd></div>
-        <div><dt>Projected ARR</dt><dd><DashboardCount currency value={(stripeFinance ? liveStripeMrr(["active"]) : activeMrr) * 12} /><small>active subscriptions</small></dd></div>
-        <div><dt>Active subscriptions</dt><dd><DashboardCount value={stripeFinance ? liveStripeCount(["active"]) : activeBilling.length} /><small>earning workspaces</small></dd></div>
-        <div><dt>At-risk MRR</dt><dd><DashboardCount currency value={stripeFinance ? liveStripeMrr(["past_due", "unpaid"]) : pastDueMrr} /><small>{stripeFinance ? liveStripeCount(["past_due", "unpaid"]) : pastDueBilling.length} past due</small></dd></div>
+        <div className="admin-finance-primary"><DollarSign size={21} aria-hidden="true" /><dt>Active MRR</dt><dd><Revenue value={reportedActiveMrr} /><small>per month · {revenueSource}</small></dd></div>
+        <div><dt>Projected ARR</dt><dd><Revenue value={reportedActiveMrr === null ? null : reportedActiveMrr * 12} /><small>active subscriptions</small></dd></div>
+        <div><dt>Active subscriptions</dt><dd><DashboardCount value={stripeFinance?.connected ? liveStripeCount(["active"]) : activeBilling.length} /><small>earning workspaces</small></dd></div>
+        <div><dt>At-risk MRR</dt><dd><Revenue value={stripeFinance?.connected ? liveStripeMrr(["past_due", "unpaid"]) : pastDueMrr} /><small>{stripeFinance?.connected ? liveStripeCount(["past_due", "unpaid"]) : pastDueBilling.length} past due</small></dd></div>
       </dl>
       <div className="admin-finance-charts">
         <section className="card admin-finance-chart" aria-labelledby="revenue-plan-chart-title">
           <div className="admin-directory-heading"><div><h3 id="revenue-plan-chart-title">Monthly revenue by plan</h3><p className="muted">Current recurring subscription value</p></div><span className="muted">USD</span></div>
-          <div className="admin-bar-chart">{chartPlans.map(([plan, value]) => <div className="admin-bar-row" key={plan}><div className="admin-bar-label"><span>{plan}</span><strong>${value.mrr.toLocaleString()}</strong></div><div className="admin-bar-track"><span style={{ transform: `scaleX(${value.mrr / maxPlanMrr})` }} /></div><small>{value.count} subscription{value.count === 1 ? "" : "s"}</small></div>)}{!chartPlans.length && <p className="empty">No subscriptions to chart yet.</p>}</div>
+          <div className="admin-bar-chart">{chartPlans.map(([plan, value]) => <div className="admin-bar-row" key={plan}><div className="admin-bar-label"><span>{plan}</span><strong>{value.mrr === null ? "Unavailable" : `$${value.mrr.toLocaleString()}`}</strong></div><div className="admin-bar-track"><span style={{ transform: `scaleX(${(value.mrr ?? 0) / maxPlanMrr})` }} /></div><small>{value.count} subscription{value.count === 1 ? "" : "s"}</small></div>)}{!chartPlans.length && <p className="empty">No subscriptions to chart yet.</p>}</div>
         </section>
         <section className="card admin-finance-chart" aria-labelledby="billing-status-chart-title">
           <div className="admin-directory-heading"><div><h3 id="billing-status-chart-title">Workspace billing status</h3><p className="muted">Subscription health at a glance</p></div><span className="muted">Count</span></div>
-          <div className="admin-bar-chart">{pipeline.map(item => <div className="admin-bar-row" key={item.label}><div className="admin-bar-label"><span>{item.label}</span><strong>{item.count}</strong></div><div className="admin-bar-track"><span style={{ transform: `scaleX(${item.count / maxPipelineCount})`, background: item.color }} /></div></div>)}</div>
+          <div className="admin-bar-chart">{pipeline.map(item => <div className="admin-bar-row" key={item.label}><div className="admin-bar-label"><span>{item.label}</span><strong>{item.count}</strong></div><div className="admin-bar-track"><span style={{ transform: `scaleX(${item.count / maxPipelineCount})` }} /></div></div>)}</div>
         </section>
       </div>
       <div className="admin-finance-grid">
-        <section className="card"><div className="admin-directory-heading"><h3>Billing pipeline</h3><span className="admin-status-pill" data-live={trialingBilling.length === 0}>Live data</span></div><dl className="admin-finance-list"><div><dt>Trialing</dt><dd>{trialingBilling.length}<span>${trialingMrr.toLocaleString()} potential MRR</span></dd></div><div><dt>Past due</dt><dd>{pastDueBilling.length}<span>${pastDueMrr.toLocaleString()} needs attention</span></dd></div><div><dt>Billing exempt</dt><dd>{exemptBilling.length}<span>pilot or comped workspaces</span></dd></div><div><dt>Awaiting payment</dt><dd>{businesses.filter(x => !x.archived && !x.billingExempt && !paid.includes(x.billingStatus)).length}<span>not counted in revenue</span></dd></div></dl></section>
+        <section className="card"><div className="admin-directory-heading"><h3>Billing pipeline</h3><span className="admin-status-pill" data-live={Boolean(stripeFinance?.connected)}>{revenueSource}</span></div><dl className="admin-finance-list"><div><dt>Trialing</dt><dd>{trialingBilling.length}<span><Revenue value={trialingMrr} /> potential MRR</span></dd></div><div><dt>Past due</dt><dd>{pastDueBilling.length}<span><Revenue value={pastDueMrr} /> needs attention</span></dd></div><div><dt>Billing exempt</dt><dd>{exemptBilling.length}<span>pilot or comped workspaces</span></dd></div><div><dt>Awaiting payment</dt><dd>{businesses.filter(x => !x.archived && !x.billingExempt && !paid.includes(x.billingStatus)).length}<span>not counted in revenue</span></dd></div></dl></section>
       </div>
-      <p className="hint">{stripeFinance ? `Connected to Stripe ${stripeFinance.mode} mode. Subscription totals reflect Stripe prices and quantities; use Stripe for invoices, refunds, payouts, and tax reporting.` : "Stripe is not available to this admin session yet. Configure the server-side Stripe key, price IDs, and webhook secret to connect live totals."}</p>
+      <p className="hint">{stripeFinance?.connected ? `Connected to Stripe ${stripeFinance.mode} mode. Subscription totals reflect Stripe prices and quantities; use Stripe for invoices, refunds, payouts, and tax reporting.` : "Stripe is not available to this admin session yet. Configure the server-side Stripe key, price IDs, and webhook secret to connect live totals."}</p>
     </section>}
 
-    <section className="card" id="admin-businesses" hidden={tab !== "businesses"}>
-      <div className="admin-directory-heading"><h2>Workspace directory</h2>
-        <button className="admin-primary-action" onClick={() => setTab("create")}><Plus size={17} aria-hidden="true" />Add business</button>
+    <section className="card" id="admin-businesses" hidden={tab !== "businesses"} aria-labelledby="platform-directory-title">
+      <div className="admin-directory-heading">
+        <h2 id="platform-directory-title">Workspace directory</h2>
+        <div className="platform-directory-actions">
+          <button type="button" className="secondary" onClick={() => navigateAdminTab("create")}><Plus size={17} aria-hidden="true" />Add business</button>
+          <button type="button" className="admin-primary-action" onClick={() => navigateAdminTab("onboarding")}>Onboard customer</button>
+        </div>
       </div>
-      <div className="admin-filters"><label className="sr-only" htmlFor="admin-search">Search businesses</label><input id="admin-search" type="search" placeholder="Search businesses" value={search} onChange={e => setSearch(e.target.value)} /><label className="sr-only" htmlFor="admin-state">Filter by status</label><select id="admin-state" value={liveFilter} onChange={e => setLiveFilter(e.target.value)}><option value="">Current businesses</option>{["Live", "Awaiting payment", "Intake off", "Intake closed globally", "Suspended", "Archived"].map(v => <option key={v}>{v}</option>)}</select></div>
-      <div className="admin-table"><table className="office-table"><thead><tr><th>Business</th><th>Status</th><th>Billing</th><th>Cards</th><th>Card taps</th><th>Referrals</th></tr></thead><tbody>
-        {shownBusinesses.map(x => <tr key={x.businessId} className={x.businessId === selected ? "is-selected" : undefined}><td><button className="secondary admin-business-button" onClick={() => { setSelected(x.businessId); setWorkspaceView("cards"); setTab("cards"); }}>{x.name}<ArrowRight size={14} aria-hidden="true" /></button><small className="admin-business-id" title={x.businessId}>ID {x.businessId.slice(-10)}</small></td><td data-label="Status"><span className="admin-status-pill" data-live={liveState(x, session) === "Live"}>{liveState(x, session)}</span></td><td data-label="Billing">{x.billingExempt ? "Exempt" : x.billingStatus === "not_configured" ? "Not configured" : (x.billingStatus ?? "Unknown").replaceAll("_", " ")}</td><td data-label="Cards">{x.cards}</td><td data-label="Card taps">{x.taps}</td><td data-label="Referrals">{x.referrals}</td></tr>)}
+      <div className="admin-filters">
+        <label className="platform-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search businesses</span><input id="admin-search" type="search" placeholder="Search by business name or ID" value={search} onChange={event => { setSearch(event.target.value); setDirectoryPage(0); }} /></label>
+        <label className="sr-only" htmlFor="admin-state">Filter by status</label>
+        <select id="admin-state" value={liveFilter} onChange={event => { setLiveFilter(event.target.value); setDirectoryPage(0); }}><option value="">Current businesses</option>{["Live", "Awaiting payment", "Intake off", "Intake closed globally", "Suspended", "Archived"].map(value => <option key={value}>{value}</option>)}</select>
+        <label className="sr-only" htmlFor="admin-billing-state">Filter by billing status</label>
+        <select id="admin-billing-state" value={billingFilter} onChange={event => { setBillingFilter(event.target.value); setDirectoryPage(0); }}><option value="">All billing statuses</option>{Array.from(new Set(businesses.map(billingLabel))).sort().map(value => <option key={value}>{value}</option>)}</select>
+        <label className="sr-only" htmlFor="admin-sort">Sort businesses</label>
+        <select id="admin-sort" value={directorySort} onChange={event => { setDirectorySort(event.target.value); setDirectoryPage(0); }}><option value="name">Business name</option><option value="newest">Newest first</option></select>
+      </div>
+      <div className="admin-table"><table className="office-table"><thead><tr><th scope="col">Business</th><th scope="col">Status</th><th scope="col">Billing</th><th scope="col">Cards</th><th scope="col">Link opens</th><th scope="col">Referrals</th></tr></thead><tbody>
+        {pageBusinesses.map(business => {
+          const status = liveState(business, session);
+          const billing = billingLabel(business);
+          return <tr key={business.businessId} className={business.businessId === selected ? "is-selected" : undefined}>
+            <td><button className="secondary admin-business-button" onClick={() => { setSelected(business.businessId); setWorkspaceView("cards"); navigateAdminTab("cards"); }}>{business.name}<ArrowRight size={14} aria-hidden="true" /></button><small className="admin-business-id" title={business.businessId}>{business.officeName && business.officeName !== business.name ? `${business.officeName} · ` : ""}ID {business.businessId.slice(-10)}</small></td>
+            <td data-label="Status"><span className="admin-status-pill" data-live={status === "Live"}>{status}</span></td>
+            <td data-label="Billing"><span className="admin-status-pill platform-billing-pill" data-tone={billing === "active" ? "active" : ["past due", "unpaid", "trialing"].includes(billing) ? "attention" : undefined}>{billing}</span></td>
+            <td data-label="Cards">{business.cards}</td><td data-label="Link opens">{business.taps}</td><td data-label="Referrals">{business.referrals}</td>
+          </tr>;
+        })}
         {!shownBusinesses.length && <tr><td colSpan={6}>{error ? "Directory unavailable." : businesses.length ? "No businesses match." : "No businesses yet. Create the first one."}</td></tr>}
       </tbody></table></div>
+      <div className="platform-directory-pager">
+        <span aria-live="polite">{shownBusinesses.length ? `${pageStart + 1}–${pageStart + pageBusinesses.length} of ${shownBusinesses.length} ${shownBusinesses.length === 1 ? "business" : "businesses"}` : "0 businesses"}</span>
+        <div><button type="button" aria-label="Previous page" disabled={!pageIndex} onClick={() => setDirectoryPage(pageIndex - 1)}>Previous</button><button type="button" aria-label="Next page" disabled={pageStart + pageSize >= shownBusinesses.length} onClick={() => setDirectoryPage(pageIndex + 1)}>Next</button></div>
+      </div>
     </section>
+
+    {tab === "businesses" && totals && (
+        <div className="workbench-admin-overview phase-business-panels">
+          <div className="workbench-admin-actions">
+            <h2>Needs attention</h2>
+            {cardSetupBusinesses.length > 0 && <details className="platform-setup">
+              <summary>Businesses without NFC cards <strong>{cardSetupBusinesses.length}</strong></summary>
+              <ul>{cardSetupBusinesses.map(business => <li key={business.businessId}>
+                <button type="button" onClick={() => { setSelected(business.businessId); setWorkspaceView("cards"); navigateAdminTab("cards"); }}>
+                  <span>{business.name}</span><span>Issue a card</span>
+                </button>
+              </li>)}</ul>
+            </details>}
+            <button type="button" onClick={() => navigateAdminTab("financial")}>
+              <span>Past-due billing</span><strong>{pipeline[2].count} →</strong>
+            </button>
+            <button type="button" onClick={() => navigateAdminTab("requests")}>
+              <span>Walkthrough requests</span><strong>{requests ? requests.filter(request => !request.contacted).length : "Open"} →</strong>
+            </button>
+        </div>
+          <div className="workbench-admin-billing">
+            <div className="platform-billing-heading">
+              <div><h2>Billing status</h2><p className="muted">Current subscription mix · {revenueSource}</p></div>
+              <div className="platform-revenue"><strong><Revenue value={reportedActiveMrr} /></strong><small>Active MRR</small></div>
+            </div>
+            {pipeline.some(item => item.count > 0) ? <ul>{pipeline.map(item => <li key={item.label}>
+              <div><span>{item.label}</span><strong>{item.count}</strong></div>
+              <div className="admin-bar-track" aria-hidden="true"><span style={{ transform: `scaleX(${item.count / maxPipelineCount})` }} /></div>
+            </li>)}</ul> : <p className="muted">No billing activity yet.</p>}
+          </div>
+        </div>
+    )}
+
+    {tab === "businesses" && totals && <section className="platform-activity" aria-labelledby="platform-activity-title">
+      <h2 id="platform-activity-title">Platform activity</h2>
+      <div className="phase-metrics">
+        <DashboardMetric label="Link opens" value={totals.taps} />
+        <DashboardMetric label="Cards issued" value={totals.cards} />
+        <DashboardMetric label="Referrals submitted" value={totals.referrals} />
+      </div>
+    </section>}
 
     {tab === "cards" && !b && <section className="card workspace-empty" id="admin-cards"><h2>Connect NFC cards</h2><p>{selected ? "Loading workspace..." : "Choose a workspace to issue cards, edit settings, or manage invitations."}</p></section>}
     {b?.archived && tab === "cards" && <section className="card" id="admin-cards">
@@ -594,13 +768,49 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     {b && !b.archived && detail && tab === "cards" && <div id="admin-cards" className="admin-workspace-detail">
       <div className="admin-workspace-bar">
         <nav aria-label="Workspace sections" className="admin-workspace-tabs">
-          {([["cards", "Cards"], ["patient", "Patient form"], ["settings", "Business settings"], ["people", "People"], ["activity", "Activity"]] as const).map(([key, label]) =>
+          {([["cards", "Cards"], ["offices", "Offices"], ["partners", "Partners"], ["inspection", "Inspection"], ["patient", "Patient form"], ["settings", "Business settings"], ["people", "People"], ["activity", "Activity"]] as const).map(([key, label]) =>
             <button type="button" key={key} aria-current={workspaceView === key ? "page" : undefined} onClick={() => key === "activity" ? showActivity(b.businessId) : setWorkspaceView(key)}>{label}</button>)}
         </nav>
         <span className="admin-status-pill" data-live={liveState(b, session) === "Live"}>{liveState(b, session)}</span>
       </div>
+      {workspaceView === "offices" && <><WorkspaceDirectory key={b.businessId + "-offices"} title="Receiving offices"
+        rows={detail.offices} cards={detail.cards} relationship="officeId" busy={busy} onToggle={row => updateDirectoryAccess("offices", row)} />
+        <section className="card" aria-labelledby="office-create-title">
+          <h2 id="office-create-title">Add receiving office</h2>
+          <form className="form-grid" onSubmit={addReceivingOffice}>
+            <label>Office name<input name="name" required minLength={2} maxLength={120} /></label>
+            <button className="primary" disabled={Boolean(busy)}>Add office</button>
+          </form>
+        </section>
+      </>}
+      {workspaceView === "partners" && <WorkspaceDirectory key={b.businessId + "-partners"} title="Referring partners"
+        rows={detail.partners} cards={detail.cards} relationship="partnerId" busy={busy} onToggle={row => updateDirectoryAccess("partners", row)} />}
+      {workspaceView === "inspection" && <section className="card platform-inspection" aria-labelledby="platform-inspection-title">
+        <div className="platform-inspection-banner"><div><strong>Read-only workspace summary</strong><p>Review setup and intake status for {b.name}.</p></div>
+        </div>
+        <h2 id="platform-inspection-title">Customer inspection</h2>
+        <dl className="admin-service-list">
+          <div><dt>Intake</dt><dd>{liveState(b, session)}</dd></div>
+          <div><dt>Billing status</dt><dd>{b.billingExempt ? "Exempt" : b.billingStatus}</dd></div>
+          <div><dt>Receiving offices</dt><dd>{detail.offices.length}</dd></div>
+          <div><dt>Referring partners</dt><dd>{detail.partners.length}</dd></div>
+          <div><dt>Issued cards</dt><dd>{detail.cards.length}</dd></div>
+        </dl>
+        <SupportInspection key={b.businessId} businessId={b.businessId} />
+      </section>}
+      {workspaceView === "cards" && <section className="card" aria-labelledby="activation-checklist">
+        <h2 id="activation-checklist">Activation checklist</h2>
+        <ul>
+          <li>Billing: {b.billingExempt || paid.includes(b.billingStatus) ? "Ready" : "Needs attention"}</li>
+          <li>Receiving location: {detail.offices.some(office => office.active) ? "Ready" : "Needs attention"}</li>
+          <li>Referring partner: {detail.partners.some(partner => partner.active) ? "Ready" : "Needs attention"}</li>
+          <li>NFC card assignment: {detail.cards.some(card => card.active) ? "Ready" : "Needs attention"}</li>
+          <li>Activation test: {detail.lastTestReferral ? `Received ${new Date(detail.lastTestReferral.createdAt).toLocaleString("en-US", { timeZone: "America/Denver", dateStyle: "medium", timeStyle: "short" })} MT` : detail.lastTestReferral === null ? "No test referral recorded" : "Unavailable"}</li>
+          <li>Referral intake: {typeof b.intakeOpen === "boolean" ? b.intakeOpen ? "Open" : "Closed" : "Unavailable"}</li>
+        </ul>
+      </section>}
       {workspaceView === "cards" && <section className="card admin-card-issuer" key={b.businessId}><h2>Issue NFC cards</h2>
-        <p className="muted">Copy the patient form link to NFC Tools. Choose Write, add a URL record, then tap the card against your phone. Use the same link for the QR code.</p>
+        <p className="muted">Copy the patient form link to NFC Tools. Choose Write, add a URL record, then tap the card against your phone.</p>
         <form className="form-grid" onSubmit={issueCards}>
           <label htmlFor="card-partner">Referring partner<select id="card-partner" name="partnerId" required defaultValue=""><option value="" disabled>Choose partner</option>{detail.partners.filter(p => p.active).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}<option value="__new">+ New partner…</option></select></label>
           <label htmlFor="card-partner-name">New partner name<input id="card-partner-name" name="partnerName" maxLength={120} placeholder="Only for a new partner"/></label>
@@ -611,7 +821,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         </form>
         {issued.length > 0 && <div className="notice"><strong>Write these URLs to NFC tags:</strong>{issued.map(c => <div className="card-row" key={c.url}><div><strong>{c.label || "Card"}</strong><small>{c.url}</small></div><button className="secondary" onClick={() => copy(c.url)}>Copy</button></div>)}<button className="secondary" onClick={() => copy(issued.map(c => c.url).join("\n"))}>Copy all</button></div>}
         <div className="section-heading" style={{ marginTop: 24 }}><p className="eyebrow">ISSUED CARDS</p>{detail.cards.length > 0 && <button className="secondary" onClick={downloadCsv}>Download CSV</button>}</div>
-        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName} → {card.officeName}</strong><dl className="facts">{[["Status", card.active ? "Active" : "Inactive"], ["Taps", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><button className="secondary" onClick={() => copy(card.url)}>Copy NFC link</button>{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}<button className="secondary" onClick={() => void makeQr(card)}>Show QR code</button><button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button></div>{qr?.id === card.id && <div className="qr-download"><img src={qr.data} alt={`QR code for ${card.partnerName}`}/><a href={qr.data} download={`bridgeway-${card.id}.png`}>Download QR PNG</a></div>}</article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
+        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName} → {card.officeName}</strong><dl className="facts">{[["Status", card.retired ? "Retired" : card.active ? "Active" : "Inactive"], ["Link opens", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><button className="secondary" onClick={() => copy(card.url)}>Copy NFC link</button>{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}{!card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button>}{!card.active && !card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => retireCard(card)}>Retire card</button>}</div></article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
       </section>}
       {workspaceView === "patient" && <div className="admin-settings-grid">
         <section className="card">
@@ -671,9 +881,6 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
             <p className="card-url">{patientLink}</p>
             <a href={patientLink} target="_blank" rel="noreferrer">Open patient link</a>
             <button type="button" className="secondary" onClick={() => copy(new URL(patientLink, window.location.origin).href)}>Copy patient link</button>
-            <button type="button" className="secondary" onClick={() => void makeQr({ ...routingCard, url: new URL(patientLink, window.location.origin).href, id: "patient-link" })}>Show patient QR</button>
-            {qr?.id === "patient-link" && <div className="qr-download"><img src={qr.data} alt="Patient link QR code" />
-              <a href={qr.data} download={`bridgeway-${b.businessId}-patient.png`}>Download QR PNG</a></div>}
             <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => {
               if (window.confirm("Unpublish this workspace's unique patient page? Existing NFC card links will stay active.")) updateBusiness({ patientCardCode: "" });
             }}>Unpublish patient page</button>
@@ -780,5 +987,5 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
       </section>
     </div>
     </div>
-  </main>;
+  </div></main>;
 }

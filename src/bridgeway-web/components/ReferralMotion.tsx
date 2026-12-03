@@ -5,7 +5,7 @@ import { Check, ClipboardList, Inbox, Radio, RotateCcw } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 
 const stages = [
-  { label: "Tap", title: "Open the referral form", detail: "A tap or QR scan opens your branded form in the browser." },
+  { label: "Tap", title: "Open the referral form", detail: "Tapping the NFC card opens your branded form in the browser." },
   { label: "Submit", title: "Share contact details", detail: "Jordan shares contact details and agrees to a follow-up." },
   { label: "Follow up", title: "Give the referral an owner", detail: "The receiving office sees the source and can assign the follow-up." },
 ];

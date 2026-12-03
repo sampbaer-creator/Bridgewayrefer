@@ -5,7 +5,7 @@ export default function Page() {
     <h1>Dental referral software for patient follow-up</h1>
     <p>Dental referral software can connect patient contact intake with referring office attribution and follow-up. BridgeWay gives your team a record of who sent a request, which practice receives it and its next status.</p>
     <h2>Track patient referrals from referring dentists</h2>
-    <p>Assign a card to a referring office and receiving location. Patients can tap the NFC card or scan its QR code to open your branded form.</p>
+    <p>Assign a card to a referring office and receiving location. Patients can tap the NFC card to open your branded form.</p>
     <h2>Work from a single referral inbox</h2>
     <p>Review patient requests for contact, assign follow-up and update status. Keep clinical records in the practice system your team uses for care. BridgeWay is an intake and follow-up workflow, not clinical referral interoperability or an EHR replacement.</p>
     <h2>Start with five referring offices</h2>

@@ -16,6 +16,7 @@ export default function Header() {
   const reducedMotion = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuReady, setMenuReady] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => { setMenuReady(true); }, []);
   useEffect(() => { setMenuOpen(false); }, [path]);
@@ -28,6 +29,19 @@ export default function Header() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
+  useEffect(() => {
+    if (path.startsWith("/p/") || path.startsWith("/r/") || path === "/admin" || path.startsWith("/staff")) return;
+    let wasScrolled: boolean | undefined;
+    const update = () => {
+      const next = window.scrollY > 28;
+      if (next === wasScrolled) return;
+      wasScrolled = next;
+      setScrolled(next);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [path]);
   if (path.startsWith("/p/") || path.startsWith("/r/")) return null;
   const staff = path === "/staff" || path.startsWith("/staff/");
   const admin = path === "/admin";
@@ -43,7 +57,9 @@ export default function Header() {
 
   const walkthrough = publicPaths.includes(path) ? "#walkthrough" : "/contact#walkthrough";
 
-  return <header className={internal ? "site-header" : "site-header public-header"}><div className="header-inner">
+  return <header className={internal ? "site-header" : "site-header public-header"}
+    data-glass={internal ? undefined : "public"} data-scrolled={!internal && scrolled ? "" : undefined}>
+    <div className="header-inner">
     <Link className="brand" href="/" aria-label="BridgeWayRefer home">
       <img className="brand-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={128} height={44} />
     </Link>
@@ -56,7 +72,7 @@ export default function Header() {
       </div>
     </>}
   </div>
-  {!internal && <motion.nav className="mobile-menu" id="mobile-menu" aria-label="Mobile navigation"
+  {!internal && <motion.nav data-glass="sheet" className="mobile-menu" id="mobile-menu" aria-label="Mobile navigation"
     aria-hidden={!menuOpen} inert={!menuOpen} initial={false}
     animate={{ y: menuOpen || reducedMotion ? 0 : -12, opacity: menuOpen ? 1 : 0 }}
     transition={reducedMotion ? { duration: 0 } : { type: "spring", visualDuration: 0.3, bounce: 0 }}>

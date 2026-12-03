@@ -1,11 +1,20 @@
-
 name: Deploy production
 
-# Deploy automatically on main, with manual deployment available as a fallback.
+# Manually deploys main to production after the full verification gate has passed.
+# Approval: the `production` environment must have required reviewers configured in GitHub settings
+# (docs/runbooks/release.md). The deploy job pauses for approval after verification succeeds and before any
+# image is built, so nothing reaches Azure without a person approving a commit that already passed every gate.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      staged_api_digest:
+        description: API digest verified in staging
+        required: true
+        type: string
+      staged_web_digest:
+        description: Web digest verified in staging
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -17,22 +26,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/verify.yml
+    permissions:
+      contents: read
+
   deploy:
+    needs: verify
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
+    timeout-minutes: 60
 
+    # All Azure-facing steps stay in this one job so they keep using the existing `production` environment
+    # federated credential (OIDC subject), and the approval prompt appears exactly once.
     permissions:
       contents: read
       id-token: write
 
     env:
       SHA: ${{ github.sha }}
+      STAGED_API: ${{ inputs.staged_api_digest }}
+      STAGED_WEB: ${{ inputs.staged_web_digest }}
       ACR_NAME: ${{ vars.ACR_NAME }}
       RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
       API_APP: ${{ vars.API_APP }}
       WEB_APP: ${{ vars.WEB_APP }}
       PUBLIC_ORIGIN: ${{ vars.PUBLIC_ORIGIN }}
+      ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
 
     steps:
       - name: Checkout source code
@@ -57,24 +79,38 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Build API and web images in Azure
+      # From here on the exact bytes are identified by digest, so what is scanned is what is deployed.
+      - name: Resolve immutable image digests
         shell: bash
         run: |
-          az acr build \
-            --registry "$ACR_NAME" \
-            --image "bridgeway-api:$SHA" \
-            --file src/BridgeWay.Api/Dockerfile .
+          set -euo pipefail
+          [[ "$STAGED_API" =~ ^sha256:[0-9a-f]{64}$ && "$STAGED_WEB" =~ ^sha256:[0-9a-f]{64}$ ]]
+          for pair in "API:bridgeway-api:$STAGED_API" "WEB:bridgeway-web:$STAGED_WEB"; do
+            label="${pair%%:*}"; remainder="${pair#*:}"
+            repo="${remainder%%:*}"; expected="${remainder#*:}"
+            digest="$(az acr repository show --name "$ACR_NAME" --image "$repo:$SHA" --query digest --output tsv)"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Could not resolve a digest for $repo:$SHA (got '$digest')"; exit 1; }
+            [[ "$digest" == "$expected" ]] || { echo "::error::$repo:$SHA differs from its staged digest."; exit 1; }
+            echo "${label}_IMAGE_DIGEST=$digest" >> "$GITHUB_ENV"
+            echo "- \`$repo@$digest\`" >> "$GITHUB_STEP_SUMMARY"
+          done
 
-          az acr build \
-            --registry "$ACR_NAME" \
-            --image "bridgeway-web:$SHA" \
-            --file src/bridgeway-web/Dockerfile .
+      - name: Scan the images that will be deployed
+        shell: bash
+        env:
+          API_IMAGE_SCAN_MODE: enforce
+          WEB_IMAGE_SCAN_MODE: enforce
+        run: |
+          bash scripts/ci/install-security-tools.sh
+          token="$(az acr login --name "$ACR_NAME" --expose-token --output tsv --query accessToken)"
+          echo "::add-mask::$token"
+          export TRIVY_USERNAME="00000000-0000-0000-0000-000000000000" TRIVY_PASSWORD="$token"
+          bash scripts/ci/scan-image.sh "$ACR_LOGIN_SERVER/bridgeway-api@$API_IMAGE_DIGEST" --remote --mode "$API_IMAGE_SCAN_MODE"
+          bash scripts/ci/scan-image.sh "$ACR_LOGIN_SERVER/bridgeway-web@$WEB_IMAGE_DIGEST" --remote --mode "$WEB_IMAGE_SCAN_MODE"
 
       - name: Deploy and verify production
         id: rollout
         shell: bash
-        env:
-          ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
         run: |
           bash scripts/deploy-production.sh
 
@@ -84,3 +120,9 @@ jobs:
         run: |
           echo "Deployment result: ${{ steps.rollout.outcome }}"
           echo "Commit: $SHA"
+          echo "API image: ${API_IMAGE_DIGEST:-unresolved}"
+          echo "Web image: ${WEB_IMAGE_DIGEST:-unresolved}"
+          {
+            echo "### Deployment ${{ steps.rollout.outcome }}"
+            echo "Commit \`$SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"

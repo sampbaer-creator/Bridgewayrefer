@@ -1,0 +1,281 @@
+/* V3 workspace and platform presentation. Dialogs and operational panels keep their own styles. */
+.phase-one {
+  --phase-canvas: color-mix(in srgb, #fdfdfe 96%, #1f2631);
+  --phase-border: color-mix(in srgb, #b3b5aa 35%, #fdfdfe);
+  --phase-rail: #1f2631;
+  --phase-paper: #fdfdfe;
+  --phase-selection: #5a7581;
+  --phase-accent: #698b98;
+  --phase-ink: #2b3542;
+  --phase-radius: 16px;
+  --phase-sage: #b3b5aa;
+  --phase-surface: color-mix(in srgb, var(--phase-paper) 95%, var(--phase-sage));
+  --phase-hairline: color-mix(in srgb, var(--phase-paper) 72%, var(--phase-sage));
+  --phase-tint: color-mix(in srgb, var(--phase-paper) 85%, var(--phase-accent));
+  --phase-font: var(--font-body);
+  --phase-title: clamp(30px, 3.65vw, 43px);
+  --phase-panel-title: 19px;
+  --phase-panel-padding: 17px 19px;
+  --phase-gutter: 32px;
+  --phase-gap: 16px;
+  --phase-ease-out: cubic-bezier(.2, .75, .26, 1);
+  --phase-fade: .18s;
+  --phase-transition: .24s;
+}
+
+.staff-shell.phase-one,
+main.admin-console.phase-one {
+  background: var(--phase-canvas);
+}
+
+.phase-one .staff-main-column,
+.phase-one .staff-content,
+.phase-one .workbench-heading-actions {
+  min-width: 0;
+}
+
+.staff-shell.phase-one .staff-topbar {
+  min-height: 64px;
+  background: var(--phase-paper);
+  border-color: var(--phase-border);
+}
+
+.staff-shell.phase-one .staff-topbar .staff-workspace-label select {
+  border-color: var(--phase-accent);
+  color: var(--phase-ink);
+}
+
+.staff-shell.phase-one .staff-content > :is(.error-message, .hint):empty {
+  display: none;
+}
+
+.staff-shell.phase-one .staff-sidebar,
+.admin-console.phase-one .section-nav.admin-tabs {
+  background: var(--phase-rail);
+  color: var(--phase-paper);
+  border: 0;
+}
+
+.staff-shell.phase-one .staff-sidebar .staff-sidebar-nav a:not(.is-active),
+.staff-shell.phase-one .staff-sidebar button.staff-sidebar-signout,
+.admin-console.phase-one .section-nav.admin-tabs button:not([aria-current="page"]) {
+  color: var(--phase-paper);
+}
+
+.phase-one :is(.staff-sidebar, .section-nav.admin-tabs, .workbench-icon-rail) :is(a, button):focus-visible {
+  outline: 2px solid var(--phase-paper);
+  outline-offset: 2px;
+}
+
+.staff-shell.phase-one .staff-sidebar .staff-sidebar-nav a:is(:hover, :focus-visible),
+.staff-shell.phase-one .staff-sidebar button.staff-sidebar-signout:hover,
+.admin-console.phase-one .section-nav.admin-tabs button:not([aria-current="page"]):hover {
+  background: var(--phase-ink);
+  color: var(--phase-paper);
+}
+
+.staff-shell.phase-one .staff-sidebar .staff-sidebar-nav a.is-active,
+.admin-console.phase-one .section-nav.admin-tabs button[aria-current="page"] {
+  background: var(--phase-selection);
+  color: var(--phase-paper);
+}
+
+.staff-shell.phase-one .staff-sidebar .staff-sidebar-brand,
+.admin-console.phase-one .section-nav.admin-tabs .admin-rail-brand {
+  background: var(--phase-paper);
+  border-radius: 8px;
+  justify-content: center;
+}
+
+.phase-one .staff-sidebar-nav .staff-nav-group-title,
+.phase-one .admin-nav-group > p {
+  color: var(--phase-paper);
+}
+
+.phase-one .staff-page-heading h1,
+.phase-one .admin-page-heading h1 {
+  color: var(--phase-rail);
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -.055em;
+}
+
+.phase-one .phase-page-subtitle {
+  margin: .4rem 0 0;
+  color: var(--phase-ink);
+  font-size: .875rem;
+}
+
+.admin-console.phase-one .admin-page-heading {
+  border-color: var(--phase-border);
+  background: var(--phase-paper);
+}
+
+.phase-one .phase-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  background: var(--phase-paper);
+  border: 1px solid var(--phase-border);
+  border-radius: var(--phase-radius);
+}
+
+.phase-one .phase-metric {
+  min-width: 0;
+  padding: 14px;
+  color: var(--phase-rail);
+}
+
+.phase-one .phase-metric:nth-child(even) { border-inline-start: 1px solid var(--phase-border); }
+.phase-one .phase-metric:nth-child(n + 3) { border-block-start: 1px solid var(--phase-border); }
+.phase-one .phase-metric:first-child { box-shadow: inset 0 3px var(--phase-selection); }
+
+.phase-one .phase-metric h2 {
+  margin: 0;
+  color: var(--phase-ink);
+  font-size: .875rem;
+  font-weight: 550;
+  line-height: 1.35;
+}
+
+.phase-one .phase-metric > strong {
+  display: block;
+  margin-block: 6px;
+  color: var(--phase-rail);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -.055em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.phase-one .phase-metric.workbench-headline > strong {
+  font-size: clamp(1.75rem, 3vw, 2.5rem) !important;
+}
+
+.phase-one .phase-metric-detail {
+  color: var(--phase-ink);
+  font-size: .75rem;
+}
+
+.phase-one .phase-metric-detail a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.phase-one .phase-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.phase-one :is(.phase-chart, .workbench-recent, .workbench-attention, .phase-business-panels > div, #admin-businesses) {
+  min-width: 0;
+  background: var(--phase-paper);
+  border: 1px solid var(--phase-border);
+  border-radius: var(--phase-radius);
+  box-shadow: none;
+}
+
+.staff-shell.phase-one .phase-chart { padding: clamp(14px, 2vw, 22px); }
+.staff-shell.phase-one .phase-overview-attention { display: block; margin-top: 16px; }
+.phase-one .phase-chart .staff-activity-heading { display: grid; gap: 5px; }
+.phase-one .phase-chart .staff-activity-heading h2 { font-size: clamp(1rem, 1.45vw, 1.2rem); }
+.phase-one .phase-chart .bw-chart-plot { background: transparent; }
+.phase-one .phase-chart .bw-chart-guide { stroke: var(--phase-border); stroke-dasharray: 3 4; }
+.phase-one .phase-chart .opens-key { color: var(--phase-accent); }
+.phase-one .phase-chart .forms-key { color: var(--phase-selection); }
+.phase-one .phase-chart .staff-chart-legend .forms-key { background: var(--phase-selection); }
+.phase-one .phase-chart .bw-chart-area { fill: currentColor; fill-opacity: .18; }
+.phase-one .phase-chart .bw-chart-controls { display: flex; flex-wrap: wrap; }
+.phase-one .phase-chart .bw-chart-controls :is(select, button) { max-width: 100%; }
+.phase-one .phase-chart .bw-chart-readout { flex-wrap: wrap; }
+.phase-one .phase-chart .bw-chart-visual { min-width: 0; }
+
+.phase-one .phase-business-summary { margin-bottom: 16px; }
+.phase-one .phase-business-panels { margin-top: 16px; }
+.phase-one .phase-business-panels > div { padding: clamp(14px, 2vw, 20px); }
+.phase-one #admin-businesses .admin-filters :is(input, select) { border-color: var(--phase-accent); }
+.phase-one #admin-businesses .admin-table th { background: var(--phase-canvas); }
+.phase-one #admin-businesses .admin-table td { border-color: var(--phase-border); }
+.phase-one #admin-businesses .admin-business-button { color: var(--phase-rail); }
+.phase-one #admin-businesses .admin-status-pill { background: var(--phase-canvas); }
+.phase-one #admin-businesses .admin-status-pill[data-live="true"] {
+  background: color-mix(in srgb, #b3b5aa 35%, var(--phase-paper));
+  color: var(--phase-rail);
+}
+
+@media (min-width: 761px) {
+  .phase-one .phase-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .phase-one .phase-metric { padding: clamp(14px, 2vw, 22px); }
+  .phase-one .phase-metric:nth-child(n + 2) { border-inline-start: 1px solid var(--phase-border); }
+  .phase-one .phase-metric:nth-child(n + 3) { border-block-start: 0; }
+}
+
+@media (min-width: 1050px) {
+  .staff-shell.phase-one,
+  main.admin-console.phase-one {
+    grid-template-columns: 52px 184px minmax(0, 1fr);
+  }
+
+  .staff-shell.phase-one.navigation-collapsed,
+  main.admin-console.phase-one.navigation-collapsed {
+    grid-template-columns: 60px 0 minmax(0, 1fr);
+  }
+
+  .phase-one .workbench-icon-rail {
+    top: 0;
+    height: 100dvh;
+    margin: 0;
+    padding-top: 20px;
+    background: var(--phase-rail);
+    color: var(--phase-paper);
+    border-radius: 0;
+  }
+
+  .staff-shell.phase-one .staff-sidebar,
+  .admin-console.phase-one .section-nav.admin-tabs {
+    width: auto;
+    height: 100dvh;
+    min-height: 0;
+    padding: 20px 14px 14px 8px;
+  }
+
+  .phase-one .workspace-collapse {
+    left: 7px;
+    bottom: 18px;
+    background: var(--phase-ink);
+    border-radius: 8px;
+  }
+
+  .phase-one .phase-overview-grid {
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .staff-shell.phase-one .staff-content { padding-inline: 14px; }
+  .staff-shell.phase-one .staff-topbar { gap: 6px; padding-inline: 10px; }
+  .staff-shell.phase-one .staff-topbar-user { min-width: 0; }
+  .staff-shell.phase-one .staff-topbar-user .account-menu { min-width: 0; }
+  .staff-shell.phase-one .staff-sidebar:not(.is-open) { visibility: hidden; }
+  .phase-one .staff-page-heading .workbench-heading-actions { flex-wrap: wrap; }
+  .phase-one .staff-page-heading .workbench-heading-actions > * { min-width: 0; }
+  .phase-one .staff-page-heading .workbench-heading-actions select { font-size: 16px; }
+}
+
+@media (max-width: 360px) {
+  .phase-one .phase-overview-grid header { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-shell.phase-one,
+  main.admin-console.phase-one,
+  .phase-one .staff-sidebar {
+    transition: none;
+  }
+}

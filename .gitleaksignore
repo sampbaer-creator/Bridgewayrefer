@@ -1,0 +1,5 @@
+# Exact-fingerprint allowlist for gitleaks (commit:file:rule:line). Add entries only after confirming the value is not a credential.
+#
+# False positive: line 6 of a since-deleted deployment note held an internal Container Apps hostname
+# (not a credential, no secret material). Confirmed 2026-12-03. The file no longer exists at HEAD.
+67ad566dba5890790bc94a410142c83eca7b5495:docs/azure-pilot-deployment-2026-11-09.md:generic-api-key:6

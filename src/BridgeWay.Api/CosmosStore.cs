@@ -72,7 +72,7 @@ public sealed class CosmosStore(CosmosClient client, IConfiguration config, Sett
     }
     public async Task<List<JObject>> Query(string type, int? limit = null, bool summaries = false, CancellationToken ct = default)
     {
-        var select = summaries ? type == "status-history" ? "c.id,c.type,c.referralId,c.status,c.changedAt,c.partnerId,c.officeId,c.cardId" : "c.id,c.type,c.doctorCode,c.doctorName,c.partnerId,c.partnerName,c.status,c.createdAt,c.officeId,c.cardId" : "*";
+        var select = summaries ? type == "office" ? "c.id,c.name" : type == "status-history" ? "c.id,c.type,c.referralId,c.status,c.changedAt,c.partnerId,c.officeId,c.cardId" : "c.id,c.type,c.doctorCode,c.doctorName,c.partnerId,c.partnerName,c.status,c.createdAt,c.updatedAt,c.officeId,c.cardId" : "*";
         var testFilter = type is "referral" or "status-history" ? " AND (NOT IS_DEFINED(c.isTest) OR c.isTest = false)" : "";
         var query = new QueryDefinition($"SELECT {select} FROM c WHERE c.businessId = @business AND c.type = @type{testFilter}")
             .WithParameter("@business", BusinessId).WithParameter("@type", type);
@@ -89,9 +89,35 @@ public sealed class CosmosStore(CosmosClient client, IConfiguration config, Sett
     public Task<List<JObject>> TestReferrals(CancellationToken ct = default) => Collect(Operations,
         new QueryDefinition("SELECT TOP 201 * FROM c WHERE c.businessId = @business AND c.type = 'referral' AND c.isTest = true ORDER BY c.createdAt DESC")
             .WithParameter("@business", BusinessId), BusinessKey, 201, ct);
+    public Task<List<JObject>> RecentMaskedReferrals(string businessId, CancellationToken ct) => Collect(Operations,
+        new QueryDefinition("SELECT TOP 25 c.createdAt, c.status FROM c WHERE c.businessId = @business AND c.type = 'referral' AND (NOT IS_DEFINED(c.isTest) OR c.isTest = false) ORDER BY c.createdAt DESC")
+            .WithParameter("@business", businessId), new PartitionKey(businessId), 25, ct);
+    public async Task<JObject?> LastActivationTestReferral(CancellationToken ct) =>
+        (await Collect(Operations,
+            new QueryDefinition("""
+                SELECT TOP 1 c.id, c.createdAt, c.status, c.cardId, c.partnerId, c.officeId FROM c
+                WHERE c.businessId = @business AND c.type = 'referral' AND c.isTest = true AND c.testKind = 'activation'
+                ORDER BY c.createdAt DESC
+                """).WithParameter("@business", BusinessId), BusinessKey, 1, ct)).FirstOrDefault();
     /// <summary>Card directory is partitioned by card code for O(1) public taps, so listing a business's cards is a cross-partition query.</summary>
     public Task<List<JObject>> BusinessCards(string? businessId = null, CancellationToken ct = default) => Collect(Cards,
         new QueryDefinition("SELECT * FROM c WHERE c.businessId = @business").WithParameter("@business", businessId ?? BusinessId), null, 2000, ct);
+    public Task<List<JObject>> RecentBillingAnomalies(CancellationToken ct) => Collect(Operations,
+        new QueryDefinition("""
+            SELECT TOP 25 c.id, c.createdAt, c.eventType, c.reason, c.liveMode FROM c
+            WHERE c.businessId = @partition AND c.type = 'stripe-webhook-anomaly'
+            ORDER BY c.createdAt DESC
+            """).WithParameter("@partition", PlatformPartition), new PartitionKey(PlatformPartition), 25, ct);
+
+    public Task<List<JObject>> OperationalFailures(CancellationToken ct) => Collect(Operations,
+        new QueryDefinition("SELECT c.businessId, COUNT(1) AS failedNotifications FROM c WHERE c.type = 'alert' AND c.state = 'Failed' GROUP BY c.businessId"),
+        null, null, ct);
+    public async Task<Dictionary<string, long>> ActiveOfficeCounts(CancellationToken ct)
+    {
+        var query = new QueryDefinition("SELECT c.businessId, COUNT(1) AS total FROM c WHERE c.type = 'office' AND c.active = true GROUP BY c.businessId");
+        var rows = await Collect(Operations, query, null, null, ct);
+        return rows.ToDictionary(row => row.Value<string>("businessId")!, row => row.Value<long>("total"), StringComparer.Ordinal);
+    }
     public Task<List<JObject>> AllBusinesses(CancellationToken ct = default) => Collect(Operations,
         new QueryDefinition("SELECT * FROM c WHERE c.type = 'business' AND c.id = 'business' AND NOT IS_DEFINED(c.deletedAt)"), null, 5000, ct);
     public async Task<Dictionary<(string Business, string Type), long>> CountsByBusiness(CancellationToken ct = default)
@@ -204,12 +230,15 @@ public sealed class CosmosStore(CosmosClient client, IConfiguration config, Sett
             }
             foreach (var card in await BusinessCards(businessId, ct))
             {
+                if (card.Value<string>("retiredAt") is not null) continue;
                 try { await Cards.DeleteItemAsync<JObject>(card.Value<string>("id")!, new PartitionKey(card.Value<string>("id")!), cancellationToken: ct); removed++; }
                 catch (CosmosException e) when (e.StatusCode == HttpStatusCode.NotFound) { }
             }
         }
         foreach (var code in new[] { "demo-west-office", "demo-hvac-referral" })
         {
+            var card = await Read(Cards, code, new PartitionKey(code), ct);
+            if (card?.Value<string>("retiredAt") is not null) continue;
             try { await Cards.DeleteItemAsync<JObject>(code, new PartitionKey(code), cancellationToken: ct); removed++; }
             catch (CosmosException e) when (e.StatusCode == HttpStatusCode.NotFound) { }
         }

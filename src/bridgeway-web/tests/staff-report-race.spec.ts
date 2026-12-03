@@ -155,10 +155,11 @@ test("activity chart changes views without changing the report and honors reduce
   await dashboard(page);
   await page.evaluate(() => { location.hash = "overview"; });
 
-  const chart = page.getByRole("region", { name: "Monthly referral activity" });
-  await expect(chart.getByText("22 card taps")).toBeVisible();
-  await expect(chart.getByText("11 forms received")).toBeVisible();
-  for (const [view, mark] of [["Dots", "g.bw-chart-column rect"], ["Line", "circle"], ["Bars", "rect.bw-chart-column"]]) {
+  const chart = page.getByRole("region", { name: "Referral activity", exact: true }).last();
+  await expect(chart.getByText("22 Referral link opens")).toBeVisible();
+  await expect(chart.getByText("11 submissions")).toBeVisible();
+  await chart.getByText("View chart data").click();
+  for (const [view, mark] of [["Dots", "g.v3-chart-mark circle"], ["Line", ".v3-chart-point"], ["Bars", "g.v3-chart-mark rect"]]) {
     const control = chart.getByRole("button", { name: view });
     await control.click();
     await expect(control).toHaveAttribute("aria-pressed", "true");
@@ -166,7 +167,7 @@ test("activity chart changes views without changing the report and honors reduce
     await expect(item).toBeVisible();
     if (view === "Line") await expect(chart.locator("polyline")).toHaveCount(2);
     expect(await item.evaluate(element => getComputedStyle(element).animationName)).toBe("none");
-    await expect(chart.getByText("11 forms received")).toBeVisible();
+    await expect(chart.getByText("11 submissions")).toBeVisible();
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
@@ -176,11 +177,12 @@ test("overview activity opens the referral in place and restores focus", async (
   await page.setViewportSize({ width: 1440, height: 960 });
   await dashboard(page, true);
   await page.evaluate(() => { location.hash = "overview"; });
-  const activity = page.getByRole("region", { name: "Referral activity", exact: true });
-  await expect(activity.getByRole("heading", { name: "Forms received" })).toBeVisible();
+  const activity = page.getByRole("region", { name: "Referral activity", exact: true }).first();
+  await expect(activity.getByRole("heading", { name: "Submissions", exact: true })).toBeVisible();
+  await page.getByText("Recent referrals and follow-up", { exact: true }).click();
   const row = page.getByRole("region", { name: "Recent activity" }).getByRole("button", { name: /Jordan Lee/ });
   await expect(row).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Staff shortcuts" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Workspace sections", exact: true })).toBeVisible();
   await expect(activity.locator(".workbench-headline .bw-rolling-count")).toHaveText("11");
   await page.screenshot({ path: testInfo.outputPath("staff-overview-desktop.png"), animations: "disabled" });
   await row.click();
@@ -190,7 +192,7 @@ test("overview activity opens the referral in place and restores focus", async (
   await expect(page).toHaveURL(/#overview$/);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("navigation", { name: "Staff shortcuts" })).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Workspace sections", exact: true })).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   const tabs = page.getByRole("navigation", { name: "Primary staff sections" });
   await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "location");
@@ -217,8 +219,8 @@ test("overview distinguishes an all-zero report from chart loading", async ({ pa
   });
   await page.evaluate(() => { location.hash = "overview"; });
   await page.getByLabel("Overview month").selectOption("2026-10");
-  const chart = page.getByRole("region", { name: "Monthly referral activity" });
+  const chart = page.getByRole("region", { name: "Referral activity", exact: true }).last();
   await expect(chart.getByText("No referral activity in this period")).toBeVisible();
-  await expect(chart.getByText("0 forms received")).toBeVisible();
-  await expect(chart.locator(".bw-chart-column, .bw-chart-selection")).toHaveCount(0);
+  await expect(chart.getByText("0 submissions")).toBeVisible();
+  await expect(chart.locator(".v3-chart-mark, .v3-chart-line")).toHaveCount(0);
 });

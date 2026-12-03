@@ -136,10 +136,27 @@ public sealed class StripeBillingService(HttpClient http, Settings settings)
         return await Send(request, ct);
     }
 
-    public async Task<JObject> ListSubscriptions(CancellationToken ct)
+    public async Task<IReadOnlyList<JObject>> ListSubscriptions(CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, Api + "subscriptions?limit=100&status=all");
-        return await Send(request, ct);
+        var subscriptions = new List<JObject>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var cursor = "";
+        for (var pageIndex = 0; pageIndex < 50; pageIndex++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, Api + "subscriptions?limit=100&status=all" + cursor);
+            var page = await Send(request, ct);
+            if (page["data"] is not JArray data || page.Value<bool?>("has_more") is not bool hasMore)
+                throw new ApiError(503, "Stripe subscription data is incomplete.");
+            var rows = data.OfType<JObject>().ToArray();
+            if (rows.Length != data.Count)
+                throw new ApiError(503, "Stripe subscription data is incomplete.");
+            subscriptions.AddRange(rows);
+            if (!hasMore) return subscriptions;
+            var last = rows.LastOrDefault()?.Value<string>("id");
+            if (string.IsNullOrWhiteSpace(last) || !seen.Add(last)) break;
+            cursor = "&starting_after=" + Uri.EscapeDataString(last);
+        }
+        throw new ApiError(503, "Stripe subscription data is incomplete.");
     }
 }
 

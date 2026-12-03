@@ -84,6 +84,7 @@ public static class AdminEndpoints
             createdAt = b.Value<string>("createdAt"), suspended = b.Value<bool?>("suspended") ?? false,
             acceptReferrals = b.Value<bool?>("acceptReferrals") ?? false, billingExempt = b.Value<bool?>("billingExempt") ?? false,
             plan = BillingPlans.Normalize(b.Value<string>("selectedPlan")), monthlyPriceUsd = b.Value<int?>("monthlyPriceUsd") ?? settings.MonthlyPriceFor(BillingPlans.Normalize(b.Value<string>("selectedPlan"))),
+            monthlyRecurringUsd = SubscriptionQuantity.FromBusiness(b)?.MonthlyRecurringUsd,
             intakeOpen = BusinessRules.AcceptsReferrals(settings, b),
             checkoutExpiresAt = b.Value<string>("checkoutSessionExpiresAt"),
             hasStripeSubscription = b.Value<string>("stripeSubscriptionId") is { Length: > 0 },
@@ -91,6 +92,8 @@ public static class AdminEndpoints
             cards = Count("card"), taps = Count("link-open"), referrals = Count("referral"), etag = b.Value<string>("_etag"),
         };
     }
+
+    sealed record DirectoryAccessUpdate(bool Active, string Etag);
 
     public static void MapPlatformAdmin(this WebApplication app, Settings settings)
     {
@@ -125,30 +128,108 @@ public static class AdminEndpoints
             });
         });
 
-        admin.MapGet("/financial", async (StripeBillingService stripe, CancellationToken ct) =>
+        admin.MapGet("/offices", async (string? q, string? state, string? cursor, CosmosStore store, CancellationToken ct) =>
+        {
+            q = q?.Trim();
+            if (q?.Length > 120 || cursor?.Length > 16000 || state is not (null or "" or "active" or "inactive"))
+                throw new ApiError(400, "Check the office directory filters.");
+            var query = new QueryDefinition("""
+                SELECT c.id, c.businessId, c.name, c.active, c._etag FROM c
+                WHERE c.type = 'office'
+                  AND (@q = '' OR CONTAINS(c.name, @q, true) OR CONTAINS(c.businessId, @q, true) OR CONTAINS(c.id, @q, true))
+                  AND (@state = '' OR c.active = @active)
+                ORDER BY c.name ASC
+                """).WithParameter("@q", q ?? "").WithParameter("@state", state ?? "").WithParameter("@active", state == "active");
+            using var reader = store.Operations.GetItemQueryIterator<JObject>(query, cursor, new QueryRequestOptions { MaxItemCount = 25 });
+            FeedResponse<JObject> page;
+            try { page = await reader.ReadNextAsync(ct); }
+            catch (CosmosException e) when (e.StatusCode == HttpStatusCode.BadRequest) { throw new ApiError(400, "Restart the directory search."); }
+            return Results.Ok(new
+            {
+                offices = page.Select(row => new
+                {
+                    id = row.Value<string>("id"), businessId = row.Value<string>("businessId"), name = row.Value<string>("name"),
+                    active = row.Value<bool?>("active") == true,
+                }),
+                nextCursor = page.ContinuationToken
+            });
+        });
+
+        admin.MapPost("/businesses/{businessId}/directory/offices", async (string businessId, OfficeCreate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
+        {
+            var business = await RequireBusiness(store, businessId, ct);
+            if (BusinessRules.IsArchived(business)) throw new ApiError(409, "Restore the workspace before adding an office.");
+            return await Endpoints.CreateOffice(store, data, Actor(ctx), ct);
+        });
+
+        admin.MapGet("/billing-anomalies", async (CosmosStore store, CancellationToken ct) =>
+        {
+            var rows = await store.RecentBillingAnomalies(ct);
+            return Results.Ok(new { anomalies = rows.Select(row => new
+            {
+                id = row.Value<string>("id"),
+                recordedAt = row.Value<string>("createdAt"),
+                eventType = row.Value<string>("eventType"),
+                reason = row.Value<string>("reason"),
+                liveMode = row.Value<bool?>("liveMode"),
+            }) });
+        });
+
+        admin.MapGet("/notification-health", async (CosmosStore store, CancellationToken ct) =>
+        {
+            var rows = await store.OperationalFailures(ct);
+            return Results.Ok(new { workspaces = rows.Select(row => new
+            {
+                businessId = row.Value<string>("businessId"), failedNotifications = row.Value<long>("failedNotifications")
+            }) });
+        });
+
+        admin.MapPatch("/businesses/{businessId}/directory/{collection}/{id}", async (string businessId, string collection, string id,
+            DirectoryAccessUpdate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
+        {
+            var type = collection switch { "offices" => "office", "partners" => "partner", _ => throw new ApiError(404, "Directory unavailable.") };
+            if (!BusinessIdPattern.IsMatch(id) || string.IsNullOrWhiteSpace(data.Etag)) throw new ApiError(400, "Refresh the directory.");
+            var business = await RequireBusiness(store, businessId, ct);
+            if (BusinessRules.IsArchived(business)) throw new ApiError(409, "Restore the workspace before changing intake.");
+            var row = await store.Read(id, ct);
+            if (row?.Value<string>("type") != type) throw new ApiError(404, "Directory entry not found.");
+            row["active"] = data.Active;
+            using var result = await store.Operations.CreateTransactionalBatch(store.BusinessKey)
+                .ReplaceItem(id, row, new TransactionalBatchItemRequestOptions { IfMatchEtag = data.Etag })
+                .CreateItem(store.Audit(Actor(ctx), $"platform-{type}-active:{data.Active}", id)).ExecuteAsync(ct);
+            CosmosStore.Check(result);
+            return Results.Ok(new { ok = true });
+        });
+
+        admin.MapGet("/financial", async (StripeBillingService stripe, CosmosStore store, CancellationToken ct) =>
         {
             var subscriptions = await stripe.ListSubscriptions(ct);
-            var stripeRows = subscriptions["data"]?.Values<JObject>() ?? Enumerable.Empty<JObject>();
-            var rows = stripeRows
+            var rows = subscriptions
                 .Where(subscription => subscription.Value<bool?>("livemode") == stripe.LiveMode)
                 .Select(subscription =>
                 {
-                    var item = subscription["items"]?["data"]?.Values<JObject>().FirstOrDefault();
-                    var unitAmount = item?["price"]?.Value<long?>("unit_amount") ?? 0;
-                    var quantity = item?.Value<long?>("quantity") ?? 1;
+                    var pricing = SubscriptionQuantity.FromStripe(subscription);
                     return new
                     {
                         businessId = subscription["metadata"]?.Value<string>("businessId") ?? "",
                         plan = subscription["metadata"]?.Value<string>("plan") ?? BillingPlans.Workspace,
                         status = subscription.Value<string>("status") ?? "unknown",
-                        monthlyAmountUsd = unitAmount * quantity / 100m,
+                        monthlyAmountUsd = pricing?.MonthlyRecurringUsd,
+                        quantity = pricing?.Quantity,
                         cancelAtPeriodEnd = subscription.Value<bool?>("cancel_at_period_end") == true,
                         currentPeriodEnd = subscription.Value<long?>("current_period_end"),
                     };
                 })
                 .Where(row => row.businessId.Length > 0)
                 .ToList();
-            return Results.Ok(new { connected = true, mode = stripe.LiveMode ? "live" : "test", subscriptions = rows });
+            var activeOffices = await store.ActiveOfficeCounts(ct);
+            var quantityReview = rows.Where(row => row.plan == BillingPlans.Workspace && row.status is "active" or "trialing" or "past_due")
+                .GroupBy(row => row.businessId).Select(group =>
+                {
+                    var billed = group.Count() == 1 ? group.Single().quantity : null;
+                    return new { businessId = group.Key, billedLocations = billed, activeOffices = activeOffices.GetValueOrDefault(group.Key) };
+                }).Where(row => row.billedLocations != row.activeOffices);
+            return Results.Ok(new { connected = true, mode = stripe.LiveMode ? "live" : "test", subscriptions = rows, quantityReview });
         });
 
         admin.MapPost("/businesses", async (BusinessCreate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
@@ -171,25 +252,35 @@ public static class AdminEndpoints
             return Results.Json(new { businessId, name, inviteUrl }, statusCode: 201);
         });
 
+        SupportAccess.Map(admin);
+
         admin.MapGet("/businesses/{businessId}", async (string businessId, CosmosStore store, CancellationToken ct) =>
         {
             var business = await RequireBusiness(store, businessId, ct);
             var cards = store.BusinessCards(businessId, ct); var partners = store.Query("partner", ct: ct); var offices = store.Query("office", ct: ct);
             var members = store.Query("membership", ct: ct); var invites = store.Query("membership-invite", ct: ct); var counts = store.CountsByBusiness(ct);
-            await Task.WhenAll(cards, partners, offices, members, invites, counts);
+            var testReferral = store.LastActivationTestReferral(ct);
+            await Task.WhenAll(cards, partners, offices, members, invites, counts, testReferral);
+            var receipt = await testReferral;
             var opensByCard = (await store.Query("link-open", summaries: true, ct: ct)).GroupBy(o => o.Value<string>("doctorCode") ?? "").ToDictionary(g => g.Key, g => g.Count());
             var referralsByCard = (await store.Query("referral", summaries: true, ct: ct)).GroupBy(r => r.Value<string>("doctorCode") ?? "").ToDictionary(g => g.Key, g => g.Count());
             return Results.Ok(new
             {
                 business = Summary(business, counts.Result, settings),
+                lastTestReferral = receipt is null ? null : new
+                {
+                    id = receipt.Value<string>("id"), createdAt = receipt.Value<string>("createdAt"),
+                    status = receipt.Value<string>("status"), cardId = receipt.Value<string>("cardId"),
+                    partnerId = receipt.Value<string>("partnerId"), officeId = receipt.Value<string>("officeId"),
+                },
                 cards = cards.Result.OrderByDescending(c => c.Value<string>("createdAt"), StringComparer.Ordinal).Select(c => new
                 {
                     id = c.Value<string>("id"), label = c.Value<string>("label") ?? "", partnerId = c.Value<string>("partnerId"), partnerName = c.Value<string>("partnerName"),
-                    officeId = c.Value<string>("officeId"), officeName = c.Value<string>("officeName"), active = c.Value<bool>("active"), createdAt = c.Value<string>("createdAt"), etag = c.Value<string>("_etag"),
+                    officeId = c.Value<string>("officeId"), officeName = c.Value<string>("officeName"), active = c.Value<bool>("active"), retired = c.Value<string>("retiredAt") is not null, createdAt = c.Value<string>("createdAt"), etag = c.Value<string>("_etag"),
                     url = CardUrl(settings, c.Value<string>("id")!), taps = opensByCard.GetValueOrDefault(c.Value<string>("id") ?? ""), referrals = referralsByCard.GetValueOrDefault(c.Value<string>("id") ?? ""),
                 }),
-                partners = partners.Result.Select(p => new { id = p.Value<string>("id"), name = p.Value<string>("name"), active = p.Value<bool>("active") }),
-                offices = offices.Result.Select(o => new { id = o.Value<string>("id"), name = o.Value<string>("name"), logoUrl = o.Value<string>("logoUrl"), active = o.Value<bool>("active") }),
+                partners = partners.Result.Select(p => new { id = p.Value<string>("id"), name = p.Value<string>("name"), active = p.Value<bool>("active"), etag = p.Value<string>("_etag") }),
+                offices = offices.Result.Select(o => new { id = o.Value<string>("id"), name = o.Value<string>("name"), logoUrl = o.Value<string>("logoUrl"), active = o.Value<bool>("active"), etag = o.Value<string>("_etag") }),
                 members = members.Result.Where(m => m.Value<bool>("active")).Select(m => new { id = m.Value<string>("id"), etag = m.Value<string>("_etag"), email = m.Value<string>("email"), role = m.Value<string>("role") }),
                 invitations = invites.Result.Where(i => i.Value<string>("state") == "Pending").Select(i => new { id = i.Value<string>("id"), etag = i.Value<string>("_etag"), email = i.Value<string>("email"), role = i.Value<string>("role"), expiresAt = i.Value<string>("expiresAt") }),
             });
@@ -473,10 +564,19 @@ public static class AdminEndpoints
             var card = await store.Read(store.Cards, code, new PartitionKey(code), ct) ?? throw new ApiError(404, "Card not found.");
             var business = await RequireBusiness(store, card.Value<string>("businessId") ?? throw new ApiError(404, "Card not found."), ct);
             if (BusinessRules.IsArchived(business)) throw new ApiError(409, "Restore this business before updating cards.");
+            if (card.Value<string>("retiredAt") is not null) throw new ApiError(409, "Retired card identifiers cannot be reactivated.");
+            if (data.Retire && (data.Active || card.Value<bool>("active")))
+                throw new ApiError(409, "Deactivate the card before permanently retiring it.");
             card["active"] = data.Active;
+            if (data.Retire)
+            {
+                card["retiredAt"] = DateTimeOffset.UtcNow.ToString("O");
+                card["retiredBy"] = Actor(ctx);
+                card["ttl"] = -1;
+            }
             try { await store.Cards.ReplaceItemAsync(card, code, new PartitionKey(code), new ItemRequestOptions { IfMatchEtag = data.Etag }, ct); }
             catch (CosmosException e) when (e.StatusCode == HttpStatusCode.PreconditionFailed) { throw new ApiError(409, "This card changed. Refresh and try again."); }
-            await store.Create(store.Audit(Actor(ctx), "platform-card-active:" + data.Active, code), ct);
+            await store.Create(store.Audit(Actor(ctx), data.Retire ? "platform-card-retired" : "platform-card-active:" + data.Active, code), ct);
             return Results.Ok(new { ok = true });
         });
 

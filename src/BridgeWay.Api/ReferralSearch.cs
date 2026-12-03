@@ -10,16 +10,16 @@ public static class ReferralSearch
     // Mirrors isOverdue/attention rules in bridgeway-web/lib/follow-up.ts.
     const string Attention = "(" + Unresolved + " AND (c.status = 'New' OR NOT IS_DEFINED(c.ownerId) OR IS_NULL(c.ownerId) OR c.ownerId = '' OR (IS_STRING(c.nextActionAt) AND c.nextActionAt < @now)))";
 
-    public static QueryDefinition Build(string businessId, string? search, string? status, string? partner, string? from, string? to, bool unresolved, bool attention = false, DateTimeOffset? now = null, string? owner = null, string? due = null)
+    public static QueryDefinition Build(string businessId, string? search, string? status, string? partner, string? from, string? to, bool unresolved, bool attention = false, DateTimeOffset? now = null, string? owner = null, string? due = null, string? office = null)
     {
-        var (where, parameters) = Filters(businessId, search, status, partner, from, to, unresolved, attention, now, owner, due);
+        var (where, parameters) = Filters(businessId, search, status, partner, from, to, unresolved, attention, now, owner, due, office);
         return Create("SELECT * FROM c WHERE " + where + (string.IsNullOrEmpty(due) ? " ORDER BY c.createdAt DESC" : " ORDER BY c.nextActionAt ASC"), parameters);
     }
 
     /// <summary>Per-status totals for every referral matching the filters other than status, so the status chips stay stable while paging.</summary>
-    public static QueryDefinition BuildStatusCounts(string businessId, string? search, string? partner, string? from, string? to, bool unresolved, bool attention = false, DateTimeOffset? now = null, string? owner = null, string? due = null)
+    public static QueryDefinition BuildStatusCounts(string businessId, string? search, string? partner, string? from, string? to, bool unresolved, bool attention = false, DateTimeOffset? now = null, string? owner = null, string? due = null, string? office = null)
     {
-        var (where, parameters) = Filters(businessId, search, null, partner, from, to, unresolved, attention, now, owner, due);
+        var (where, parameters) = Filters(businessId, search, null, partner, from, to, unresolved, attention, now, owner, due, office);
         return Create("SELECT c.status AS status, COUNT(1) AS total FROM c WHERE " + where + " GROUP BY c.status", parameters);
     }
 
@@ -37,7 +37,7 @@ public static class ReferralSearch
         return query;
     }
 
-    static (string Where, Dictionary<string, object> Parameters) Filters(string businessId, string? search, string? status, string? partner, string? from, string? to, bool unresolved, bool attention, DateTimeOffset? now, string? owner = null, string? due = null)
+    static (string Where, Dictionary<string, object> Parameters) Filters(string businessId, string? search, string? status, string? partner, string? from, string? to, bool unresolved, bool attention, DateTimeOffset? now, string? owner = null, string? due = null, string? office = null)
     {
         var text = "c.businessId = @business AND c.type = 'referral' AND (NOT IS_DEFINED(c.isTest) OR c.isTest = false)";
         var parameters = new Dictionary<string, object> { ["@business"] = businessId };
@@ -56,6 +56,14 @@ public static class ReferralSearch
         {
             if (partner.Length > 80) throw new ApiError(400, "Choose a valid partner.");
             text += " AND (c.partnerId = @partner OR c.doctorCode = @partner)"; parameters["@partner"] = partner;
+        }
+        if (!string.IsNullOrEmpty(office))
+        {
+            if (office.Length > 80) throw new ApiError(400, "Choose a valid receiving office.");
+            text += office == "default"
+                ? " AND (c.officeId = @office OR NOT IS_DEFINED(c.officeId) OR IS_NULL(c.officeId))"
+                : " AND c.officeId = @office";
+            parameters["@office"] = office;
         }
         if (!string.IsNullOrEmpty(owner))
         {

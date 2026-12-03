@@ -94,6 +94,7 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
                 doc["lastFailureKind"] = error.GetType().Name; doc["lastFailureAt"] = DateTimeOffset.UtcNow.ToString("O");
                 var disposition = FailureDisposition(doc.Value<int>("attempts"), DateTimeOffset.UtcNow.ToUnixTimeSeconds());
                 logger.LogWarning("Email delivery failed ({State}); sensitive details suppressed.", disposition.State);
+                if (disposition.State == "Failed") logger.LogWarning("BridgeWayNotificationExhausted");
                 doc["state"] = disposition.State; doc["readyAt"] = disposition.ReadyAt;
             }
             // Delivery is at-least-once: retry the final write briefly so a transient Cosmos error after SMTP acceptance does not cause a re-send.

@@ -1,0 +1,4 @@
+{
+  "_policy": "Empty by design. An entry is a temporary, reviewed exception for a NuGet advisory that has no fix yet. Each needs id (GHSA from the advisory URL), reason, and expires (YYYY-MM-DD, at most 30 days out). When it expires the build fails again. Add entries only through a reviewed pull request.",
+  "exceptions": []
+}

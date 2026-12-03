@@ -1,0 +1,2 @@
+# Temporary, reviewed Trivy exceptions. One per line: <CVE or GHSA id> exp:YYYY-MM-DD  # reason
+# Keep this file empty unless a fixable finding genuinely cannot be remediated yet. Expired entries stop applying automatically.

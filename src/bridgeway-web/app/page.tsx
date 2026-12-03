@@ -11,7 +11,7 @@ export default function HomePage() {
     <section className="cover home-cover">
       <div className="cover-copy">
         <h1>Referrals, followed through.</h1>
-        <p>Customers tap or scan your card. Your team gets the referral and knows who should follow up.</p>
+        <p>Customers tap your NFC card. Your team gets the referral and knows who should follow up.</p>
         <a className="editorial-button" href="#walkthrough">Request a walkthrough</a>
       </div>
       <Image src={coverPhoto} alt="Two people exchanging a card by an office window" preload sizes="(max-width: 720px) 100vw, 55vw" />
