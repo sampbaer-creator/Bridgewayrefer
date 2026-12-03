@@ -44,7 +44,7 @@ export default function AccountMenu({ account, area, platformAdmin, role, worksp
       <span className="sr-only">, account menu</span>
       <svg className="account-menu-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </button>
-    <div className="account-menu-panel" id={panelId} hidden={!open}>
+    <div className="account-menu-panel" data-glass="sheet" id={panelId} hidden={!open}>
       <div className="account-menu-identity">
         <span className="account-avatar account-avatar-large" aria-hidden="true">{initials(account)}</span>
         <div>

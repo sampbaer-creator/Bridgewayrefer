@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 const developmentScripts = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
 const config: NextConfig = {
   output: "standalone",
+  devIndicators: false,
   async redirects() {
     return [
       { source: "/pricing", destination: "/#walkthrough", permanent: true },

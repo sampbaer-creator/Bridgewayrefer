@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, type PublicConfig } from "../lib/api";
+import { api, ApiError, type PublicConfig } from "../lib/api";
 
 function IntakeBrand({ config }: { config: PublicConfig }) {
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
@@ -40,7 +40,11 @@ export default function PatientForm({ config, code = "", preview = false }: { co
     setError(""); setBusy(true); const data = Object.fromEntries(new FormData(event.currentTarget));
     submissionId.current ||= crypto.randomUUID();
     try { await api("/api/referrals", { method: "POST", body: JSON.stringify({ ...data, code, consent: data.consent === "on", submissionId: submissionId.current }) }); setDone(true); }
-    catch (e) { setError(e instanceof Error ? e.message : "Please try again."); }
+    catch (e) {
+      const minutes = e instanceof ApiError && e.status === 429 && e.retryAfterSeconds ? Math.ceil(e.retryAfterSeconds / 60) : null;
+      setError(minutes ? `Please wait about ${minutes} ${minutes === 1 ? "minute" : "minutes"} before retrying. Your form entries are still here.` :
+        e instanceof Error ? e.message : "Please try again.");
+    }
     finally { setBusy(false); }
   }
   const callback = config.phone ? <a href={"tel:" + config.phone.replace(/[^\d]/g, "")}>{config.phone}</a> : null;

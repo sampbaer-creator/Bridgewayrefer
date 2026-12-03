@@ -1,28 +1,41 @@
 name: Verify C# and React
 
-# Verify pull requests to main without duplicate push runs.
+# Runs on pull requests to main, on demand, and as a reusable gate called by the production deployment workflow.
+# The single job named "Verification gate" is the one status to require in branch protection: it fails unless every
+# blocking job succeeded (a failed, cancelled or skipped job all count as failure).
 on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
-# Cancel superseded PR checks to save GitHub Actions minutes.
+# Cancel superseded PR checks to save minutes. Other triggers (including calls from the deploy workflow) get a
+# unique group so they can never cancel, or be cancelled by, another run.
 concurrency:
-  group: verify-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: verify-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   rollout:
+    name: Rollout scripts
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: bash -n scripts/deploy-production.sh && bash tests/rollout-worker-cleanup.sh
+      - name: Syntax-check every shell script
+        run: |
+          for script in scripts/*.sh scripts/ci/*.sh tests/*.sh tests/ci/*.sh; do bash -n "$script"; done
+      - run: bash tests/rollout-worker-cleanup.sh
+      - name: Deploy script behaviour (mocked Azure, nothing is deployed)
+        run: bash tests/deploy-digest.sh
 
   api:
+    name: API unit and integration tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -30,8 +43,75 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet test tests/BridgeWay.Api.Tests --configuration Release
 
-  web:
+  security:
+    name: Security checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the secret scan must see every commit
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned scanners (SHA-256 verified)
+        run: bash scripts/ci/install-security-tools.sh
+      - name: Gate self-tests (prove the gates can fail)
+        run: REQUIRE_GITLEAKS=1 bash tests/ci/gates-selftest.sh
+      - name: Secret scan, full history
+        run: gitleaks git . --redact --no-banner --verbose
+      - name: Secret scan, working tree
+        run: gitleaks dir . --redact --no-banner --verbose
+      - name: NuGet vulnerabilities, direct and transitive (High and above)
+        run: |
+          dotnet restore tests/BridgeWay.Api.Tests
+          node scripts/ci/dotnet-vulnerability-gate.mjs src/BridgeWay.Api/BridgeWay.Api.csproj tests/BridgeWay.Api.Tests/BridgeWay.Api.Tests.csproj
+      - name: npm production dependencies (High and above)
+        working-directory: src/bridgeway-web
+        run: npm audit --omit=dev --audit-level=high
+      - name: npm development dependencies (informational)
+        working-directory: src/bridgeway-web
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+  image-scan:
+    name: Image scan (${{ matrix.image }}, ${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: api
+            dockerfile: src/BridgeWay.Api/Dockerfile
+            mode: enforce
+          - image: web
+            dockerfile: src/bridgeway-web/Dockerfile
+            mode: enforce
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache the Trivy vulnerability database
+        id: day
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ steps.day.outputs.day }}
+          restore-keys: trivy-db-
+      - name: Install pinned scanners (SHA-256 verified)
+        run: bash scripts/ci/install-security-tools.sh
+      - name: Build the image exactly as production does
+        run: docker build --file "${{ matrix.dockerfile }}" --tag "bridgeway-${{ matrix.image }}:scan" .
+      - name: Scan for fixable HIGH and CRITICAL vulnerabilities
+        run: bash scripts/ci/scan-image.sh "bridgeway-${{ matrix.image }}:scan" --mode "${{ matrix.mode }}"
+
+  web:
+    name: Web build and end-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: src/bridgeway-web
@@ -52,8 +132,55 @@ jobs:
           npm run start -- --hostname 127.0.0.1 > /tmp/bridgeway-web.log 2>&1 &
           web_pid=$!
           trap 'kill "$web_pid"' EXIT
-          for attempt in {1..30}; do
+          for _ in {1..30}; do
             if curl --fail --silent http://localhost:3000/staff > /dev/null; then break; fi
             sleep 1
           done
           npx playwright test
+
+  # ADVISORY until proven stable on a hosted runner: not part of the gate below. Exercises tenant isolation,
+  # transactional batches, concurrent rate limiting, outbox leases and ETag conflicts against a Cosmos DB emulator.
+  # Promotion criteria are in docs/runbooks/release.md (10 consecutive green runs, then add it to the gate).
+  cosmos-integration:
+    name: Cosmos integration (emulator, advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    services:
+      cosmos:
+        image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-latest
+        ports:
+          - 8081:8081
+        env:
+          PROTOCOL: http
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Wait for the emulator
+        run: |
+          for attempt in {1..60}; do
+            if curl --silent --fail --max-time 3 http://localhost:8081/ > /dev/null; then echo "Emulator ready after ${attempt} attempt(s)"; exit 0; fi
+            sleep 2
+          done
+          echo "Emulator did not become ready" >&2; exit 1
+      - name: Run the live Cosmos test against the emulator
+        env:
+          BRIDGEWAY_LIVE_TESTS: '1'
+          # Microsoft's published, public emulator key. It is documented for every emulator install and is not a secret.
+          BRIDGEWAY_LIVE_COSMOS_EMULATOR_CONNECTION_STRING: 'AccountEndpoint=http://localhost:8081/;AccountKey=C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==;' # gitleaks:allow
+        run: dotnet test tests/BridgeWay.Api.Tests --configuration Release --filter "FullyQualifiedName~CosmosLiveTests"
+
+  verify-gate:
+    name: Verification gate
+    if: always()
+    needs: [rollout, api, security, image-scan, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require every blocking job to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: node scripts/ci/require-success.mjs

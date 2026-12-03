@@ -61,6 +61,7 @@ public sealed class Settings
     public bool AllowStripeTestMode { get; set; }
     public string StripeApiVersion { get; set; } = "";
     public int MonthlyPriceUsd { get; set; } = 50;
+    public bool RequireStripeTestMode { get; set; }
     public bool StripeConfigured => StripeSecretKey.Length > 0 && StripePriceId.StartsWith("price_", StringComparison.Ordinal) && StripeWebhookSecret.StartsWith("whsec_", StringComparison.Ordinal);
     public bool ManagedCallingConfigured => ManagedCallingStripePriceId.StartsWith("price_", StringComparison.Ordinal);
     public string StripePriceFor(string plan) => plan switch

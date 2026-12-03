@@ -8,6 +8,7 @@ import Analytics from "../components/Analytics";
 import ScrollReveal from "../components/ScrollReveal";
 import "@fontsource-variable/dm-sans";
 import "./globals.css";
+import "./liquid-materials.css";
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FDFDFE" };
 

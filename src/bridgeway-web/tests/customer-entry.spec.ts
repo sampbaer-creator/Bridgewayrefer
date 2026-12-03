@@ -134,6 +134,10 @@ test("platform admin issues a card for the selected office", async ({ page }) =>
   await page.getByLabel("Receiving office").selectOption(office.id);
   await page.getByRole("button", { name: "Issue card links" }).click();
   await expect(page.getByText("/r/test-card", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open patient form" })).toHaveAttribute("href", "/r/test-card");
+  await expect(page.getByRole("button", { name: "Copy NFC link" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Show .*QR/i })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Download QR/i })).toHaveCount(0);
   await page.getByRole("button", { name: "Preview patient form" }).click();
   const preview = page.getByRole("dialog", { name: "Patient form preview" });
   await expect(preview.getByText("Welcome to Test Practice", { exact: true })).toBeVisible();
@@ -206,7 +210,7 @@ test("platform admin edits a business logo and can archive and restore the works
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator(".admin-table")).toHaveCSS("overflow-y", "visible");
   await expect(page.locator(".admin-table")).toHaveCSS("max-height", "none");
-  await expect(page.getByRole("region", { name: "Platform activity" }).locator(".workbench-metrics")).toHaveCSS("display", "grid");
+  await expect(page.getByRole("region", { name: "Platform activity" }).getByRole("group", { name: "Platform metrics" })).toHaveCSS("display", "grid");
   await page.setViewportSize({ width: 390, height: 844 });
   const businessButton = page.getByRole("button", { name: "Test Practice", exact: true });
   await businessButton.click();

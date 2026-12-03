@@ -6,10 +6,22 @@
 # Any failure after staging restores the previous traffic weights and deactivates the candidates.
 #
 # Required env: SHA, ACR_LOGIN_SERVER, ACR_NAME, RESOURCE_GROUP, API_APP, WEB_APP, PUBLIC_ORIGIN
+# Optional env: API_IMAGE_DIGEST and WEB_IMAGE_DIGEST (both or neither, "sha256:<64 hex>").
+#   When set, the exact image bytes that were scanned are deployed by digest ("repo@sha256:..."), the digest is
+#   re-checked against the SHA tag in ACR just before rollout, and each candidate revision must report that image.
+#   When unset, behaviour is unchanged and the images are deployed by the "$SHA" tag.
 # Prerequisite: both apps must run in "multiple" revision mode so candidates can be labelled.
 set -Eeuo pipefail
 
 : "${SHA:?}" "${ACR_LOGIN_SERVER:?}" "${ACR_NAME:?}" "${RESOURCE_GROUP:?}" "${API_APP:?}" "${WEB_APP:?}" "${PUBLIC_ORIGIN:?}"
+API_DIGEST="${API_IMAGE_DIGEST:-}"; WEB_DIGEST="${WEB_IMAGE_DIGEST:-}"
+if [[ -n "$API_DIGEST" || -n "$WEB_DIGEST" ]]; then
+  for digest in "$API_DIGEST" "$WEB_DIGEST"; do
+    [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "[rollout] API_IMAGE_DIGEST and WEB_IMAGE_DIGEST must both be set to sha256:<64 hex> (got '${digest}')" >&2; exit 1; }
+  done
+fi
+API_IMAGE="$ACR_LOGIN_SERVER/bridgeway-api:$SHA"; WEB_IMAGE="$ACR_LOGIN_SERVER/bridgeway-web:$SHA"
+[[ -z "$API_DIGEST" ]] || { API_IMAGE="$ACR_LOGIN_SERVER/bridgeway-api@$API_DIGEST"; WEB_IMAGE="$ACR_LOGIN_SERVER/bridgeway-web@$WEB_DIGEST"; }
 SHORT="${SHA:0:8}"
 REV_SUFFIX="s${SHORT}a${DEPLOYMENT_ID:-${GITHUB_RUN_ID:-manual}-${GITHUB_RUN_ATTEMPT:-1}}"
 CAND_LABEL="candidate"
@@ -92,6 +104,25 @@ for repo in bridgeway-api bridgeway-web; do
     || { log "Image $repo:$SHA is missing from ACR"; exit 1; }
 done
 
+# Digest mode: the tag must still point at the bytes that were scanned. A moved tag aborts before anything changes.
+if [[ -n "$API_DIGEST" ]]; then
+  for pair in "bridgeway-api:$API_DIGEST" "bridgeway-web:$WEB_DIGEST"; do
+    repo="${pair%%:*}"; expected="${pair#*:}"
+    actual="$(az acr repository show -n "$ACR_NAME" --image "$repo:$SHA" --query digest -o tsv)"
+    [ "$actual" = "$expected" ] || { log "Tag $repo:$SHA now points at $actual, not the scanned $expected. Aborting."; exit 1; }
+  done
+  log "Deploying by digest: $API_IMAGE and $WEB_IMAGE"
+fi
+
+# Digest mode: confirm a candidate revision runs exactly the intended image.
+verify_revision_image() { # verify_revision_image <app> <revision> <expected image>
+  [[ -n "$API_DIGEST" ]] || return 0
+  local actual
+  actual="$(az containerapp revision show -n "$1" -g "$RESOURCE_GROUP" --revision "$2" --query "properties.template.containers[0].image" -o tsv)"
+  [ "$actual" = "$3" ] || { log "Revision $2 runs '$actual', expected '$3'"; return 1; }
+  log "Revision $2 runs the expected image"
+}
+
 snapshot "$API_APP" "$PREV_API"
 snapshot "$WEB_APP" "$PREV_WEB"
 log "Previous API traffic: $(tr '\n' ' ' < "$PREV_API")"
@@ -100,9 +131,10 @@ log "Previous web traffic: $(tr '\n' ' ' < "$PREV_WEB")"
 # 1. Stage the API using the existing replica settings.
 log "Staging API candidate $API_CAND"
 az containerapp update -n "$API_APP" -g "$RESOURCE_GROUP" \
-  --image "$ACR_LOGIN_SERVER/bridgeway-api:$SHA" --revision-suffix "$REV_SUFFIX" \
+  --image "$API_IMAGE" --revision-suffix "$REV_SUFFIX" \
   -o none
 wait_healthy "$API_APP" "$API_CAND"
+verify_revision_image "$API_APP" "$API_CAND" "$API_IMAGE"
 az containerapp revision label add -n "$API_APP" -g "$RESOURCE_GROUP" --revision "$API_CAND" --label "$CAND_LABEL" -o none --yes
 API_CAND_ORIGIN="$(az containerapp revision show -n "$API_APP" -g "$RESOURCE_GROUP" --revision "$API_CAND" --query properties.fqdn -o tsv)"
 log "Candidate API origin: $API_CAND_ORIGIN"
@@ -110,9 +142,10 @@ log "Candidate API origin: $API_CAND_ORIGIN"
 # 2. Web candidate: points at the candidate API, so the pair is tested together.
 log "Staging web candidate $WEB_CAND against the candidate API"
 az containerapp update -n "$WEB_APP" -g "$RESOURCE_GROUP" \
-  --image "$ACR_LOGIN_SERVER/bridgeway-web:$SHA" --revision-suffix "$REV_SUFFIX" \
+  --image "$WEB_IMAGE" --revision-suffix "$REV_SUFFIX" \
   --set-env-vars "BRIDGEWAYREFER_API_ORIGIN=https://$API_CAND_ORIGIN" -o none
 wait_healthy "$WEB_APP" "$WEB_CAND"
+verify_revision_image "$WEB_APP" "$WEB_CAND" "$WEB_IMAGE"
 az containerapp revision label add -n "$WEB_APP" -g "$RESOURCE_GROUP" --revision "$WEB_CAND" --label "$CAND_LABEL" -o none --yes
 WEB_APP_FQDN="$(az containerapp show -n "$WEB_APP" -g "$RESOURCE_GROUP" --query properties.configuration.ingress.fqdn -o tsv)"
 WEB_ENV_DOMAIN="${WEB_APP_FQDN#*.}"

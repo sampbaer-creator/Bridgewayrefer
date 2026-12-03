@@ -398,7 +398,7 @@ body:has(.staff-shell)>.site-header,body:has(.staff-shell)>.site-footer{display:
 
 /* Dense staff and admin views retain the same colors with readable type. */
 .staff-shell :is(p, label, small, a, button, select, input, td, th, li, span, summary, .muted, .hint) { font-family: var(--font-body); }
-.staff-shell :is(.chart-footnote, .chart-legend, .table-heading span, .office-table, .office-table th, .office-table small, .section-heading p.muted, .metric, .toolbar label, .toolbar > span, .referral label, .referral p, .details, .notes, .management-grid .eyebrow, .management-grid p.muted, .doctor > b, .doctor input, .doctor button, .email-settings > p:not(.eyebrow), .email-settings .secondary, .email-settings .hint, .card-url, .office-bar-row small, .business-switcher, .business-switcher-light, .followup-toolbar label, .followup-toolbar > span, .referral-priority, .referral-action .next-action, .detail-toggle, .referral-history, .card-row strong, .card-row small, .workspace-empty, .new-business-row label, .new-business-row button, .management-stack .check span, .invite-link, .qr-download a, .billing-price span, .billing-actions button, .referral-action label, .attention-tile, .facts) { font-size: 14px; color: var(--ink-blue); }
+.staff-shell :is(.chart-footnote, .chart-legend, .table-heading span, .office-table, .office-table th, .office-table small, .section-heading p.muted, .metric, .toolbar label, .toolbar > span, .referral label, .referral p, .details, .notes, .management-grid .eyebrow, .management-grid p.muted, .doctor > b, .doctor input, .doctor button, .email-settings > p:not(.eyebrow), .email-settings .secondary, .email-settings .hint, .card-url, .office-bar-row small, .business-switcher, .business-switcher-light, .followup-toolbar label, .followup-toolbar > span, .referral-priority, .referral-action .next-action, .detail-toggle, .referral-history, .card-row strong, .card-row small, .workspace-empty, .new-business-row label, .new-business-row button, .management-stack .check span, .invite-link, .billing-price span, .billing-actions button, .referral-action label, .attention-tile, .facts) { font-size: 14px; color: var(--ink-blue); }
 .staff-shell .summary-card.summary-primary { background: var(--pale); color: var(--ink); border-color: var(--line); }
 .staff-shell .summary-card.summary-primary :is(p, small) { color: var(--ink-blue); }
 .staff-shell .section-nav > a:first-child, .staff-shell .chart-switch button[aria-pressed="true"], .staff-shell .metrics .metric[aria-pressed="true"] { background: var(--sky); color: var(--navy); }
@@ -504,9 +504,6 @@ body:has(.staff-shell)>.site-header,body:has(.staff-shell)>.site-footer{display:
 .invite-link{display:flex;gap:8px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;font-size:12px}
 .invite-link a{min-width:0;overflow-wrap:anywhere}
 .invite-link button{padding:6px 8px;font-size:12px}
-.qr-download{display:flex;gap:12px;align-items:center}
-.qr-download img{width:100px;height:100px;border:1px solid var(--line);padding:4px}
-.qr-download a{font-size:12px}
 .billing-price{display:flex;align-items:baseline;gap:10px;margin:4px 0 14px}
 .billing-price strong{font:500 36px/1.2 var(--font-body)}
 .billing-price span{font-size:12px;color:var(--muted)}
@@ -2095,16 +2092,6 @@ body { background: var(--linen); color: var(--navy); }
 }
 
 @media (max-width: 900px) {
-  .public-header {
-    inset-block-start: max(8px, env(safe-area-inset-top));
-    margin: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
-      8px max(10px, env(safe-area-inset-left));
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    background: rgb(253 253 254 / 96%);
-    box-shadow: 0 4px 18px rgb(31 38 49 / 9%);
-  }
-  .public-header .header-inner { height: 56px; }
   .public-header .brand { min-height: 44px; }
   .public-header .mobile-menu {
     position: absolute;

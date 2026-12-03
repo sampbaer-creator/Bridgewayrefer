@@ -19,6 +19,8 @@ builder.Configuration.GetSection("BridgeWay").Bind(settings); // Preserve existi
 builder.Configuration.GetSection("Bridgewayrefer").Bind(settings);
 var production = !builder.Environment.IsDevelopment();
 if (!production) settings.AllowStripeTestMode = true;
+if (settings.RequireStripeTestMode && (!settings.AllowStripeTestMode || !StripeBillingService.IsTestKey(settings.StripeSecretKey)))
+    throw new InvalidOperationException("This environment requires a Stripe test credential.");
 if (settings.BusinessId.Length > 0 && !Regex.IsMatch(settings.BusinessId, @"\A[A-Za-z0-9_-]{1,80}\z")) throw new InvalidOperationException("BusinessId contains invalid characters.");
 if (!Uri.TryCreate(settings.PublicOrigin, UriKind.Absolute, out var origin) || origin.AbsolutePath != "/" || origin.Query.Length > 0 || origin.Fragment.Length > 0 || origin.UserInfo.Length > 0) throw new InvalidOperationException("PublicOrigin must be an origin without a path.");
 if (production && origin.Scheme != "https") throw new InvalidOperationException("Production requires an HTTPS PublicOrigin.");
@@ -62,7 +64,17 @@ else if (production) throw new InvalidOperationException("Set DataProtection:Key
 builder.Services.AddOptions<KeyManagementOptions>().Configure<IXmlRepository>((options, repository) => options.XmlRepository = repository);
 builder.Services.AddScoped<BusinessContext>();
 builder.Services.AddScoped<CosmosStore>();
-builder.Services.Configure<ForwardedHeadersOptions>(options => { options.ForwardedHeaders = ForwardedHeaders.XForwardedFor; options.ForwardLimit = 1; });
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<PublicRateLimiter>();
+var trustedProxies = (builder.Configuration.GetSection("Ingress:TrustedProxies").Get<string[]>() ?? []).Select(IPAddress.Parse).ToArray();
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = trustedProxies.Length == 0 ? ForwardedHeaders.None : ForwardedHeaders.XForwardedFor;
+    options.ForwardLimit = 1;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+    foreach (var proxy in trustedProxies) options.KnownProxies.Add(proxy);
+});
 builder.Services.AddHostedService<AlertWorker>();
 var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {

@@ -10,6 +10,11 @@ ENV BRIDGEWAY_API_ORIGIN=$BRIDGEWAY_API_ORIGIN
 RUN npm run build
 
 FROM node:24-alpine AS runner
+# Standalone starts directly with Node. Package managers belong in the build stage.
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-v*
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000

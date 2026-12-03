@@ -2,7 +2,7 @@
 
 [![BridgeWay Refer logo with the tagline Referrals, followed through](src/bridgeway-web/public/share.png)](https://bridgewayrefer.com/)
 
-BridgeWay Refer helps businesses collect referrals in person and track what happens next. A customer taps an NFC card or scans a QR code to open a short form on their phone. The referral goes straight to the receiving team’s inbox. No app download is required.
+BridgeWay Refer helps businesses collect referrals in person and track what happens next. A customer taps an NFC referral card to open a short form on their phone. The referral goes straight to the receiving team’s inbox. No app download is required.
 
 [Visit the website](https://bridgewayrefer.com/) · [Sign in](https://bridgewayrefer.com/sign-in)
 
@@ -19,7 +19,7 @@ BridgeWay is built for referral-driven teams, including healthcare offices and h
 
 ## What teams can do
 
-- **Collect referrals.** Give partners NFC cards or QR codes that open a branded form on any phone.
+- **Collect referrals.** Give partners NFC cards that open a branded form on compatible phones.
 - **Manage follow-up.** Assign referrals, update statuses, and see who owns the next step.
 - **See where referrals come from.** Track activity by partner and location.
 

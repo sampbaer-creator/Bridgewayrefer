@@ -15,6 +15,24 @@ public static class Endpoints
     static string Actor(HttpContext ctx) => ctx.Items["actor"]?.ToString() ?? "unknown";
     static bool ValidLogo(string logo) => logo.Length == 0 || (logo.StartsWith("/", StringComparison.Ordinal) && !logo.StartsWith("//", StringComparison.Ordinal) && !logo.Contains("..", StringComparison.Ordinal) && !logo.Contains('\\') && !logo.Any(char.IsControl)) || (Uri.TryCreate(logo, UriKind.Absolute, out var logoUri) && logoUri.Scheme == Uri.UriSchemeHttps);
     static bool ValidCode(string? code) => code is not null && Regex.IsMatch(code, @"\A[A-Za-z0-9_-]{8,80}\z");
+    public static async Task<IResult> CreateOffice(CosmosStore store, OfficeCreate data, string actor, CancellationToken ct)
+    {
+        var name = data.Name?.Trim() ?? "";
+        if (name.Length is < 2 or > 120) throw new ApiError(400, "Enter an office name, up to 120 characters.");
+        var id = "office-" + Guid.NewGuid().ToString("N");
+        var office = store.Document("office", id);
+        office["name"] = name;
+        office["active"] = true;
+        using var batch = await store.Operations.CreateTransactionalBatch(store.BusinessKey)
+            .CreateItem(store.Audit(actor, "create-office", id)).CreateItem(office).ExecuteAsync(ct);
+        CosmosStore.Check(batch);
+        return Results.Json(new { id, name, active = true }, statusCode: 201);
+    }
+
+    public static bool MatchesReferralRetry(JObject referral, string code) =>
+        referral.Value<string>("type") == "referral" && referral.Value<bool?>("isTest") != true &&
+        (referral.Value<string>("cardId") ?? referral.Value<string>("doctorCode")) == code;
+
     static string Address(HttpContext context) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(context.Connection.RemoteIpAddress?.ToString() ?? "unknown")));
     static void RequireAdmin(HttpContext ctx)
     {
@@ -56,7 +74,7 @@ public static class Endpoints
                 throw new ApiError(400, "Please check the card quantity and contact details.");
             store.UseBusiness(CosmosStore.PlatformPartition); var id = "demo-request-" + submissionId;
             if (await store.Read(id, ct) is not null) return Results.Accepted(value: new { ok = true });
-            if (!await store.Allow("demo-request-" + Address(ctx), 5, ct)) throw new ApiError(429, "Please wait before trying again.");
+            if (!await ctx.RequestServices.GetRequiredService<PublicRateLimiter>().Allow(store, "demo-request-" + Address(ctx), 5, ct)) throw new ApiError(429, "Please wait before trying again.");
             var doc = store.Document("demo-request", id); doc["name"] = name; doc["email"] = email.ToLowerInvariant(); doc["businessName"] = businessName; doc["interest"] = data.Interest is "workspace" or "managed-calling" or "custom" ? data.Interest : "demo"; doc["consentVersion"] = "demo-contact-v1"; doc["consentAt"] = doc["createdAt"]!.DeepClone(); doc["ttl"] = 7776000;
             if (data.NfcCardQuantity is int quantity) doc["nfcCardQuantity"] = quantity;
             if (!string.IsNullOrEmpty(notes)) doc["notes"] = notes;
@@ -92,17 +110,32 @@ public static class Endpoints
         });
         app.MapPost("/api/referrals", async (Submission data, HttpContext context, CosmosStore store, CancellationToken ct) =>
         {
-            if (!settings.AcceptReferrals) throw new ApiError(503, "Online requests are not open yet.");
             data.Validate();
             if (string.IsNullOrEmpty(data.Code)) throw new ApiError(400, "This referral link is unavailable.");
-            var card = await store.Card(data.Code, ct);
+            var code = data.Code;
+            var id = "ref-" + Guid.Parse(data.SubmissionId);
+            var card = await store.Card(code, ct);
+            // A retry can arrive after the office, card or workspace is paused. Confirm the existing receipt
+            // against the original card; the directory lookup here cannot authorize a new submission.
+            var directoryCard = card ?? await store.Read(store.Cards, code, new PartitionKey(code), ct);
+            if (directoryCard?.Value<string>("businessId") is not { Length: > 0 } businessId)
+                throw new ApiError(400, "This referral link is unavailable.");
+            store.UseBusiness(businessId);
+            var prior = await store.Read(id, ct);
+            if (prior is not null)
+            {
+                if (MatchesReferralRetry(prior, code)) return Results.Json(new { ok = true, idempotent = true }, statusCode: 200);
+                throw new ApiError(409, "This request reference has already been used.");
+            }
             if (card?.Value<bool>("active") != true) throw new ApiError(400, "This referral link is unavailable.");
-            store.UseBusiness(card.Value<string>("businessId")!);
             var business = await store.Business(store.BusinessId, ct);
             if (!BusinessRules.AcceptsReferrals(settings, business)) throw new ApiError(503, "Online requests are not open yet.");
-            var id = "ref-" + Guid.Parse(data.SubmissionId);
-            if (await store.Read(id, ct) is not null) return Results.Json(new { ok = true, idempotent = true }, statusCode: 200);
-            if (!await store.Allow("submit-" + Address(context), 10, ct)) throw new ApiError(429, "Please wait before trying again.");
+            if (!await context.RequestServices.GetRequiredService<PublicRateLimiter>().Allow(store, "submit-" + Address(context), 10, ct))
+            {
+                var retrySeconds = 3600 - DateTimeOffset.UtcNow.ToUnixTimeSeconds() % 3600;
+                context.Response.Headers.RetryAfter = retrySeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return Results.Json(new { error = "Please wait before trying again.", retryAfterSeconds = retrySeconds }, statusCode: 429);
+            }
             var record = store.Document("referral", id);
             record["firstName"] = data.FirstName.Trim(); record["lastName"] = data.LastName.Trim(); record["name"] = data.FirstName.Trim() + " " + data.LastName.Trim(); record["email"] = data.Email.Trim(); record["phone"] = data.Phone.Trim(); record["notes"] = data.Notes.Trim();
             record["cardId"] = card.Value<string>("id"); record["businessId"] = store.BusinessId;
@@ -119,7 +152,7 @@ public static class Endpoints
             if (BusinessRules.AlertEmail(settings, business).Length > 0) batch.CreateItem(AlertWorker.NewAlert(store, "alert-" + Guid.Parse(data.SubmissionId)));
             using var response = await batch.ExecuteAsync(ct);
             if (response.IsSuccessStatusCode) return Results.Json(new { ok = true, idempotent = false }, statusCode: 201);
-            if (response.StatusCode == HttpStatusCode.Conflict && await store.Read(id, ct) is { } existing && existing.Value<string>("type") == "referral") return Results.Json(new { ok = true, idempotent = true }, statusCode: 200);
+            if (response.StatusCode == HttpStatusCode.Conflict && await store.Read(id, ct) is { } existing && MatchesReferralRetry(existing, code)) return Results.Json(new { ok = true, idempotent = true }, statusCode: 200);
             CosmosStore.Check(response); throw new ApiError(503, "Service unavailable. Please try again.");
         });
         app.MapPost("/api/link-opens", async (LinkOpen data, HttpContext context, CosmosStore store, CancellationToken ct) =>
@@ -132,7 +165,7 @@ public static class Endpoints
             if (business?.Value<string>("deletedAt") is not null) throw new ApiError(404, "Not found.");
             var id = "open-" + eventId;
             if (await store.Read(id, ct) is not null) return Results.Ok(new { ok = true });
-            if (!await store.Allow("opens-" + Address(context), 300, ct)) throw new ApiError(429, "Please wait before trying again.");
+            if (!await context.RequestServices.GetRequiredService<PublicRateLimiter>().Allow(store, "opens-" + Address(context), 300, ct)) throw new ApiError(429, "Please wait before trying again.");
             var doc = store.Document("link-open", id); doc["doctorCode"] = data.Code; doc["doctorName"] = card.Value<string>("resolvedPartnerName") ?? card.Value<string>("partnerName") ?? card.Value<string>("officeName"); doc["partnerId"] = card.Value<string>("partnerId"); doc["partnerName"] = card.Value<string>("resolvedPartnerName") ?? card.Value<string>("partnerName") ?? card.Value<string>("officeName"); doc["officeId"] = card.Value<string>("officeId");
             try { await store.Create(doc, ct); } catch (CosmosException e) when (e.StatusCode == HttpStatusCode.Conflict) { }
             return Results.Json(new { ok = true }, statusCode: 201);
@@ -213,22 +246,6 @@ public static class Endpoints
                 if (string.IsNullOrWhiteSpace(oid) || string.IsNullOrWhiteSpace(tid) || !settings.AcceptsStaffTenant(tid)) throw new ApiError(403, "Access denied.");
                 var memberships = await store.Memberships(oid, tid, http.RequestAborted);
                 var requested = RequestedBusiness(http);
-                if (settings.IsPlatformAdmin(http.User))
-                {
-                    var profiles = IsSession(http)
-                        ? await store.AllBusinesses(http.RequestAborted)
-                        : requested is null ? [] : new[] { await store.Business(requested, http.RequestAborted) }.OfType<JObject>().ToList();
-                    foreach (var profile in profiles)
-                    {
-                        var id = profile.Value<string>("businessId");
-                        if (string.IsNullOrWhiteSpace(id) || BusinessRules.IsArchived(profile) || !BusinessRules.BillingModeMatches(settings, profile)) continue;
-                        memberships.RemoveAll(member => member.Value<string>("businessId") == id);
-                        memberships.Add(new JObject
-                        {
-                            ["businessId"] = id, ["oid"] = oid, ["tenantId"] = tid, ["active"] = true, ["role"] = "Admin"
-                        });
-                    }
-                }
                 var selected = TenantAuthorization.SelectActiveMembership(memberships, requested);
                 if (selected is null && requested is null && memberships.Count == 1) selected = memberships[0];
                 if (selected is null && memberships.Count > 1 && !IsSession(http)) throw new ApiError(409, "Choose a workspace before continuing.");
@@ -312,10 +329,7 @@ public static class Endpoints
         staff.MapPost("/offices", async (OfficeCreate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
         {
             if (!settings.IsPlatformAdmin(ctx.User)) throw new ApiError(403, "Platform administrator access is required.");
-            var name = data.Name?.Trim() ?? ""; if (name.Length is < 2 or > 120) throw new ApiError(400, "Enter an office name, up to 120 characters.");
-            var id = "office-" + Guid.NewGuid().ToString("N"); var office = store.Document("office", id); office["name"] = name; office["active"] = true;
-            using var batch = await store.Operations.CreateTransactionalBatch(store.BusinessKey).CreateItem(store.Audit(Actor(ctx), "create-office", id)).CreateItem(office).ExecuteAsync(ct); CosmosStore.Check(batch);
-            return Results.Json(new { id, name, active = true }, statusCode: 201);
+            return await CreateOffice(store, data, Actor(ctx), ct);
         });
         staff.MapGet("/members", async (CosmosStore store, CancellationToken ct) => Results.Ok(new { members = (await store.Query("membership", ct: ct)).Where(m => m.Value<bool>("active")).Select(m => new { id = m.Value<string>("oid"), name = m.Value<string>("name") ?? m.Value<string>("email") ?? "Staff member", email = m.Value<string>("email"), role = m.Value<string>("role"), etag = m.Value<string>("_etag") }) }));
         staff.MapPatch("/members/{oid}", async (string oid, MemberStatusUpdate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
@@ -405,7 +419,7 @@ public static class Endpoints
             var now = DateTimeOffset.UtcNow;
             var owner = args["owner"].ToString();
             if (owner == "mine") owner = Actor(ctx);
-            var query = ReferralSearch.Build(store.BusinessId, args["q"], args["status"], args["partner"], args["from"], args["to"], unresolved, attention, now, owner, args["due"]);
+            var query = ReferralSearch.Build(store.BusinessId, args["q"], args["status"], args["partner"], args["from"], args["to"], unresolved, attention, now, owner, args["due"], args["office"]);
             var cursor = args["cursor"].FirstOrDefault();
             if (cursor?.Length > 16000) throw new ApiError(400, "The page token is invalid. Restart your search.");
             await store.AuditRead(Actor(ctx), "list-referrals", ct);
@@ -417,7 +431,7 @@ public static class Endpoints
             object? totals = null;
             if (cursor is null)
             {
-                var byStatus = await ReadAll<JObject>(store, ReferralSearch.BuildStatusCounts(store.BusinessId, args["q"], args["partner"], args["from"], args["to"], unresolved, attention, now, owner, args["due"]), ct);
+                var byStatus = await ReadAll<JObject>(store, ReferralSearch.BuildStatusCounts(store.BusinessId, args["q"], args["partner"], args["from"], args["to"], unresolved, attention, now, owner, args["due"], args["office"]), ct);
                 var needsAttention = (await ReadAll<long>(store, ReferralSearch.BuildAttentionCount(store.BusinessId, now), ct)).Sum();
                 totals = new { byStatus = byStatus.ToDictionary(row => row.Value<string>("status") ?? "", row => row.Value<long>("total")), needsAttention };
             }
@@ -500,8 +514,9 @@ public static class Endpoints
             if (month is not null) MonthlyReport.ParseMonth(month);
             await store.AuditRead(Actor(ctx), "monthly-referral-counts", ct);
             var forms = store.Query("referral", summaries: true, ct: ct); var cards = store.BusinessCards(ct: ct); var partners = store.Partners(ct); var opens = store.Query("link-open", summaries: true, ct: ct); var histories = store.Query("status-history", summaries: true, ct: ct);
-            await Task.WhenAll(forms, cards, partners, opens, histories);
-            return Json(MonthlyReport.Build(await forms, (await partners).Concat(await cards).ToList(), await opens, month, histories: await histories));
+            var receivingOffices = store.Query("office", summaries: true, ct: ct);
+            await Task.WhenAll(forms, cards, partners, opens, histories, receivingOffices);
+            return Json(MonthlyReport.Build(await forms, (await partners).Concat(await cards).ToList(), await opens, month, histories: await histories, receivingOffices: await receivingOffices));
         });
         staff.MapGet("/alerts", async (CosmosStore store, CancellationToken ct) =>
         {
@@ -553,7 +568,25 @@ public static class Endpoints
         {
             var business = await store.Business(store.BusinessId, ct) ?? throw new ApiError(404, "Business not found.");
             var plan = business.Value<string>("subscriptionPlan") ?? business.Value<string>("selectedPlan") ?? BillingPlans.Workspace;
-            return Results.Ok(new { plan, amountUsd = business.Value<int?>("monthlyPriceUsd") ?? settings.MonthlyPriceFor(BillingPlans.Normalize(plan)), interval = "month", status = business.Value<string>("billingStatus") ?? "not_configured", billingExempt = business.Value<bool?>("billingExempt") ?? false, renewalAt = business.Value<string>("billingRenewalAt"), cancelAtPeriodEnd = business.Value<bool?>("billingCancelAtPeriodEnd") ?? false, configured = settings.StripeConfigured && stripe.KeyReady, managedCallingConfigured = settings.ManagedCallingConfigured, testMode = stripe.TestMode, customerLinked = !string.IsNullOrWhiteSpace(business.Value<string>("stripeCustomerId")) });
+            var pricing = SubscriptionQuantity.FromBusiness(business);
+            var configuredUnitAmountUsd = settings.MonthlyPriceFor(BillingPlans.Normalize(plan));
+            return Results.Ok(new
+            {
+                plan, amountUsd = business.Value<int?>("monthlyPriceUsd") ?? configuredUnitAmountUsd,
+                configuredUnitAmountUsd,
+                billedLocations = plan == BillingPlans.Workspace ? pricing?.Quantity : null,
+                unitAmountUsd = pricing?.UnitAmountUsd,
+                monthlyRecurringUsd = pricing?.MonthlyRecurringUsd,
+                interval = "month",
+                status = business.Value<string>("billingStatus") ?? "not_configured",
+                billingExempt = business.Value<bool?>("billingExempt") ?? false,
+                renewalAt = business.Value<string>("billingRenewalAt"),
+                cancelAtPeriodEnd = business.Value<bool?>("billingCancelAtPeriodEnd") ?? false,
+                configured = settings.StripeConfigured && stripe.KeyReady,
+                managedCallingConfigured = settings.ManagedCallingConfigured,
+                testMode = stripe.TestMode,
+                customerLinked = !string.IsNullOrWhiteSpace(business.Value<string>("stripeCustomerId"))
+            });
         });
         staff.MapPost("/billing/checkout", async (BillingCheckout data, HttpContext ctx, CosmosStore store, StripeBillingService stripe, CancellationToken ct) =>
         {

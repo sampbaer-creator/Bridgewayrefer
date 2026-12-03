@@ -16,7 +16,7 @@ public sealed record Submission(string FirstName = "", string LastName = "", str
 public sealed record TestReferralCreate(string CardCode, string SubmissionId);
 public sealed record LinkOpen(string Code, string EventId);
 public sealed record StatusUpdate(string Status, string Etag, string? NextActionAt = null, string? NextAction = null);
-public sealed record CardUpdate(bool Active, string Etag);
+public sealed record CardUpdate(bool Active, string Etag, bool Retire = false);
 public sealed record CustomerSignup(string Name, string? OfficeName = null, string? AlertEmail = null, string? Plan = null, string? Industry = null, string? Specialty = null)
 {
     public void ValidateBusinessType()
