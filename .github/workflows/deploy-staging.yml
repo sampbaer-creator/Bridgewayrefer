@@ -56,11 +56,14 @@ jobs:
           client-id: ${{ vars.STAGING_DEPLOY_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Install pinned security tools
+        shell: bash
+        run: bash scripts/ci/install-security-tools.sh
+
       - name: Scan and deploy immutable images
         shell: bash
         run: |
           set -euo pipefail
-          bash scripts/ci/install-security-tools.sh
           api="$ACR_SERVER/bridgeway-api@$API_DIGEST"
           web="$ACR_SERVER/bridgeway-web@$WEB_DIGEST"
           token="$(az acr login --name "$ACR_NAME" --expose-token --output tsv --query accessToken)"

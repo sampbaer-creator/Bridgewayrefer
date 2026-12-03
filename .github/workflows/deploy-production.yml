@@ -133,13 +133,16 @@ jobs:
             echo "- \`$repo@$digest\`" >> "$GITHUB_STEP_SUMMARY"
           done
 
+      - name: Install pinned security tools
+        shell: bash
+        run: bash scripts/ci/install-security-tools.sh
+
       - name: Scan the images that will be deployed
         shell: bash
         env:
           API_IMAGE_SCAN_MODE: enforce
           WEB_IMAGE_SCAN_MODE: enforce
         run: |
-          bash scripts/ci/install-security-tools.sh
           token="$(az acr login --name "$ACR_NAME" --expose-token --output tsv --query accessToken)"
           echo "::add-mask::$token"
           export TRIVY_USERNAME="00000000-0000-0000-0000-000000000000" TRIVY_PASSWORD="$token"
