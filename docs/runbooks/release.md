@@ -1,8 +1,7 @@
 # Release, approval and rollback runbook
 
-Status: prepared locally in Phase B1. Nothing here is active until the branch is reviewed, pushed and merged, and the
-owner applies the GitHub settings in section 1. Commands marked **verify before relying on it** have not yet been run
-against live Azure and must be rehearsed in staging (Phase B2) first.
+Use this procedure for every approved BridgeWay production release. The GitHub workflows run verification,
+staging, and production promotion. Rehearse changes to the rollback procedure in staging.
 
 ## 1. One-time GitHub settings (owner action, not done by code)
 
@@ -42,23 +41,29 @@ runs on every verification and proves the gates fail on vulnerable, malformed, e
 
 ## 3. Production deployment flow
 
-1. After verification and approval of the commit, dispatch `deploy-production.yml` manually on `main`.
-2. `verify` runs the full gate.
-3. The `deploy` job waits for approval in the `production` environment, then:
-   1. checks the commit is still the latest on `main`;
-   2. signs in to Azure with the existing environment-scoped OIDC credential;
-   3. resolves existing commit-SHA tags in ACR and checks both against the approved staging digests;
-   4. records both verified digests in the job summary;
-   5. enforces the vulnerability gate against both digests;
-   6. runs `scripts/deploy-production.sh` with the digests.
-4. The script deploys **by digest**, re-checks that the SHA tag still points at the scanned digest, confirms each candidate
-   revision reports that exact image, smoke-tests the candidate pair, promotes, smoke-tests the public site, and retires
-   old revisions. Any failure before promotion deactivates the candidates and leaves traffic untouched; any failure after
-   promotion restores the previous traffic weights.
+1. Commit and push approved changes on the release branch. Open or update the pull request and wait for the
+   required **Verification gate** on its current head. Merge through the protected pull request when it passes.
+2. Resolve both commit-SHA image tags from ACR. If absent, build from a clean export of the merged commit.
+   Reuse previously scanned digests when a verified comparison shows all Docker build inputs are identical.
+   Confirm that each new SHA tag resolves to the same digest before continuing.
+3. Run [the staging procedure](staging.md) on `main` for the merged commit and both digests. Complete the
+   sandbox checks and record the successful staging workflow run ID.
+4. Dispatch the protected workflow with that run ID and the exact staged digests.
 
-Use the digest-based workflow for this release. The tag-based legacy path does not produce the same verification record.
+   ```powershell
+   gh workflow run deploy-production.yml --ref main -f "staging_run_id=$StagingRunId" -f "staged_api_digest=$ApiDigest" -f "staged_web_digest=$WebDigest"
+   ```
 
-Run [the staging procedure](staging.md) first and retain the successful staging run and both image digests.
+5. GitHub verifies the current `main` commit and confirms that the successful staging run produced both
+   supplied digests. The release owner approves the production environment job. The workflow checks the
+   commit-SHA tags again, scans both registry images, and runs `scripts/deploy-production.sh` by digest.
+6. Confirm the production workflow succeeded. Verify the public site and `/health/cosmos` through the public
+   domain and confirm the serving revisions match both promoted digests. If promotion fails, verify the
+   previous revisions recovered. Roll back using section 4 when the promoted release fails its live checks.
+7. Record the deployed commit, production workflow run, both active digests, and live health results.
+
+Keep the existing environment-scoped OIDC identities and staging configuration between releases. Use the
+protected workflow for production releases and keep secret values outside source control and release logs.
 
 ## 4. Rollback
 
