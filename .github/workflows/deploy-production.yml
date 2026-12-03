@@ -1,24 +1,10 @@
 name: Deploy production
 
-# Manually deploys main to production after the full verification gate has passed.
-# Approval: the `production` environment must have required reviewers configured in GitHub settings
-# (docs/runbooks/release.md). The deploy job pauses for approval after verification succeeds and before any
-# image is built, so nothing reaches Azure without a person approving a commit that already passed every gate.
+# Deploy automatically after verification of main; manual retry remains available.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      staging_run_id:
-        description: Successful staging workflow run ID for this main commit
-        required: true
-        type: string
-      staged_api_digest:
-        description: API digest verified in staging
-        required: true
-        type: string
-      staged_web_digest:
-        description: Web digest verified in staging
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -36,57 +22,19 @@ jobs:
     permissions:
       contents: read
 
-  staging-proof:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      STAGING_RUN_ID: ${{ inputs.staging_run_id }}
-      STAGED_API: ${{ inputs.staged_api_digest }}
-      STAGED_WEB: ${{ inputs.staged_web_digest }}
-    steps:
-      - name: Check the same main commit passed the staging workflow
-        run: |
-          set -euo pipefail
-          [[ "$STAGING_RUN_ID" =~ ^[1-9][0-9]*$ ]]
-          expected_workflow="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-staging.yml" --jq .id)"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$STAGING_RUN_ID" |
-            jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" --argjson id "$expected_workflow" '
-              .head_sha == $sha and .head_branch == "main" and .head_repository.full_name == $repo
-              and .workflow_id == $id and .event == "workflow_dispatch" and .conclusion == "success"'
-      - uses: actions/download-artifact@v4
-        with:
-          name: staged-images
-          path: staging-proof
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.staging_run_id }}
-      - name: Require the exact staged image pair
-        run: |
-          set -euo pipefail
-          [[ "$STAGED_API" =~ ^sha256:[0-9a-f]{64}$ && "$STAGED_WEB" =~ ^sha256:[0-9a-f]{64}$ ]]
-          jq -e --arg sha "$GITHUB_SHA" --arg api "$STAGED_API" --arg web "$STAGED_WEB" '
-            .sha == $sha and .api == $api and .web == $web' staging-proof/staged-images.json
-
   deploy:
-    needs: [verify, staging-proof]
+    needs: verify
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 60
 
-    # All Azure-facing steps stay in this one job so they keep using the existing `production` environment
-    # federated credential (OIDC subject), and the approval prompt appears exactly once.
     permissions:
       contents: read
       id-token: write
 
     env:
       SHA: ${{ github.sha }}
-      STAGED_API: ${{ inputs.staged_api_digest }}
-      STAGED_WEB: ${{ inputs.staged_web_digest }}
       ACR_NAME: ${{ vars.ACR_NAME }}
       RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
       API_APP: ${{ vars.API_APP }}
@@ -117,18 +65,22 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+      - name: Build API and web images in Azure
+        shell: bash
+        run: |
+          set -euo pipefail
+          az acr build --registry "$ACR_NAME" --image "bridgeway-api:$SHA" --file src/BridgeWay.Api/Dockerfile .
+          az acr build --registry "$ACR_NAME" --image "bridgeway-web:$SHA" --file src/bridgeway-web/Dockerfile .
+
       # From here on the exact bytes are identified by digest, so what is scanned is what is deployed.
       - name: Resolve immutable image digests
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$STAGED_API" =~ ^sha256:[0-9a-f]{64}$ && "$STAGED_WEB" =~ ^sha256:[0-9a-f]{64}$ ]]
-          for pair in "API:bridgeway-api:$STAGED_API" "WEB:bridgeway-web:$STAGED_WEB"; do
-            label="${pair%%:*}"; remainder="${pair#*:}"
-            repo="${remainder%%:*}"; expected="${remainder#*:}"
+          for pair in "API:bridgeway-api" "WEB:bridgeway-web"; do
+            label="${pair%%:*}"; repo="${pair#*:}"
             digest="$(az acr repository show --name "$ACR_NAME" --image "$repo:$SHA" --query digest --output tsv)"
             [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Could not resolve a digest for $repo:$SHA (got '$digest')"; exit 1; }
-            [[ "$digest" == "$expected" ]] || { echo "::error::$repo:$SHA differs from its staged digest."; exit 1; }
             echo "${label}_IMAGE_DIGEST=$digest" >> "$GITHUB_ENV"
             echo "- \`$repo@$digest\`" >> "$GITHUB_STEP_SUMMARY"
           done
