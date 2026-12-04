@@ -10,7 +10,7 @@ export default function HomePage() {
   return <main className="editorial" id="main-content">
     <section className="cover home-cover" aria-labelledby="home-title">
       <div className="cover-copy">
-        <h1 id="home-title">Referrals, followed through.</h1>
+        <h1 id="home-title">Referrals<br /> Followed Through</h1>
         <p>Customers tap your NFC card. Your team gets the referral and knows who should follow up.</p>
         <a className="editorial-button" href="#walkthrough">Request a walkthrough</a>
       </div>

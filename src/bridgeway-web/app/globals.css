@@ -2600,3 +2600,18 @@ body { background: var(--linen); color: var(--navy); }
   }
   .editorial .home-cover h1 { font-size: clamp(2.8rem, 11vw, 4.5rem); }
 }
+
+/* Home hero: centered layout (sketch B1) */
+.editorial .home-cover { align-items: center; justify-items: center; }
+.editorial .home-cover::before {
+  background: radial-gradient(ellipse at center, rgb(31 38 49 / .55), rgb(31 38 49 / .2) 55%, transparent 80%);
+}
+.editorial .home-cover .cover-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: min(100%, 64rem);
+}
+.editorial .home-cover h1 { max-width: none; }
+.editorial .home-cover .cover-copy p { margin-inline: auto; }
