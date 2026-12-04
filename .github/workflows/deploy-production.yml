@@ -144,10 +144,14 @@ jobs:
             echo "- \`$repo@$digest\`" >> "$GITHUB_STEP_SUMMARY"
           done
 
+      - name: Set vulnerability database cache date
+        id: scan-date
+        shell: bash
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: ~/.cache/trivy
-          key: trivy-release-${{ runner.os }}-${{ hashFiles('scripts/ci/install-security-tools.sh') }}
+          key: trivy-release-${{ runner.os }}-${{ steps.scan-date.outputs.day }}
           restore-keys: trivy-release-${{ runner.os }}-
       - name: Install pinned security tools
         shell: bash
@@ -164,6 +168,25 @@ jobs:
           export TRIVY_USERNAME="00000000-0000-0000-0000-000000000000" TRIVY_PASSWORD="$token"
           bash scripts/ci/scan-image.sh "$ACR_LOGIN_SERVER/bridgeway-api@$API_IMAGE_DIGEST" --remote --mode "$API_IMAGE_SCAN_MODE"
           bash scripts/ci/scan-image.sh "$ACR_LOGIN_SERVER/bridgeway-web@$WEB_IMAGE_DIGEST" --remote --mode "$WEB_IMAGE_SCAN_MODE"
+
+      - name: Recheck release freshness before rollout
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          latest="$(git rev-parse FETCH_HEAD)"
+          if [[ "$latest" != "$SHA" ]]; then
+            git merge-base --is-ancestor "$SHA" "$latest" || { echo "::error::Release commit is no longer an ancestor of main."; exit 1; }
+            changes_file="$(mktemp)"
+            git diff --no-renames --name-only -z "$SHA" "$latest" > "$changes_file"
+            while IFS= read -r -d '' file; do
+              case "$file" in
+                docs/BridgeWay_V3_1_Implementation/*|README.md|CHANGELOG.md) ;;
+                *) echo "::error::Newer production inputs exist on main."; exit 1 ;;
+              esac
+            done < "$changes_file"
+            rm -f "$changes_file"
+          fi
 
       - name: Deploy and verify production
         id: rollout

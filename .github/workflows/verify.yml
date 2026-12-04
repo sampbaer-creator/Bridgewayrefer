@@ -246,7 +246,6 @@ jobs:
         if: ${{ needs.changes.outputs.scope != 'style' }}
         env:
           SCOPE: ${{ needs.changes.outputs.scope }}
-          RELEASE_SCANS: ${{ inputs.release_scans_images }}
         run: |
           npm run start -- --hostname 127.0.0.1 > /tmp/bridgeway-web.log 2>&1 &
           web_pid=$!
@@ -308,6 +307,7 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
           SCOPE: ${{ needs.changes.outputs.scope }}
+          RELEASE_SCANS: ${{ inputs.release_scans_images }}
         run: |
           node --input-type=module <<'JS'
           const results = JSON.parse(process.env.RESULTS);
