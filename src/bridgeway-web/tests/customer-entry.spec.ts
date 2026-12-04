@@ -14,14 +14,25 @@ test("staff sign-in opens the provider chooser before starting authentication", 
 });
 
 test("the homepage has customer paths for both industries and one walkthrough form", async ({ page }) => {
+  const apiRequests: string[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.startsWith("/api/")) apiRequests.push(request.url());
+  });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const main = page.getByRole("main");
+  await expect(main.locator(".home-cover-image img")).toHaveAttribute("alt", "A suspension bridge over calm water at sunset");
   await expect(main.getByRole("link", { name: /Healthcare/ })).toHaveAttribute("href", "/industries/healthcare");
   await expect(main.getByRole("link", { name: /Trades/ })).toHaveAttribute("href", "/industries/trades");
   await expect(page.locator('a[href^="/signup"], a[href="/pricing"]')).toHaveCount(0);
-  await expect(page.locator("#walkthrough + footer")).toHaveCount(1);
+  const footer = page.locator("body > footer.site-footer");
+  await expect(footer.locator("#walkthrough")).toHaveCount(1);
+  await expect(footer.locator("#walkthrough + [class*='liveToolbar']")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Request a walkthrough" })).toBeVisible();
+  await main.getByRole("button", { name: "Tap the BridgeWay referral card" }).click();
+  await expect(main.getByText("Preview only — nothing is sent or stored.")).toBeVisible();
+  expect(apiRequests).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 

@@ -9,6 +9,8 @@ import ScrollReveal from "../components/ScrollReveal";
 import "@fontsource-variable/dm-sans";
 import "./globals.css";
 import "./liquid-materials.css";
+import "./redesign.css";
+import "./walkthrough.css";
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FDFDFE" };
 
@@ -30,8 +32,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Analytics />
         <ScrollReveal />
         {children}
-        <Walkthrough />
         <footer className="site-footer">
+          <Walkthrough />
           <div className="footer-inner">
             <Link className="footer-brand" href="/" aria-label="BridgeWayRefer home">
               <img className="footer-brand-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={105} height={36} />

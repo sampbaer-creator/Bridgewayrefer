@@ -1,7 +1,8 @@
 "use client";
 
-import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, animate } from "motion/react";
-import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useMotionValue, useTransform, useReducedMotion, animate } from "motion/react";
+import { CircleHelp } from "lucide-react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import type { Report } from "../lib/api";
 
 const countFormat = new Intl.NumberFormat("en-US");
@@ -11,11 +12,10 @@ const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: "nu
 export function DashboardCount({ value, currency = false }: { value?: number | null; currency?: boolean }) {
   const reduced = useReducedMotion();
   const counter = useMotionValue(0);
-  const [displayed, setDisplayed] = useState(0);
   const format = (number: number) => currency
     ? "$" + countFormat.format(Math.round(number * 100) / 100)
     : countFormat.format(Math.round(number));
-  useMotionValueEvent(counter, "change", setDisplayed);
+  const displayed = useTransform(counter, format);
 
   useEffect(() => {
     if (value == null) return;
@@ -28,7 +28,11 @@ export function DashboardCount({ value, currency = false }: { value?: number | n
   }, [counter, reduced, value]);
 
   if (value == null) return <>—</>;
-  return <><span className="sr-only">{format(value)}</span><span aria-hidden="true" className="bw-rolling-count">{format(reduced ? value : displayed)}</span></>;
+  return <>
+    <span className="sr-only">{format(value)}</span>
+    <motion.span aria-hidden="true" className="bw-rolling-count">{displayed}</motion.span>
+    <span aria-hidden="true" className="bw-static-count">{format(value)}</span>
+  </>;
 }
 
 export function DashboardIndicator({ group }: { group: string }) {
@@ -41,10 +45,29 @@ export function DashboardSkeleton() {
   return <div className="bw-dashboard-skeleton" aria-hidden="true"><span /><span /><span /></div>;
 }
 
+export function WorkspaceSessionLoading({ children }: { children?: ReactNode }) {
+  return (
+    <main className="dashboard" id="main-content" aria-busy="true">
+      <section className="card session-check">
+        <p className="eyebrow">WORKSPACE ACCESS</p>
+        <h1>Checking your workspace…</h1>
+        <DashboardSkeleton />
+        <p role="status">Your session is being verified before referral data loads.</p>
+        {children}
+      </section>
+    </main>
+  );
+}
+
 export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["trend"]; reportMonth: string }) {
   const [mode, setMode] = useState<"Bars" | "Dots" | "Line">("Line");
+  const [metric, setMetric] = useState<"Submissions" | "Referral link opens" | "Completed referrals">("Submissions");
   const [selection, setSelection] = useState({ reportMonth, index: 0 });
   const [compact, setCompact] = useState(false);
+  const [tooltipOpen, setTooltipOpen] = useState(false);
+  const metricTabs = useRef<Array<HTMLButtonElement | null>>([]);
+  const chartId = useId();
+  const reducedMotion = useReducedMotion();
   useEffect(() => {
     const query = window.matchMedia("(max-width: 600px)");
     const update = () => setCompact(query.matches);
@@ -58,41 +81,106 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
     label: monthFormat.format(new Date(row.month + "-15T12:00:00Z")),
     tick: monthAxisFormat.format(new Date(row.month + "-15T12:00:00Z")),
   }));
+  const metricField = metric === "Referral link opens" ? "opens" : metric === "Completed referrals" ? "outcomes" : "total";
+  const values = entries.map(row => row[metricField]);
   const index = selection.reportMonth === reportMonth ? Math.min(selection.index, entries.length - 1) : 0;
   const select = (next: number) => setSelection({ reportMonth, index: next });
   const current = entries[index];
-  const hasActivity = entries.some(row => row.opens > 0 || row.total > 0);
-  const step = Math.ceil(Math.max(1, ...entries.flatMap(row => [row.opens, row.total])) / 4);
+  const hasActivity = values.some(value => value > 0);
+  const step = Math.ceil(Math.max(1, ...values) / 4);
   const width = compact ? 350 : 660;
   const left = compact ? 41 : 56;
   const right = width - 22;
   const spacing = (right - left) / Math.max(1, entries.length);
   const x = (i: number) => left + (i + .5) * spacing;
   const y = (count: number) => 193 - count / (step * 4) * 162;
-  const line = (series: "opens" | "total") => entries.map((row, i) => `${x(i)},${y(row[series])}`).join(" ");
+  const line = entries.map((row, i) => `${x(i)},${y(row[metricField])}`).join(" ");
   const stride = compact ? (entries.length > 7 ? 3 : 2) : (entries.length > 7 ? 2 : 1);
+  const handleMetricKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    const nextIndex = event.key === "ArrowRight" ? (currentIndex + 1) % 3
+      : event.key === "ArrowLeft" ? (currentIndex + 2) % 3
+        : event.key === "Home" ? 0
+          : event.key === "End" ? 2 : -1;
+    if (nextIndex < 0) return;
+    event.preventDefault();
+    const nextMetric = (["Submissions", "Referral link opens", "Completed referrals"] as const)[nextIndex];
+    setMetric(nextMetric);
+    metricTabs.current[nextIndex]?.focus();
+  };
 
   return <div className="v3-activity-chart">
-    <div className="v3-chart-legend"><span>Referral link opens</span><span>Submissions</span></div>
+    <div className="v3-chart-toolbar">
+      <div className="v3-chart-metric-tabs" role="tablist" aria-label="Referral activity metric">
+        {(["Submissions", "Referral link opens", "Completed referrals"] as const).map((option, tabIndex) => (
+          <button
+            key={option}
+            ref={element => { metricTabs.current[tabIndex] = element; }}
+            id={`${chartId}-tab-${tabIndex}`}
+            type="button"
+            role="tab"
+            aria-selected={metric === option}
+            aria-controls={`${chartId}-panel`}
+            tabIndex={metric === option ? 0 : -1}
+            onClick={() => setMetric(option)}
+            onKeyDown={event => handleMetricKeyDown(event, tabIndex)}
+          >
+            {metric === option && <motion.span
+              className="v3-chart-metric-indicator"
+              layoutId={`${chartId}-active-tab`}
+              transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 430, damping: 34 }}
+            />}
+            <span>{option}</span>
+          </button>
+        ))}
+      </div>
+      <span className="v3-chart-help">
+        <button
+          type="button"
+          className="v3-chart-help-trigger"
+          aria-label="About referral activity metrics"
+          aria-expanded={tooltipOpen}
+          aria-describedby={tooltipOpen ? `${chartId}-tooltip` : undefined}
+          onFocus={() => setTooltipOpen(true)}
+          onBlur={() => setTooltipOpen(false)}
+          onClick={() => setTooltipOpen(true)}
+          onKeyDown={event => { if (event.key === "Escape") setTooltipOpen(false); }}
+        >
+          <CircleHelp size={16} aria-hidden="true" />
+        </button>
+        <AnimatePresence>
+          {tooltipOpen && <motion.span
+            id={`${chartId}-tooltip`}
+            className="v3-chart-help-popover"
+            role="tooltip"
+            initial={reducedMotion ? false : { opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? undefined : { opacity: 0, y: 4 }}
+            transition={{ duration: reducedMotion ? 0 : .16 }}
+          >
+            Compare submitted referrals, referral-link opens, and completed referrals for each month.
+          </motion.span>}
+        </AnimatePresence>
+      </span>
+    </div>
+    <div className="v3-chart-legend"><span className={`v3-chart-series v3-chart-series-${metricField}`}>{metric}</span></div>
+    <div id={`${chartId}-panel`} role="tabpanel" aria-labelledby={`${chartId}-tab-${["Submissions", "Referral link opens", "Completed referrals"].indexOf(metric)}`} tabIndex={0}>
     <svg className="v3-chart-plot" viewBox={`0 0 ${width} 221`} aria-hidden="true">
       {[0, 1, 2, 3, 4].map(tick => <g key={tick}>
         <line className="v3-chart-guide" x1={left} x2={right} y1={y(tick * step)} y2={y(tick * step)} />
         <text x={left - 8} y={y(tick * step) + 4} textAnchor="end">{countFormat.format(tick * step)}</text>
       </g>)}
       {hasActivity && mode === "Line" && <>
-        <polygon className="v3-chart-area" points={`${x(0)},193 ${line("opens")} ${x(entries.length - 1)},193`} />
-        <polyline className="v3-chart-line v3-chart-opens" pathLength={1} points={line("opens")} />
-        <polyline className="v3-chart-line" pathLength={1} points={line("total")} />
-        {entries.map((row, i) => <circle className="v3-chart-point" key={row.month} cx={x(i)} cy={y(row.total)} r="3" />)}
+        <polygon className="v3-chart-area" points={`${x(0)},193 ${line} ${x(entries.length - 1)},193`} />
+        <polyline className={`v3-chart-line${metricField === "opens" ? " v3-chart-opens" : ""}`} pathLength={1} points={line} />
+        {entries.map((row, i) => <circle className={`v3-chart-point${metricField === "opens" ? " v3-chart-opens" : ""}`} key={row.month} cx={x(i)} cy={y(row[metricField])} r="3" />)}
       </>}
-      {hasActivity && mode !== "Line" && entries.map((row, i) => (["opens", "total"] as const).map((key, series) => {
-        const center = x(i) + (series ? 1 : -1) * Math.min(spacing * .18, 9);
-        return <g key={row.month + key} className={"v3-chart-mark" + (key === "opens" ? " v3-chart-opens" : "")}>
+      {hasActivity && mode !== "Line" && entries.map((row, i) => {
+        return <g key={row.month} className={"v3-chart-mark" + (metricField === "opens" ? " v3-chart-opens" : "")}>
           {mode === "Bars"
-            ? <rect x={center - 3} y={y(row[key])} width="6" height={193 - y(row[key])} rx="2" />
-            : <circle cx={center} cy={y(row[key])} r="3" />}
+            ? <rect x={x(i) - 3} y={y(row[metricField])} width="6" height={193 - y(row[metricField])} rx="2" />
+            : <circle cx={x(i)} cy={y(row[metricField])} r="3" />}
         </g>;
-      }))}
+      })}
       {entries.map((row, i) => <g key={row.month}>
         {i % stride === 0 && <text x={x(i)} y="214" textAnchor="middle">{row.tick}</text>}
         <rect className="v3-chart-hit" x={x(i) - spacing / 2} y="24" width={spacing} height="170" fill="transparent"
@@ -102,7 +190,7 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
     {!hasActivity && <p className="bw-chart-empty">No referral activity in this period</p>}
     {current && <div className="v3-chart-controls">
       <button type="button" disabled={index <= 0} aria-label="Previous chart interval" onClick={() => select(index - 1)}>{"\u2039"}</button>
-      <output aria-live="polite"><span>{current.label}</span>{" · "}<span>{countFormat.format(current.opens)} Referral link opens</span>{" · "}<span>{countFormat.format(current.total)} submissions</span></output>
+      <output aria-live="polite"><span>{current.label}</span>{" · "}<span>{countFormat.format(current[metricField])} {metric.toLowerCase()}</span></output>
       <button type="button" disabled={index >= entries.length - 1} aria-label="Next chart interval" onClick={() => select(index + 1)}>{"\u203a"}</button>
     </div>}
     <details className="v3-chart-data">
@@ -124,5 +212,6 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
         <tbody>{entries.map(row => <tr key={row.month}><th scope="row">{row.label}</th><td>{row.opens}</td><td>{row.total}</td></tr>)}</tbody>
       </table></div>
     </details>
+    </div>
   </div>;
 }

@@ -1,9 +1,15 @@
+import BridgeHero from "../../../components/BridgeHero";
+
 export const metadata = { title: "Dental Referral Software for Patient Follow-up", description: "Dental referral software for patient contact intake, referring office attribution and follow-up status in a shared practice inbox.", alternates: { canonical: "/industries/dental" } };
 
 export default function Page() {
-  return <main className="bw-page" id="main-content"><article className="bw-doc">
-    <h1>Dental referral software for patient follow-up</h1>
-    <p>Dental referral software can connect patient contact intake with referring office attribution and follow-up. BridgeWay gives your team a record of who sent a request, which practice receives it and its next status.</p>
+  return <main className="bw-page" id="main-content">
+    <BridgeHero
+      title="Dental referral software for patient follow-up"
+      description="Dental referral software can connect patient contact intake with referring office attribution and follow-up. BridgeWay gives your team a record of who sent a request, which practice receives it and its next status."
+      photo="bridge-dental"
+    />
+    <article className="bw-doc">
     <h2>Track patient referrals from referring dentists</h2>
     <p>Assign a card to a referring office and receiving location. Patients can tap the NFC card to open your branded form.</p>
     <h2>Work from a single referral inbox</h2>

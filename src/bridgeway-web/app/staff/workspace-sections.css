@@ -193,6 +193,91 @@
 .workspace-v3 .v3-network-grid .card-row > div:first-child > small { grid-column: 1 / -1; }
 .workspace-v3 .v3-network-grid .card-row .v3-status-pill { grid-area: 1 / 2; margin: 0; }
 .workspace-v3 .v3-network-grid .partner-card-list { margin-top: 10px; }
+.workspace-v3 #inbox .followup-toolbar .v3-filter-control {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 38px;
+  margin: 0;
+  color: var(--v3-ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+.workspace-v3 .v3-filter-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100% !important;
+  height: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  opacity: 0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.workspace-v3 .v3-filter-checkbox-visual {
+  display: grid;
+  place-items: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--v3-accent);
+  border-radius: 5px;
+  background: var(--v3-paper);
+  color: var(--v3-paper);
+  pointer-events: none;
+}
+.workspace-v3 .v3-filter-checkbox-visual svg { width: 14px; height: 14px; }
+.workspace-v3 .v3-filter-control:has(input:checked) .v3-filter-checkbox-visual { border-color: var(--v3-ink); background: var(--v3-ink); }
+.workspace-v3 .v3-filter-control:has(input:focus-visible) :is(.v3-filter-checkbox-visual, .v3-switch-visual) {
+  outline: 2px solid var(--v3-teal);
+  outline-offset: 3px;
+}
+.workspace-v3 .v3-switch-visual {
+  display: flex;
+  align-items: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 22px;
+  padding: 3px;
+  border: 1px solid var(--v3-line);
+  border-radius: 99px;
+  background: var(--v3-tint);
+  pointer-events: none;
+}
+.workspace-v3 .v3-switch-visual > span {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--v3-paper);
+  box-shadow: 0 1px 3px rgb(31 38 49 / 18%);
+}
+.workspace-v3 .v3-filter-control:has(input:checked) .v3-switch-visual {
+  border-color: var(--v3-ink);
+  background: var(--v3-ink);
+}
+.workspace-v3 .v3-copy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  white-space: nowrap;
+}
+.workspace-v3 .v3-invite-link { align-items: center; }
+.workspace-v3 .v3-invite-link a { flex: 1 1 220px; }
+.workspace-v3 .v3-invite-link .v3-copy-button { flex: 0 0 auto; }
+.workspace-v3 #inbox .staff-referral-table tbody tr.staff-referral-primary-row { transform-origin: center; }
+@media (hover: hover) {
+  .workspace-v3 #inbox .staff-referral-primary-row:hover { background: color-mix(in srgb, var(--v3-tint) 48%, var(--v3-paper)); }
+}
+@media (max-width: 760px) {
+  .workspace-v3 #inbox .followup-toolbar .v3-filter-control { min-height: 44px; }
+}
 @media (max-width: 760px) {
   .workspace-v3 #inbox .v3-inbox-secondary { gap: 2px; padding-inline: 10px; }
   .workspace-v3 #inbox .staff-inbox-views { gap: 0; }

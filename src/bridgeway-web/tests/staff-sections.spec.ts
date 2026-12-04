@@ -76,14 +76,50 @@ test("Analytics exposes exact monthly outcome data and reviews prior intervals",
 
 test("Network preserves the card destination and inactive card restrictions", async ({ page }) => {
   const writes = await workspace(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (value: string) => localStorage.setItem("__test-clipboard", value) },
+    });
+  });
   await page.goto("/staff#network");
   await expect(page.getByRole("region", { name: "Referring partners" })).toContainText("Fictional Partner");
   await expect(page.getByRole("button", { name: "Preview Patient Form" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Copy link", exact: true })).toBeVisible();
+  const copyLink = page.getByRole("button", { name: "Copy link", exact: true });
+  await expect(copyLink).toBeVisible();
   await expect(page.getByText("https://example.invalid/r/card-test", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Show .*QR/i })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Download QR/i })).toHaveCount(0);
+  await copyLink.click();
+  await expect(page.getByRole("button", { name: "Referral link copied", exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("__test-clipboard"))).toBe("https://example.invalid/r/card-test");
   expect(writes).toEqual([]);
+});
+
+test("workspace setup steps navigate to real sections and animated filters query the inbox", async ({ page }) => {
+  await workspace(page);
+  await page.goto("/staff#overview");
+  await expect(page.getByRole("heading", { name: "Connect your network" })).toBeVisible();
+  await page.getByRole("button", { name: "Next step" }).click();
+  await expect(page.getByRole("heading", { name: "Assign NFC referral cards" })).toBeVisible();
+  await page.getByRole("button", { name: "Next step" }).click();
+  await expect(page.getByRole("heading", { name: "Review incoming referrals" })).toBeVisible();
+  await page.getByRole("link", { name: "Open referrals" }).click();
+  await expect(page).toHaveURL(/#inbox$/);
+  await page.getByText("Partner, date and follow-up filters").click();
+
+  const unresolvedRequest = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/staff/referrals" && url.searchParams.get("unresolved") === "true";
+  });
+  await page.getByRole("checkbox", { name: "Unresolved only" }).check();
+  await unresolvedRequest;
+  const attentionRequest = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/staff/referrals" && url.searchParams.get("unresolved") === "true" && url.searchParams.get("attention") === "true";
+  });
+  await page.getByRole("switch", { name: "Needs attention only" }).check();
+  await attentionRequest;
 });
 
 test("Billing invokes the existing customer portal contract", async ({ page }) => {
@@ -101,11 +137,15 @@ test("Settings preserves profile and alert writes and remains admin-only", async
   const writes = await workspace(page);
   await page.goto("/staff#settings");
   await page.getByLabel("Business name").fill("Fictional Practice Updated");
+  const intake = page.getByRole("switch", { name: "Accept referral requests from our cards." });
+  await expect(intake).toBeChecked();
+  await intake.press("Space");
+  await expect(intake).not.toBeChecked();
   await page.getByRole("button", { name: "Save business profile" }).click();
   await expect(page.getByText("Business settings saved.")).toBeVisible();
   await page.getByRole("button", { name: "Send test alert" }).click();
   await expect(page.getByText("Test alert queued.")).toBeVisible();
-  expect(writes).toMatchObject([{ path: "business/profile", body: { name: "Fictional Practice Updated", etag: "profile-v1" } }, { path: "alerts/test", body: {} }]);
+  expect(writes).toMatchObject([{ path: "business/profile", body: { name: "Fictional Practice Updated", acceptReferrals: false, etag: "profile-v1" } }, { path: "alerts/test", body: {} }]);
   const staff = await context.newPage();
   await workspace(staff, "Staff");
   await staff.goto("/staff#settings");

@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
+import { LogOut } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { initials, signOut, type Account } from "../lib/account";
 import type { Business } from "../lib/api";
 
@@ -17,6 +19,7 @@ type Props = {
 export default function AccountMenu({ account, area, platformAdmin, role, workspaces = [], currentWorkspace, onSwitchWorkspace, actions = [] }: Props) {
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const reducedMotion = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -68,7 +71,26 @@ export default function AccountMenu({ account, area, platformAdmin, role, worksp
       </div>}
       <div className="account-menu-section">
         <a className="account-menu-item" href="/contact">Help and support</a>
-        <button type="button" className="account-menu-item account-menu-signout" disabled={signingOut} onClick={() => { setSigningOut(true); void signOut(); }}>{signingOut ? "Signing out…" : "Sign out"}</button>
+        <motion.button
+          type="button"
+          className="account-menu-item account-menu-signout"
+          disabled={signingOut}
+          initial="rest"
+          whileHover={reducedMotion ? undefined : "hover"}
+          whileTap={reducedMotion ? undefined : { scale: .98 }}
+          variants={{ rest: { x: 0 }, hover: { x: 1 } }}
+          onClick={() => { setSigningOut(true); void signOut(); }}
+        >
+          <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+          <motion.span
+            className="account-menu-signout-icon"
+            aria-hidden="true"
+            variants={{ rest: { width: 0, opacity: 0, marginLeft: 0 }, hover: { width: 16, opacity: 1, marginLeft: 8 } }}
+            transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 430, damping: 32 }}
+          >
+            <LogOut size={15} />
+          </motion.span>
+        </motion.button>
       </div>
     </div>
   </div>;

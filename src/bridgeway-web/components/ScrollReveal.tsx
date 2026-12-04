@@ -4,9 +4,11 @@ import { usePathname } from "next/navigation";
 import { publicPaths } from "../lib/site";
 
 const targets = [
-  "main.editorial > section:not(.cover, .industry-section)",
-  "main.editorial .industry-grid > a",
+  "main.referral-landing .referral-story-copy, main.referral-landing .referral-story-panel",
+  "main.referral-landing .product-journey > :is(h2, .eyebrow, a)",
+  "main.editorial:not(.homepage-experience) .industry-grid > a",
   "main.bw-page > section",
+  ".bw-contact-grid > .card",
   ".walkthrough > *",
   ".editorial-article > *, .bw-doc > *, .journey-grid > article",
 ].join(", ");
@@ -24,7 +26,8 @@ export default function ScrollReveal() {
   }, [path]);
 
   useEffect(() => {
-    if (!publicPaths.includes(path) || typeof window.IntersectionObserver !== "function") return;
+    if (!publicPaths.includes(path) || typeof window.IntersectionObserver !== "function" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const items = Array.from(document.querySelectorAll<HTMLElement>(targets))
       .filter(element => element.getBoundingClientRect().top > window.innerHeight * 0.9);
 
@@ -35,7 +38,7 @@ export default function ScrollReveal() {
         target.classList.add("is-revealed");
         observer.unobserve(target);
       }
-    }, { rootMargin: "0px 0px 96px 0px" });
+    }, { rootMargin: "0px 0px -16px 0px" });
 
     items.forEach(element => observer.observe(element));
     return () => {

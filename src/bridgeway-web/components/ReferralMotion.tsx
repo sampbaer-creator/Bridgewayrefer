@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, ClipboardList, Inbox, Radio, RotateCcw } from "lucide-react";
-import { useReducedMotion } from "motion/react";
 
 const stages = [
   { label: "Tap", title: "Open the referral form", detail: "Tapping the NFC card opens your branded form in the browser." },
@@ -17,11 +16,19 @@ export default function ReferralMotion({ audience = "general" }: { audience?: "g
   const [paused, setPaused] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const interacted = useRef(false);
-  const reducedMotion = useReducedMotion();
+  const [reducedMotion, setReducedMotion] = useState<boolean | null>(null);
   const trades = audience === "trades";
   const partner = trades ? "Oakline Plumbing" : "Meadow Clinic";
   const service = trades ? "Water heater repair" : audience === "healthcare" ? "Orthodontic consultation" : "New consultation";
   const office = trades ? "Service desk" : "Receiving office";
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(preference.matches);
+    update();
+    preference.addEventListener("change", update);
+    return () => preference.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     if (run === null || paused) return;
@@ -33,12 +40,11 @@ export default function ReferralMotion({ audience = "general" }: { audience?: "g
     const submit = window.setTimeout(() => setStep(1), 650);
     const receive = window.setTimeout(() => {
       setStep(2);
+      setRun(null);
     }, 1900);
-    const repeat = window.setTimeout(() => { if (!interacted.current) { setStep(0); setRun(previous => (previous ?? 0) + 1); } else setRun(null); }, 6500);
     return () => {
       window.clearTimeout(submit);
       window.clearTimeout(receive);
-      window.clearTimeout(repeat);
     };
   }, [run, reducedMotion, paused]);
 
@@ -112,7 +118,7 @@ export default function ReferralMotion({ audience = "general" }: { audience?: "g
       </div>
       <div className="demo-caption">
         <small>Example referral</small>
-        <button type="button" onClick={() => setPaused(value => !value)} aria-pressed={paused}>{paused ? "Resume animation" : "Pause animation"}</button>
+        <button type="button" disabled={run === null} onClick={() => setPaused(value => !value)} aria-pressed={paused}>{paused ? "Resume animation" : "Pause animation"}</button>
         <button type="button" onClick={() => { interacted.current = false; setPaused(false); replay(); }}><RotateCcw size={16} aria-hidden="true" /> Replay</button>
       </div>
     </div>
