@@ -1,6 +1,5 @@
 "use client";
-import { GoogleTagManager } from "@next/third-parties/google";
-import { usePathname } from "next/navigation";
+import { usePathname } from "../lib/location";
 import { useEffect, useRef, useState } from "react";
 import { CONSENT_KEY, GTM_ID, browserOptedOut, isTrackedPath, readConsent, type Consent } from "../lib/analytics";
 
@@ -65,7 +64,13 @@ export default function Analytics() {
 
   useEffect(() => {
     const w = window as unknown as Layer;
-    if (tracked && consent === "granted" && !w.__bwGtmLoaded) { w.__bwGtmLoaded = true; pushConsent(); setLoaded(true); }
+    if (tracked && consent === "granted" && !w.__bwGtmLoaded) { w.__bwGtmLoaded = true; pushConsent();
+      w.dataLayer!.push({ "gtm.start": Date.now(), event: "gtm.js" });
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(GTM_ID);
+      document.head.append(script);
+      setLoaded(true); }
   }, [tracked, consent]);
 
   function choose(value: Consent) {
@@ -77,7 +82,6 @@ export default function Analytics() {
   }
 
   return <>
-    {loaded && <GoogleTagManager gtmId={GTM_ID} />}
     {tracked && consent === null && <div className="cookie-banner" ref={banner} tabIndex={-1} role="region" aria-label="Cookie choices">
       <p>We use optional analytics cookies on our marketing pages to learn which pages are useful. They are never used in dashboards or referral forms. <a href="/privacy">Privacy notice</a></p>
       <div className="cookie-banner-actions">

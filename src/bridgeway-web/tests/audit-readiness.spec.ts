@@ -23,6 +23,10 @@ test("marketing routes expose metadata and private routes are excluded from inde
   const sitemapText = await sitemap.text();
   expect(sitemapText).not.toContain("/pricing"); expect(sitemapText).toContain("/industries/healthcare"); expect(sitemapText).toContain("/industries/trades");
   expect(sitemapText).toContain("/blog"); expect(sitemapText).toContain("/faq"); expect(sitemapText).not.toContain("/staff");
+  for (const path of ["/tools/referral-rate", "/tools/referral-roi", "/tools/referral-tracker"]) {
+    expect(sitemapText).not.toContain(path);
+    expect((await request.get(path)).status()).toBe(404);
+  }
   await page.goto("/industries/dental");
   await expect(page).toHaveURL(/\/industries\/dental$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Dental referral software");
@@ -45,10 +49,14 @@ test("marketing routes expose metadata and private routes are excluded from inde
 
 test("a walkthrough request needs no login and keeps its idempotency key after a retry", async ({ page }) => {
   const ids: string[] = [];
+  let finishFirst: () => void = () => {};
+  const firstInFlight = new Promise<void>(resolve => { finishFirst = resolve; });
   await page.route("**/api/demo-requests", async route => {
     const body = route.request().postDataJSON(); ids.push(body.submissionId);
     expect(body).toMatchObject({ name: "Fictional User", businessName: "Fictional Practice", phone: "(801) 555-0100", consent: true });
-    await route.fulfill(ids.length === 1 ? { status: 503, json: { error: "Please retry" } } : { status: 202, json: { ok: true } });
+    const first = ids.length === 1;
+    if (first) await firstInFlight;
+    await route.fulfill(first ? { status: 503, json: { error: "Please retry" } } : { status: 202, json: { ok: true } });
   });
   await page.goto("/contact");
   await page.getByLabel("Your name").fill("Fictional User");
@@ -56,11 +64,23 @@ test("a walkthrough request needs no login and keeps its idempotency key after a
   await page.getByLabel("Practice or business").fill("Fictional Practice");
   await page.getByLabel("Phone number").fill("(801) 555-0100");
   await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Request a walkthrough" }).click();
+  const form = page.getByRole("form", { name: "Request a walkthrough" });
+  try {
+    await form.evaluate(element => {
+      const form = element as HTMLFormElement;
+      form.requestSubmit();
+      form.requestSubmit();
+    });
+    await expect.poll(() => ids.length).toBe(1);
+    await expect(form.getByRole("button", { name: /sending/i })).toBeDisabled();
+    await form.evaluate(element => (element as HTMLFormElement).requestSubmit());
+  } finally {
+    finishFirst();
+  }
   await expect(page.locator("form").getByRole("alert")).toHaveText("Please retry");
   await page.getByRole("button", { name: "Request a walkthrough" }).click();
   await expect(page.getByRole("heading", { name: "Request received" })).toBeVisible();
-  expect(ids[0]).toBe(ids[1]);
+  expect(ids).toEqual([ids[0], ids[0]]);
 });
 
 test("server search and continuation pages retrieve historical referrals", async ({ page }, testInfo) => {

@@ -170,7 +170,7 @@ test("admin connects the sender mailbox and can request a test email", async ({ 
     return route.fulfill({ json: { accepted: true } });
   });
   await page.goto("/admin?mailbox=wrong-account");
-  const sender = page.getByRole("region", { name: "Sender email connection" });
+  const sender = page.locator('details[aria-label="Sender email connection"]');
   await expect(sender.getByText(/That was a different mailbox/)).toBeVisible();
   await expect(sender.getByRole("link", { name: "Connect sender mailbox" })).toHaveAttribute("href", "/api/admin/email/connect");
   await expect(sender.getByRole("button", { name: "Send test email" })).toHaveCount(0);
@@ -179,6 +179,8 @@ test("admin connects the sender mailbox and can request a test email", async ({ 
   await expect(sender.getByText(/Connected to Microsoft/)).toBeVisible();
   await sender.getByRole("button", { name: "Send test email" }).click();
   await expect(sender.getByText(/Microsoft accepted the test email/)).toBeVisible();
+  await sender.locator("summary").click();
+  await expect(sender.getByRole("button", { name: "Send test email" })).toBeHidden();
 });
 
 test("test Stripe keys explain billing readiness before the admin submits a customer", async ({ page }) => {

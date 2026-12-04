@@ -2,7 +2,7 @@
 .azure
 .local
 **/node_modules
-**/.next
+**/dist
 **/bin
 **/obj
 **/test-results

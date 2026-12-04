@@ -10,7 +10,7 @@ test("the shared public header keeps its position across routes", async ({ page 
       return { x: rect.x, y: rect.y };
     });
   });
-  await page.goto("/");
+  await page.goto("/how-it-works");
   await page.evaluate(() => document.fonts.ready);
   await expect(header.locator(".public-nav-cta")).toHaveCSS("background-image", "none");
   await expect(page.locator("#walkthrough")).toBeVisible();
@@ -26,6 +26,24 @@ test("the shared public header keeps its position across routes", async ({ page 
   }
 });
 
+test("the cinematic home shows one walkthrough link and reveals industry cards on demand", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  const nav = header.getByRole("navigation", { name: "Main navigation" });
+  const disclosure = nav.locator(".industries-menu summary");
+  const dental = nav.getByRole("link", { name: "Dental and orthodontics" });
+  await expect(header).toHaveCSS("position", "absolute");
+  await expect(page.getByRole("link", { name: "Request a walkthrough" })).toHaveCount(1);
+  await expect(dental).toBeHidden();
+  await disclosure.press("Enter");
+  await expect(dental).toBeVisible();
+  await dental.focus();
+  await page.keyboard.press("Escape");
+  await expect(disclosure).toBeFocused();
+  await expect(dental).toBeHidden();
+});
+
 test("the mobile menu restores focus and navigates to homepage anchors", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/industries/trades");
@@ -38,7 +56,7 @@ test("the mobile menu restores focus and navigates to homepage anchors", async (
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
-  await page.locator("#mobile-menu summary").click();
+  await page.locator("#mobile-menu .about-menu summary").click();
   await page.locator("#mobile-menu").getByRole("link", { name: "FAQ" }).click();
   await expect(page).toHaveURL(/\/faq$/);
   await expect(toggle).toHaveAttribute("aria-expanded", "false");

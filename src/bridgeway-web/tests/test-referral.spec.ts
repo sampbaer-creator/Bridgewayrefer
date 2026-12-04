@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
     }
     if (url.pathname.endsWith("/cards")) return route.fulfill({ json: { cards: [{ id: "card-code-a", partnerId: "partner-a", partnerName: "General Dentist", officeId: "office-a", officeName: "Fictional Orthodontics", active: true, etag: "v1", url: "https://example.invalid/r/card-code-a" }] } });
     if (url.pathname.endsWith("/members")) return route.fulfill({ json: { members: [] } });
-    if (url.pathname.endsWith("/business/profile")) return route.fulfill({ json: { name: "Fictional Orthodontics", officeName: "Fictional Orthodontics", welcomeText: "", phone: "", logoUrl: "", acceptReferrals: false, accepting: false, suspended: false, alertEmail: "", billingStatus: "active", monthlyPriceUsd: 50, etag: "v1" } });
+    if (url.pathname.endsWith("/business/profile")) return route.fulfill({ json: { name: "Fictional Orthodontics", officeName: "Fictional Orthodontics", welcomeText: "", phone: "", logoUrl: "/brand-mark.png", acceptReferrals: false, accepting: false, suspended: false, alertEmail: "", billingStatus: "active", monthlyPriceUsd: 50, etag: "v1" } });
     if (url.pathname.endsWith("/billing")) return route.fulfill({ json: { amountUsd: 50, interval: "month", status: "active", billingExempt: false, cancelAtPeriodEnd: false, configured: false, testMode: true, customerLinked: true } });
     if (url.pathname.endsWith("/invitations")) return route.fulfill({ json: { invitations: [] } });
     if (url.pathname.endsWith("/alerts")) return route.fulfill({ json: { enabled: false, smtpConfigured: false, recipient: "", waiting: 0, retrying: 0 } });
@@ -31,7 +31,20 @@ test.beforeEach(async ({ page }) => {
 test("retired workspace setup bookmarks open Overview", async ({ page }) => {
   await page.goto("/staff#workspace-setup");
   await expect(page).toHaveURL(/#overview$/);
-  await expect(page.getByRole("link", { name: "Billing", exact: true })).toBeVisible();
+  const navigation = page.getByRole("navigation", { name: "Workspace sections" });
+  await expect(navigation.getByRole("link", { name: "Billing", exact: true })).toBeVisible();
+  const brand = page.getByRole("link", { name: "Fictional Orthodontics overview" });
+  await expect(brand.locator("img")).toHaveAttribute("src", "/brand-mark.png");
+  const toggle = page.locator('button[aria-controls="staff-workspace-navigation"]');
+  await expect(toggle).toHaveAccessibleName("Open navigation");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(toggle).toHaveAccessibleName("Close navigation");
+  await expect(brand.getByText("Fictional Orthodontics")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(brand.getByText("Fictional Orthodontics")).toBeHidden();
   await expect(page.getByRole("link", { name: "Setup", exact: true })).toHaveCount(0);
   await expect(page.locator("#workspace-setup")).toHaveCount(0);
   await page.getByRole("link", { name: "Referral inbox", exact: true }).click();

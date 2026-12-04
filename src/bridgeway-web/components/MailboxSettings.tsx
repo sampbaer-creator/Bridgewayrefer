@@ -25,8 +25,8 @@ export default function MailboxSettings() {
     finally { setBusy(false); await load(); }
   }
   if (!mailbox?.required && !error) return null;
-  return <section className="admin-onboarding-form" aria-label="Sender email connection">
-    <h3>Sender email</h3>
+  return <details className="admin-onboarding-form mailbox-disclosure" aria-label="Sender email connection" open={error || message ? true : undefined}>
+    <summary className="flex cursor-pointer items-center justify-between gap-3"><strong>Sender email</strong><span>{mailbox?.connected ? "Connected" : "Connection required"}</span></summary>
     {mailbox?.required && <>
       <p><strong>{mailbox.email}</strong> - {mailbox.connected ? "Connected to Microsoft" : "Connection required"}</p>
       <p className="muted">Walkthrough replies and customer invitations come from this mailbox. Connect it using its own Microsoft login. Your Azure login is separate.</p>
@@ -37,5 +37,5 @@ export default function MailboxSettings() {
     </>}
     {error && <p className="error-message">{error}</p>}
     {message && <p aria-live="polite">{message}</p>}
-  </section>;
+  </details>;
 }

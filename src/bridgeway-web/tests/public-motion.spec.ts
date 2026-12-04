@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 
 test("the homepage hero is visible during its entrance and skips motion when requested", async ({ page }) => {
   await page.goto("/");
-  const hero = page.locator(".home-cover");
+  const hero = page.locator(".photo-hero");
   const heading = hero.getByRole("heading", { level: 1 });
-  const photo = hero.getByRole("img");
+  const photo = page.locator(".journey-camera img");
   const action = hero.getByRole("link", { name: "Request a walkthrough" });
 
-  await expect(photo).toHaveCSS("animation-duration", "0.7s");
+  await expect(hero.locator(".photo-hero-copy")).toHaveCSS("animation-duration", "0.55s");
   await expect(photo).toHaveCSS("opacity", "1");
   await expect(heading).toHaveCSS("opacity", "1");
   await action.focus();
@@ -15,7 +15,7 @@ test("the homepage hero is visible during its entrance and skips motion when req
   await expect(action).toHaveCSS("animation-name", "none");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(heading).toHaveCSS("animation-name", "none");
+  await expect(hero.locator(".photo-hero-copy")).toHaveCSS("animation-name", "none");
   await expect(photo).toHaveCSS("animation-name", "none");
   await expect(hero).not.toHaveCSS("position", "sticky");
 });
@@ -30,13 +30,13 @@ test("public content stays visible when an observer never reports an intersectio
   });
 
   await page.goto("/#walkthrough");
-  const industryLink = page.getByRole("link", { name: /^Healthcare/ }).last();
+  const exploreLink = page.getByRole("link", { name: "Explore", exact: true });
   const form = page.getByRole("form", { name: "Request a walkthrough" });
-  await expect(industryLink).toHaveCSS("opacity", "1");
+  await expect(exploreLink).toHaveCSS("opacity", "1");
   await expect(form).toHaveCSS("opacity", "1");
   await expect(page).toHaveURL(/#walkthrough$/);
   await page.emulateMedia({ media: "print" });
-  await expect(page.locator(".home-cover > img")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".journey-camera img")).toHaveCSS("animation-name", "none");
   await expect(form).toHaveCSS("opacity", "1");
 });
 

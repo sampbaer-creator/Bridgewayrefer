@@ -2,7 +2,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import AccountMenu from "./AccountMenu";
 import { signOut as sharedSignOut, type Account } from "../lib/account";
-import QRCode from "qrcode";
 import { api, ApiError, statuses, WORKSPACE_KEY, type Alerts, type Business, type Partner, type Referral, type ReferralHistory, type ReferralTotals, type Report, type PublicConfig } from "../lib/api";
 import FollowUpEditor from "./FollowUpEditor";
 import { isOverdue as overdueReferral } from "../lib/follow-up";
@@ -45,13 +44,14 @@ function StaffDashboard() {
   const [businesses, setBusinesses] = useState<Business[]>([]), [profile, setProfile] = useState<BusinessProfile | null>(null), [billing, setBilling] = useState<Billing | null>(null), [invitations, setInvitations] = useState<Invitation[]>([]), [alerts, setAlerts] = useState<Alerts | null>(null), [report, setReport] = useState<Report | null>(null);
   const [month, setMonth] = useState(""), [workspace, setWorkspace] = useState(""), [partnerFilter, setPartnerFilter] = useState(""), [query, setQuery] = useState(""), [fromDate, setFromDate] = useState(""), [toDate, setToDate] = useState("");
   const [checkoutPlan, setCheckoutPlan] = useState<"workspace" | "managed-calling">("workspace");
+  const sidebarToggle = useRef<HTMLButtonElement>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("overview");
   const [sandboxMode, setSandboxMode] = useState(false);
   const [platformAdmin, setPlatformAdmin] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
   const [error, setError] = useState(""), [notice, setNotice] = useState(""), [session, setSession] = useState<"loading" | "active" | "expired" | "denied">("loading"), [busy, setBusy] = useState(""), [refreshing, setRefreshing] = useState(false);
-  const [detailId, setDetailId] = useState(""), [history, setHistory] = useState<Record<string, ReferralHistory[]>>({}), [qrCard, setQrCard] = useState<{ id: string; data: string } | null>(null), [inviteLink, setInviteLink] = useState("");
+  const [detailId, setDetailId] = useState(""), [history, setHistory] = useState<Record<string, ReferralHistory[]>>({}), [inviteLink, setInviteLink] = useState("");
   const [nextCursor, setNextCursor] = useState<string | null>(null), [unresolvedOnly, setUnresolvedOnly] = useState(false);
   const [totals, setTotals] = useState<ReferralTotals | null>(null), [attentionOnly, setAttentionOnly] = useState(false);
   const searchRef = useRef("");
@@ -172,7 +172,11 @@ function StaffDashboard() {
 
   useEffect(() => {
     if (!sidebarOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setSidebarOpen(false); };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      setSidebarOpen(false);
+      sidebarToggle.current?.focus();
+    };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [sidebarOpen]);
@@ -278,7 +282,6 @@ function StaffDashboard() {
   }
   async function subscribe() { setBusy("billing"); setError(""); try { const response = await api<{ url: string }>("/api/staff/billing/checkout", { method: "POST", body: JSON.stringify({ plan: checkoutPlan }) }); window.location.assign(response.url); } catch (e) { handleError(e); setBusy(""); } }
   async function manageBilling() { setBusy("billing"); setError(""); try { const response = await api<{ url: string }>("/api/staff/billing/portal", { method: "POST", body: "{}" }); window.location.assign(response.url); } catch (e) { handleError(e); setBusy(""); } }
-  async function makeQr(card: CardLink) { try { setQrCard({ id: card.id, data: await QRCode.toDataURL(card.url, { width: 320, margin: 1, errorCorrectionLevel: "M" }) }); } catch { setError("Could not create the QR code. Copy the link instead."); } }
   async function testAlert() { setBusy("alert"); setNotice(""); try { await api("/api/staff/alerts/test", { method: "POST", body: "{}" }); setNotice("Test alert queued."); } catch (e) { handleError(e); } finally { setBusy(""); } }
   async function signOut() {
     await sharedSignOut();
@@ -338,14 +341,12 @@ function StaffDashboard() {
   if (session === "loading") return <main className="dashboard" id="main-content" aria-busy="true"><section className="card session-check"><p className="eyebrow">WORKSPACE ACCESS</p><h1>Checking your workspace…</h1><p role="status">Your session is being verified before referral data loads.</p>{error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { stopped.current = false; setError(""); void refresh(); }}>Retry</button></>}</section></main>;
   if (session === "active" && !businesses.length) return <main className="dashboard" id="main-content"><section className="card no-workspace"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><p className="eyebrow">STAFF ACCESS</p><h1>Invitation required</h1><p className="muted">Ask your workspace administrator to invite the email you sign in with.</p><a className="session-sign-in" href="/sign-in">Try another sign-in</a></section></main>;
 
-  return <main className="staff-shell" id="main-content" aria-busy={refreshing}>
+  return <main className={`staff-shell${sidebarOpen ? " navigation-open" : ""}`} id="main-content" aria-busy={refreshing}>
     <button className={`staff-sidebar-scrim${sidebarOpen ? " is-visible" : ""}`} aria-label="Dismiss navigation overlay" tabIndex={sidebarOpen ? 0 : -1} onClick={() => setSidebarOpen(false)} />
-    <aside className={`staff-sidebar${sidebarOpen ? " is-open" : ""}`} aria-label="Staff workspace navigation">
-      <a className="staff-sidebar-brand" href="/" aria-label="BridgeWayRefer home">
-        <picture>
-          <source media="(760px < width < 1024px)" srcSet="/brand-mark-square.png" width={256} height={256} />
-          <img src="/brand-logo.png" alt="BridgeWayRefer" width={1508} height={518} />
-        </picture>
+    <aside id="staff-workspace-navigation" className={`staff-sidebar${sidebarOpen ? " is-open" : ""}`} aria-label="Staff workspace navigation">
+      <a className="staff-sidebar-brand" href="#overview" aria-label={`${selectedBusiness?.name ?? "BridgeWay"} overview`}>
+        <img key={profile?.logoUrl} src={profile?.logoUrl || "/brand-mark-square.png"} alt="" onError={event => { const image = event.currentTarget; if (image.getAttribute("src") !== "/brand-mark-square.png") image.src = "/brand-mark-square.png"; }} />
+        <span className="staff-nav-label">{selectedBusiness?.name ?? "BridgeWay"}</span>
       </a>
       <nav className="staff-sidebar-nav" aria-label="Workspace sections">
         <div className="staff-nav-group" role="group" aria-label="Workspace">
@@ -367,7 +368,7 @@ function StaffDashboard() {
     </aside>
     <div className="staff-main-column">
       <header className="staff-topbar">
-        <button className="staff-menu-toggle" aria-label={sidebarOpen ? "Close navigation" : "Open navigation"} aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(value => !value)}><span aria-hidden="true">☰</span></button>
+        <button className="staff-menu-toggle" ref={sidebarToggle} type="button" aria-controls="staff-workspace-navigation" aria-label={sidebarOpen ? "Close navigation" : "Open navigation"} aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(value => !value)}><span aria-hidden="true">☰</span></button>
         <label className="staff-workspace-label" htmlFor="workspace-select"><span className="sr-only">Workspace</span><select id="workspace-select" value={workspace} onChange={e => selectWorkspace(e.target.value)}><option value="">Choose a workspace…</option>{businesses.map(b => <option value={b.businessId} key={b.businessId}>{b.name} · {b.role}</option>)}</select></label>
         <div className="staff-topbar-user"><AccountMenu account={account} area="staff" platformAdmin={platformAdmin} role={businesses.find(b => b.businessId === workspace)?.role} workspaces={businesses} currentWorkspace={workspace} onSwitchWorkspace={selectWorkspace} /></div>
       </header>
@@ -493,7 +494,7 @@ function StaffDashboard() {
       {activeSection === "network" && <section className="card doctors">
         <h2>Referral network</h2>
         <p className="muted">See who has a BridgeWay card and where it sends referrals. Contact BridgeWay to change an assignment.</p>
-        {cards.length ? <div className="partner-card-list">{cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.partnerName} · {card.officeName}</strong><small>{card.active ? "Active" : "Inactive"} · {card.url}</small></div><div className="card-row-actions"><button className="secondary" onClick={() => void navigator.clipboard.writeText(card.url).then(() => setNotice("Referral link copied.")).catch(() => setError("Copy unavailable. Select the link to copy it manually."))}>Copy link</button>{card.active ? <button className="secondary" disabled={busy === "patient-preview"} onClick={() => void openPatientPreview(card)}>Preview Patient Form</button> : <small>Form preview is available for active cards.</small>}<button className="secondary" onClick={() => void makeQr(card)}>Show QR code</button></div>{qrCard?.id === card.id && <div className="qr-download"><img src={qrCard.data} alt={`QR code for ${card.partnerName}`}/><a href={qrCard.data} download={`bridgewayrefer-${card.id}.png`}>Download QR PNG</a></div>}</article>)}</div> : <p>No cards have been assigned yet.</p>}
+        {cards.length ? <div className="partner-card-list">{cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.partnerName} · {card.officeName}</strong><small>{card.active ? "Active" : "Inactive"} · {card.url}</small></div><div className="card-row-actions"><button className="secondary" onClick={() => void navigator.clipboard.writeText(card.url).then(() => setNotice("Referral link copied.")).catch(() => setError("Copy unavailable. Select the link to copy it manually."))}>Copy link</button>{card.active ? <button className="secondary" disabled={busy === "patient-preview"} onClick={() => void openPatientPreview(card)}>Preview Patient Form</button> : <small>Form preview is available for active cards.</small>}</div></article>)}</div> : <p>No cards have been assigned yet.</p>}
       </section>}
 
         {activeSection === "settings" && isAdmin && profile && <section className="card"><p className="eyebrow">PUBLIC INTAKE</p><h2>Business profile</h2><form className="form-grid" onSubmit={saveProfile}><label htmlFor="profile-name">Business name<input id="profile-name" name="name" maxLength={120} defaultValue={profile.name} required/></label><label className="span-two" htmlFor="profile-welcome">Form welcome<input id="profile-welcome" name="welcomeText" maxLength={500} defaultValue={profile.welcomeText}/></label><label htmlFor="profile-phone">Business phone<input id="profile-phone" name="phone" maxLength={40} defaultValue={profile.phone}/></label><label htmlFor="profile-logo">Logo URL<input id="profile-logo" name="logoUrl" maxLength={500} defaultValue={profile.logoUrl} placeholder="https://…"/></label><label className="span-two" htmlFor="profile-alert">New-referral alert email<input id="profile-alert" name="alertEmail" type="email" maxLength={254} defaultValue={profile.alertEmail} placeholder="frontdesk@yourbusiness.com"/></label><label className="check span-two"><input type="checkbox" name="acceptReferrals" defaultChecked={profile.acceptReferrals}/><span>Accept referral requests from our cards.</span></label><button className="primary span-two" disabled={busy === "profile"}>Save business profile</button></form></section>}

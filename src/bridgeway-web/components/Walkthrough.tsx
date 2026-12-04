@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "../lib/location";
 import DemoRequestForm from "./DemoRequestForm";
 import { trackWalkthrough } from "../lib/analytics";
 import { publicPaths } from "../lib/site";

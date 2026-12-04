@@ -1,29 +1,12 @@
 import Walkthrough from "../components/Walkthrough";
-import type { Metadata, Viewport } from "next";
-import Link from "next/link";
-import { siteDescription, siteOrigin } from "../lib/site";
 import type { ReactNode } from "react";
 import Header from "../components/Header";
 import Analytics from "../components/Analytics";
 import ScrollReveal from "../components/ScrollReveal";
-import "@fontsource-variable/dm-sans";
-import "./globals.css";
-
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FDFDFE" };
-
-export const metadata: Metadata = {
-  metadataBase: new URL(siteOrigin),
-  title: { default: "Referral tracking and NFC cards | BridgeWay", template: "%s | BridgeWay" },
-  description: siteDescription,
-  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
-  openGraph: { type: "website", siteName: "BridgeWay", title: "Referral tracking and NFC cards | BridgeWay", description: siteDescription, images: [{ url: "/share.png", width: 1200, height: 630, alt: "BridgeWay referral tracking" }] },
-  twitter: { card: "summary_large_image", images: ["/share.png"] },
-};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
-      <body>
+    <>
         <a className="skip-link" href="#main-content">Skip to content</a>
         <Header />
         <Analytics />
@@ -32,9 +15,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Walkthrough />
         <footer className="site-footer">
           <div className="footer-inner">
-            <Link className="footer-brand" href="/" aria-label="BridgeWayRefer home">
+            <a className="footer-brand" href="/" aria-label="BridgeWayRefer home">
               <img className="footer-brand-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={105} height={36} />
-            </Link>
+            </a>
             <p className="footer-tag">Referrals, followed through.</p>
             <nav aria-label="Footer">
               <a href="/contact">Contact</a>
@@ -46,7 +29,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <p className="footer-fine">© {new Date().getFullYear()} BridgeWay · Built for healthcare and home service teams.</p>
           </div>
         </footer>
-      </body>
-    </html>
+      </>
   );
 }

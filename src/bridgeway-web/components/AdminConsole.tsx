@@ -1,7 +1,6 @@
 
 "use client";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import QRCode from "qrcode";
 import { Activity, ArrowLeft, ArrowRight, Building2, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, Menu, MoreHorizontal, Plus, Radio, UserPlus, X } from "lucide-react";
 import AdminOnboarding from "./AdminOnboarding";
 import { planCopy } from "../lib/plan-copy";
@@ -43,7 +42,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   const [session, setSession] = useState<AdminSession | null>(null), [businesses, setBusinesses] = useState<BusinessSummary[]>([]), [totals, setTotals] = useState<Totals | null>(null), [stripeFinance, setStripeFinance] = useState<StripeFinance | null>(null);
   const [selected, setSelected] = useState(""), [detail, setDetail] = useState<Detail | null>(null);
   const [search, setSearch] = useState(""), [liveFilter, setLiveFilter] = useState("");
-  const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<{ label: string; url: string }[]>([]), [qr, setQr] = useState<{ id: string; data: string } | null>(null);
+  const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<{ label: string; url: string }[]>([]);
 
   const [activity, setActivity] = useState<{ id: string; createdAt: string; actor: string; action: string }[]>([]);
   const [activityBusiness, setActivityBusiness] = useState("");
@@ -87,7 +86,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     api<{ requests: WalkthroughRequest[] }>("/api/admin/demo-requests").then(r => { if (live) setRequests(r.requests); }).catch(e => { if (live) fail(e); });
     return () => { live = false; };
   }, [tab, fail]);
-  useEffect(() => { setIssued([]); setQr(null); void loadDetail(selected); }, [selected, loadDetail]);
+  useEffect(() => { setIssued([]); void loadDetail(selected); }, [selected, loadDetail]);
 
   async function run(key: string, action: () => Promise<void>) {
     setBusy(key); setError(""); setNotice("");
@@ -268,7 +267,6 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   function toggleCard(card: AdminCard) {
     void run(card.id, async () => { await api("/api/admin/cards/" + card.id, { method: "PATCH", body: JSON.stringify({ active: !card.active, etag: card.etag }) }); await loadDetail(selected); });
   }
-  async function makeQr(card: AdminCard) { try { setQr({ id: card.id, data: await QRCode.toDataURL(card.url, { width: 320, margin: 1, errorCorrectionLevel: "M" }) }); } catch { setError("Could not create the QR code."); } }
   function copy(text: string) { void navigator.clipboard.writeText(text).then(() => setNotice("Copied.")).catch(() => setError("Copy unavailable. Select the text to copy it manually.")); }
   function markRequestContacted(request: WalkthroughRequest) {
     void run("contact-request", async () => {
@@ -332,15 +330,15 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     { label: "Exempt", count: exemptBilling.length, color: "#8a98a3" },
   ];
   const maxPipelineCount = Math.max(1, ...pipeline.map(item => item.count));
-  return <main className="dashboard dashboard-wide admin-workspace admin-console" id="main-content">
+  return <main className="dashboard dashboard-wide admin-workspace admin-console" data-navigation-open={navigationOpen} id="main-content">
     <nav className="section-nav admin-tabs" aria-label="Admin sections" onKeyDown={event => {
       if (event.key !== "Escape" || !navigationOpen) return;
       setNavigationOpen(false);
       navigationToggle.current?.focus();
     }}>
-      <a className="admin-rail-brand" href="/" aria-label="BridgeWayRefer home"><img src="/brand-logo.png" alt="" /></a>
-      <button className="admin-navigation-toggle" type="button" ref={navigationToggle} aria-controls="admin-navigation" aria-expanded={navigationOpen}
-        onClick={() => setNavigationOpen(open => !open)}><Menu size={18} aria-hidden="true" />Sections</button>
+      <a className="admin-rail-brand" href="/" aria-label="BridgeWayRefer home"><img src="/brand-mark-square.png" alt="" /></a>
+      <button className="admin-navigation-toggle" type="button" ref={navigationToggle} aria-label="Sections" aria-controls="admin-navigation" aria-expanded={navigationOpen}
+        onClick={() => setNavigationOpen(open => !open)}><Menu size={18} aria-hidden="true" /><span>Sections</span></button>
       <div className="admin-navigation" id="admin-navigation" data-open={navigationOpen}>
       {([
         { label: "Workspaces", items: [["businesses", "Businesses"], ["cards", "NFC cards"], ["create", "Create business"], ["onboarding", "Customer onboarding"]] },
@@ -349,8 +347,8 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         <p>{group.label}</p>
         {group.items.map(([key, label]) => {
           const Icon = adminIcons[key];
-          return <button type="button" key={key} aria-current={tab === key ? "page" : undefined} onClick={() => navigateAdminTab(key)}>
-            <Icon size={17} aria-hidden="true" />{label}
+          return <button type="button" key={key} aria-label={label} title={label} aria-current={tab === key ? "page" : undefined} onClick={() => navigateAdminTab(key)}>
+            <Icon size={17} aria-hidden="true" /><span>{label}</span>
           </button>;
         })}
       </div>)}
@@ -558,7 +556,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         <span className="admin-status-pill" data-live={liveState(b, session) === "Live"}>{liveState(b, session)}</span>
       </div>
       {workspaceView === "cards" && <section className="card admin-card-issuer" key={b.businessId}><h2>Issue NFC cards</h2>
-        <p className="muted">Copy the patient form link to NFC Tools. Choose Write, add a URL record, then tap the card against your phone. Use the same link for the QR code.</p>
+        <p className="muted">Copy the patient form link to NFC Tools. Choose Write, add a URL record, then tap the card against your phone.</p>
         <form className="form-grid" onSubmit={issueCards}>
           <label htmlFor="card-partner">Referring partner<select id="card-partner" name="partnerId" required defaultValue=""><option value="" disabled>Choose partner</option>{detail.partners.filter(p => p.active).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}<option value="__new">+ New partner…</option></select></label>
           <label htmlFor="card-partner-name">New partner name<input id="card-partner-name" name="partnerName" maxLength={120} placeholder="Only for a new partner"/></label>
@@ -569,7 +567,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         </form>
         {issued.length > 0 && <div className="notice"><strong>Write these URLs to NFC tags:</strong>{issued.map(c => <div className="card-row" key={c.url}><div><strong>{c.label || "Card"}</strong><small>{c.url}</small></div><button className="secondary" onClick={() => copy(c.url)}>Copy</button></div>)}<button className="secondary" onClick={() => copy(issued.map(c => c.url).join("\n"))}>Copy all</button></div>}
         <div className="section-heading" style={{ marginTop: 24 }}><p className="eyebrow">ISSUED CARDS</p>{detail.cards.length > 0 && <button className="secondary" onClick={downloadCsv}>Download CSV</button>}</div>
-        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName} → {card.officeName}</strong><dl className="facts">{[["Status", card.active ? "Active" : "Inactive"], ["Taps", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><button className="secondary" onClick={() => copy(card.url)}>Copy NFC link</button>{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}<button className="secondary" onClick={() => void makeQr(card)}>Show QR code</button><button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button></div>{qr?.id === card.id && <div className="qr-download"><img src={qr.data} alt={`QR code for ${card.partnerName}`}/><a href={qr.data} download={`bridgeway-${card.id}.png`}>Download QR PNG</a></div>}</article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
+        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName} → {card.officeName}</strong><dl className="facts">{[["Status", card.active ? "Active" : "Inactive"], ["Taps", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><button className="secondary" onClick={() => copy(card.url)}>Copy NFC link</button>{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}<button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button></div></article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
       </section>}
       {workspaceView === "patient" && <div className="admin-settings-grid">
         <section className="card">
@@ -629,9 +627,6 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
             <p className="card-url">{patientLink}</p>
             <a href={patientLink} target="_blank" rel="noreferrer">Open patient link</a>
             <button type="button" className="secondary" onClick={() => copy(new URL(patientLink, window.location.origin).href)}>Copy patient link</button>
-            <button type="button" className="secondary" onClick={() => void makeQr({ ...routingCard, url: new URL(patientLink, window.location.origin).href, id: "patient-link" })}>Show patient QR</button>
-            {qr?.id === "patient-link" && <div className="qr-download"><img src={qr.data} alt="Patient link QR code" />
-              <a href={qr.data} download={`bridgeway-${b.businessId}-patient.png`}>Download QR PNG</a></div>}
             <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => {
               if (window.confirm("Unpublish this workspace's unique patient page? Existing NFC card links will stay active.")) updateBusiness({ patientCardCode: "" });
             }}>Unpublish patient page</button>

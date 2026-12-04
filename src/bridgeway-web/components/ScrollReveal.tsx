@@ -1,11 +1,10 @@
 "use client";
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "../lib/location";
 import { publicPaths } from "../lib/site";
 
 const targets = [
-  "main.editorial > section:not(.cover, .industry-section)",
-  "main.editorial .industry-grid > a",
+  ".marketing-industry",
   "main.bw-page > section",
   ".walkthrough > *",
 ].join(", ");

@@ -13,9 +13,13 @@ test("staff sign-in opens the provider chooser before starting authentication", 
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
-test("the homepage has customer paths for both industries and one walkthrough form", async ({ page }) => {
+test("the homepage journey opens separate public pages with industry links", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await page.getByRole("link", { name: "Explore", exact: true }).click();
+  await expect(page).toHaveURL(/\/how-it-works$/);
+  await page.getByRole("link", { name: "Explore industries" }).click();
+  await expect(page).toHaveURL(/\/industries$/);
   const main = page.getByRole("main");
   await expect(main.getByRole("link", { name: /Healthcare/ })).toHaveAttribute("href", "/industries/healthcare");
   await expect(main.getByRole("link", { name: /Trades/ })).toHaveAttribute("href", "/industries/trades");

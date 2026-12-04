@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
-import Link from "next/link";
 import { api, WORKSPACE_KEY } from "../lib/api";
 
 import { planCopy } from "../lib/plan-copy";
@@ -85,7 +84,7 @@ export default function SignupForm() {
       <h1>Corporate plans</h1>
       <p>Corporate pricing is custom. Tell us about your organization and BridgeWay will put together a quote.</p>
       <div className="bw-plan-single" id="corporate"><b>Corporate · Custom pricing</b><small>Multiple locations, custom onboarding and invoicing, arranged directly with BridgeWay.</small></div>
-      <div className="bw-signup-actions"><Link className="bw-btn bw-btn-primary" href="/#walkthrough">Request a quote</Link></div>
+      <div className="bw-signup-actions"><a className="bw-btn bw-btn-primary" href="/#walkthrough">Request a quote</a></div>
     </section>
   );
 
@@ -99,7 +98,7 @@ export default function SignupForm() {
             <b>{plan === "managed-calling" ? `${planCopy.managedCalling.name} · from $${state?.plans.managedCalling.amountUsd ?? 400}/month` : `${planCopy.workspace.name} · from $${state?.plans.workspace.amountUsd ?? 50}/month`}</b>
             <small>{plan === "managed-calling" ? "Includes Referral Workspace, plus cold calling and CRM follow-up handled by BridgeWay." : "Referral tracking, partners, staff access, reports and NFC card management."}</small>
           </div>
-          <p className="bw-plan-other">Need a different plan? <Link href="/#walkthrough">Contact BridgeWay</Link>.</p>
+          <p className="bw-plan-other">Need a different plan? <a href="/#walkthrough">Contact BridgeWay</a>.</p>
         </> : <fieldset className="bw-plan-select" disabled={fixedPlan === undefined}>
           <legend>Choose a plan</legend>
           <label className={plan === "workspace" ? "bw-plan-option selected" : "bw-plan-option"}>
@@ -110,9 +109,9 @@ export default function SignupForm() {
             <input type="radio" name="plan" value="managed-calling" checked={plan === "managed-calling"} onChange={() => choosePlan("managed-calling")} />
             <span><b>{planCopy.managedCalling.name} &middot; from ${(state?.plans.managedCalling.amountUsd ?? 400)}/month</b><small>Includes Referral Workspace, plus cold calling and CRM follow-up handled by BridgeWay.</small></span>
           </label>
-          <Link href="/#walkthrough" className="bw-plan-option">
+          <a href="/#walkthrough" className="bw-plan-option">
             <span id="corporate"><b>Corporate · Custom pricing</b><small>Request a custom quote through BridgeWay.</small></span>
-          </Link>
+          </a>
         </fieldset>}
       {error && <p role="alert" className="bw-form-alert">{error}</p>}
       {!state && !error && (
@@ -124,11 +123,11 @@ export default function SignupForm() {
       )}
       {!state && error && <div className="bw-signup-actions">
         <button className="bw-btn bw-btn-secondary" type="button" onClick={() => { setError(""); setAttempt(value => value + 1); }}>Try again</button>
-        <Link className="bw-btn bw-btn-ghost" href="/#walkthrough">Contact BridgeWay</Link>
+        <a className="bw-btn bw-btn-ghost" href="/#walkthrough">Contact BridgeWay</a>
       </div>}
       {state && !available && <div>
         <p role="status">{state.enabled ? "This plan requires help from BridgeWay to get started." : "Online checkout is currently unavailable."} Contact BridgeWay and we will send you a setup link.</p>
-        <Link className="bw-btn bw-btn-primary" href="/#walkthrough">Contact BridgeWay</Link>
+        <a className="bw-btn bw-btn-primary" href="/#walkthrough">Contact BridgeWay</a>
       </div>}
       {available && !state?.signedIn && <>
         <p>Sign in with the account you will use to manage your business.</p>
