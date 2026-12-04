@@ -36,7 +36,7 @@ test("public content stays visible when an observer never reports an intersectio
   await expect(form).toHaveCSS("opacity", "1");
   await expect(page).toHaveURL(/#walkthrough$/);
   await page.emulateMedia({ media: "print" });
-  await expect(page.locator(".home-cover > img")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".home-cover-image > img")).toHaveCSS("animation-name", "none");
   await expect(form).toHaveCSS("opacity", "1");
 });
 
