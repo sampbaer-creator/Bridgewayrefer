@@ -151,6 +151,28 @@ test("story carousel arrows stay centered and usable at desktop and mobile width
   }
 });
 
+test("the story dialog traps focus and makes the page background inert", async ({ page }) => {
+  await page.goto("/");
+  const trigger = page.locator("#stories button[class*='storyCard']").first();
+  await trigger.click();
+
+  const dialog = page.getByRole("dialog");
+  const close = dialog.getByRole("button", { name: "Close story" });
+  const conversation = dialog.getByRole("link", { name: /Start a conversation/ });
+  await expect(close).toBeFocused();
+  await expect(page.locator("main > section").first()).toHaveJSProperty("inert", true);
+
+  await page.keyboard.press("Shift+Tab");
+  await expect(conversation).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+
+  await close.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(page.locator("main > section").first()).toHaveJSProperty("inert", false);
+});
+
 test("public content stays visible when an observer never reports an intersection", async ({ page }) => {
   await page.addInitScript(() => {
     window.IntersectionObserver = class {

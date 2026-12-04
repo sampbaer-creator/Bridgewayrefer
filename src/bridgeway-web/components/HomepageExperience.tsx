@@ -94,6 +94,7 @@ export default function HomepageExperience({
   const { replayKey } = useLabControls();
   const reducedMotion = useReducedMotion();
   const cardsRef = useRef<HTMLDivElement>(null);
+  const caseDialogRef = useRef<HTMLDivElement>(null);
   const caseCloseRef = useRef<HTMLButtonElement>(null);
   const caseTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [solutionsOpen, setSolutionsOpen] = useState(false);
@@ -118,10 +119,23 @@ export default function HomepageExperience({
   useEffect(() => {
     if (!selectedStory) return;
     const previousOverflow = document.body.style.overflow;
+    const previousInert = new Map<HTMLElement, boolean>();
     document.body.style.overflow = "hidden";
     caseCloseRef.current?.focus();
+    let branch: HTMLElement | null = caseDialogRef.current;
+    while (branch?.parentElement) {
+      const parent = branch.parentElement;
+      for (const sibling of Array.from(parent.children)) {
+        if (sibling === branch || !(sibling instanceof HTMLElement)) continue;
+        previousInert.set(sibling, sibling.inert);
+        sibling.inert = true;
+      }
+      if (parent === document.body) break;
+      branch = parent;
+    }
     return () => {
       document.body.style.overflow = previousOverflow;
+      for (const [element, wasInert] of previousInert) element.inert = wasInert;
       caseTriggerRef.current?.focus();
     };
   }, [selectedStory]);
@@ -698,6 +712,7 @@ export default function HomepageExperience({
             }}
           >
             <motion.div
+              ref={caseDialogRef}
               className={styles.storyDialog}
               role="dialog"
               aria-modal="true"
@@ -706,6 +721,26 @@ export default function HomepageExperience({
               initial={{ opacity: 0, y: 18, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              onKeyDown={(event) => {
+                if (event.key !== "Tab") return;
+                const focusable = Array.from(
+                  event.currentTarget.querySelectorAll<HTMLElement>(
+                    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                  ),
+                ).filter((element) => element.getClientRects().length > 0);
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (!first || !last) {
+                  event.preventDefault();
+                  event.currentTarget.focus();
+                } else if (event.shiftKey && document.activeElement === first) {
+                  event.preventDefault();
+                  last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                  event.preventDefault();
+                  first.focus();
+                }
+              }}
             >
               <div className={styles.dialogImage}>
                 <Image src={selectedStory.image} alt={selectedStory.alt} fill sizes="(max-width: 680px) 100vw, 580px" />

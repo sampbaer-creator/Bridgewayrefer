@@ -56,6 +56,12 @@ body :is(.public-nav .about-menu[open] > div, .account-menu .account-menu-panel[
   box-shadow: var(--material-lift);
 }
 body .public-nav .about-menu[open] > div { margin-top: 8px; padding: 8px; }
+body .public-nav .about-menu[open] > div::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0 auto;
+  height: 8px;
+}
 
 body .staff-shell.phase-one.workspace-v3 .staff-sidebar[data-glass="rail"],
 body .admin-console.phase-one.platform-v3 .section-nav.admin-tabs[data-glass="rail"] {

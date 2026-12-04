@@ -34,7 +34,21 @@ test("the About dropdown opens on hover and remains keyboard accessible", async 
   const summary = about.locator("summary");
   await summary.hover();
   await expect(about).toHaveJSProperty("open", true);
-  await expect(about.getByRole("link", { name: "FAQ" })).toBeVisible();
+  const faq = about.getByRole("link", { name: "FAQ" });
+  await expect(faq).toBeVisible();
+
+  const summaryBox = await summary.boundingBox();
+  const faqBox = await faq.boundingBox();
+  if (!summaryBox || !faqBox) throw new Error("The About dropdown is not rendered");
+  await page.mouse.move(
+    (summaryBox.x + summaryBox.width / 2),
+    (summaryBox.y + summaryBox.height + faqBox.y) / 2,
+    { steps: 4 },
+  );
+  await expect(about).toHaveJSProperty("open", true);
+  await page.mouse.move(faqBox.x + faqBox.width / 2, faqBox.y + faqBox.height / 2, { steps: 4 });
+  await expect(faq).toBeVisible();
+  await expect(about).toHaveJSProperty("open", true);
 
   await page.mouse.move(10, 800);
   await expect(about).toHaveJSProperty("open", false);
