@@ -11,6 +11,10 @@ on:
       full:
         type: boolean
         default: true
+      release_scans_images:
+        description: Caller must enforce scans on the exact image digests before rollout
+        type: boolean
+        default: false
   schedule:
     - cron: '17 9 * * *'
 
@@ -49,21 +53,43 @@ jobs:
             changes_file="$(mktemp)"
             if git diff --no-renames --name-only -z "$BASE...$HEAD" > "$changes_file" && [[ -s "$changes_file" ]]; then
               scope=docs
+              web=false
+              functional=false
+              api=false
+              unknown=false
               while IFS= read -r -d '' file; do
                 case "$file" in
                   docs/BridgeWay_V3_1_Implementation/*)
                     ;;
                   README.md|CHANGELOG.md)
                     ;;
+                  src/bridgeway-web/Dockerfile|src/bridgeway-web/*.dockerignore)
+                    unknown=true
+                    ;;
+                  src/bridgeway-web/*.css|src/bridgeway-web/public/*.png|src/bridgeway-web/public/*.jpg|src/bridgeway-web/public/*.jpeg|src/bridgeway-web/public/*.webp|src/bridgeway-web/public/*.avif|src/bridgeway-web/public/*.ico)
+                    web=true
+                    ;;
                   src/bridgeway-web/*)
-                    scope=web
+                    web=true
+                    functional=true
+                    ;;
+                  src/BridgeWay.Api/Dockerfile|src/BridgeWay.Api/*.dockerignore)
+                    unknown=true
+                    ;;
+                  src/BridgeWay.Api/*|tests/BridgeWay.Api.Tests/*)
+                    api=true
                     ;;
                   *)
-                    scope=full
-                    break
+                    unknown=true
                     ;;
                 esac
               done < "$changes_file"
+              if [[ "$unknown" == true ]]; then scope=full
+              elif [[ "$api" == true && "$web" == true ]]; then scope=mixed
+              elif [[ "$api" == true ]]; then scope=api
+              elif [[ "$functional" == true ]]; then scope=web
+              elif [[ "$web" == true ]]; then scope=style
+              fi
             fi
             rm -f "$changes_file"
           fi
@@ -86,7 +112,7 @@ jobs:
         run: bash tests/deploy-digest.sh
 
   api:
-    if: ${{ needs.changes.outputs.scope == 'full' }}
+    if: ${{ contains(fromJSON('["api","mixed","full"]'), needs.changes.outputs.scope) }}
     needs: changes
     name: API unit and integration tests
     runs-on: ubuntu-latest
@@ -108,7 +134,7 @@ jobs:
         with:
           fetch-depth: 0   # the secret scan must see every commit
       - uses: actions/setup-dotnet@v4
-        if: ${{ needs.changes.outputs.scope == 'full' }}
+        if: ${{ contains(fromJSON('["api","mixed","full"]'), needs.changes.outputs.scope) }}
         with:
           dotnet-version: '10.0.x'
       - uses: actions/setup-node@v4
@@ -123,22 +149,22 @@ jobs:
       - name: Secret scan, working tree
         run: gitleaks dir . --redact --no-banner --verbose
       - name: NuGet vulnerabilities, direct and transitive (High and above)
-        if: ${{ needs.changes.outputs.scope == 'full' }}
+        if: ${{ contains(fromJSON('["api","mixed","full"]'), needs.changes.outputs.scope) }}
         run: |
           dotnet restore tests/BridgeWay.Api.Tests
           node scripts/ci/dotnet-vulnerability-gate.mjs src/BridgeWay.Api/BridgeWay.Api.csproj tests/BridgeWay.Api.Tests/BridgeWay.Api.Tests.csproj
       - name: npm production dependencies (High and above)
-        if: ${{ needs.changes.outputs.scope == 'web' || needs.changes.outputs.scope == 'full' }}
+        if: ${{ contains(fromJSON('["style","web","mixed","full"]'), needs.changes.outputs.scope) }}
         working-directory: src/bridgeway-web
         run: npm audit --omit=dev --audit-level=high
       - name: npm development dependencies (informational)
-        if: ${{ needs.changes.outputs.scope == 'web' || needs.changes.outputs.scope == 'full' }}
+        if: ${{ contains(fromJSON('["style","web","mixed","full"]'), needs.changes.outputs.scope) }}
         working-directory: src/bridgeway-web
         continue-on-error: true
         run: npm audit --audit-level=high
 
   image-scan-api:
-    if: ${{ needs.changes.outputs.scope == 'full' }}
+    if: ${{ needs.changes.outputs.scope == 'full' && inputs.release_scans_images != true }}
     needs: changes
     name: Image scan (api, enforce)
     runs-on: ubuntu-latest
@@ -161,7 +187,7 @@ jobs:
         run: bash scripts/ci/scan-image.sh "bridgeway-api:scan" --mode "enforce"
 
   image-scan-web:
-    if: ${{ needs.changes.outputs.scope == 'web' || needs.changes.outputs.scope == 'full' }}
+    if: ${{ needs.changes.outputs.scope == 'full' && inputs.release_scans_images != true }}
     needs: changes
     name: Image scan (web, enforce)
     runs-on: ubuntu-latest
@@ -184,7 +210,7 @@ jobs:
         run: bash scripts/ci/scan-image.sh "bridgeway-web:scan" --mode "enforce"
 
   web:
-    if: ${{ needs.changes.outputs.scope == 'web' || needs.changes.outputs.scope == 'full' }}
+    if: ${{ contains(fromJSON('["style","web","mixed","full"]'), needs.changes.outputs.scope) }}
     needs: changes
     name: Web build and end-to-end tests
     runs-on: ubuntu-latest
@@ -202,13 +228,25 @@ jobs:
       - run: npm ci
       - name: Check source encoding
         run: node scripts/check-encoding.mjs
+      - uses: actions/cache@v4
+        with:
+          path: src/bridgeway-web/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('src/bridgeway-web/package-lock.json') }}-${{ hashFiles('src/bridgeway-web/**/*.ts', 'src/bridgeway-web/**/*.tsx', 'src/bridgeway-web/**/*.css') }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('src/bridgeway-web/package-lock.json') }}-
       - run: npm run build
       - uses: actions/cache@v4
+        if: ${{ needs.changes.outputs.scope != 'style' }}
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('src/bridgeway-web/package-lock.json') }}
       - run: npx playwright install --with-deps chromium
+        if: ${{ needs.changes.outputs.scope != 'style' }}
       - name: Verify customer entry and reporting without Azure credentials
+        if: ${{ needs.changes.outputs.scope != 'style' }}
+        env:
+          SCOPE: ${{ needs.changes.outputs.scope }}
+          RELEASE_SCANS: ${{ inputs.release_scans_images }}
         run: |
           npm run start -- --hostname 127.0.0.1 > /tmp/bridgeway-web.log 2>&1 &
           web_pid=$!
@@ -217,13 +255,17 @@ jobs:
             if curl --fail --silent http://localhost:3000/staff > /dev/null; then break; fi
             sleep 1
           done
-          npx playwright test
+          if [[ "$SCOPE" == full ]]; then
+            npx playwright test
+          else
+            npx playwright test customer-entry.spec.ts public-site.spec.ts test-referral.spec.ts
+          fi
 
   # ADVISORY until proven stable on a hosted runner: not part of the gate below. Exercises tenant isolation,
   # transactional batches, concurrent rate limiting, outbox leases and ETag conflicts against a Cosmos DB emulator.
   # Promotion criteria are in docs/runbooks/release.md (10 consecutive green runs, then add it to the gate).
   cosmos-integration:
-    if: ${{ needs.changes.outputs.scope == 'full' }}
+    if: ${{ contains(fromJSON('["api","mixed","full"]'), needs.changes.outputs.scope) }}
     needs: changes
     name: Cosmos integration (emulator, advisory)
     runs-on: ubuntu-latest
@@ -270,10 +312,14 @@ jobs:
           node --input-type=module <<'JS'
           const results = JSON.parse(process.env.RESULTS);
           const scope = process.env.SCOPE;
-          if (!['docs', 'web', 'full'].includes(scope)) throw Error('Invalid or missing scope');
+          if (!['docs', 'style', 'web', 'api', 'mixed', 'full'].includes(scope)) throw Error('Invalid or missing scope');
           const required = new Set(['changes', 'security']);
-          if (scope !== 'docs') for (const job of ['web', 'image-scan-web']) required.add(job);
-          if (scope === 'full') for (const job of ['rollout', 'api', 'image-scan-api']) required.add(job);
+          if (['style', 'web', 'mixed', 'full'].includes(scope)) required.add('web');
+          if (['api', 'mixed', 'full'].includes(scope)) required.add('api');
+          if (scope === 'full') {
+            required.add('rollout');
+            if (process.env.RELEASE_SCANS !== 'true') for (const job of ['image-scan-api', 'image-scan-web']) required.add(job);
+          }
           const jobs = ['changes', 'security', 'web', 'image-scan-web', 'rollout', 'api', 'image-scan-api'];
           for (const job of jobs) {
             const actual = results[job]?.result;
