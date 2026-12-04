@@ -1,13 +1,18 @@
 name: Verify C# and React
 
 # Runs on pull requests to main, on demand, and as a reusable gate called by the production deployment workflow.
-# The single job named "Verification gate" is the one status to require in branch protection: it fails unless every
-# blocking job succeeded (a failed, cancelled or skipped job all count as failure).
+# The required Verification gate validates every selected job and rejects unexpected skips.
 on:
   pull_request:
     branches: [main]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: true
+  schedule:
+    - cron: '17 9 * * *'
 
 permissions:
   contents: read
@@ -19,7 +24,55 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Detect change scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Classify changes conservatively
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          FULL: ${{ inputs.full }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          scope=full
+          if [[ "$EVENT" == pull_request && "$FULL" != true && -n "$BASE" && -n "$HEAD" ]]; then
+            changes_file="$(mktemp)"
+            if git diff --no-renames --name-only -z "$BASE...$HEAD" > "$changes_file" && [[ -s "$changes_file" ]]; then
+              scope=docs
+              while IFS= read -r -d '' file; do
+                case "$file" in
+                  docs/BridgeWay_V3_1_Implementation/*)
+                    ;;
+                  README.md|CHANGELOG.md)
+                    ;;
+                  src/bridgeway-web/*)
+                    scope=web
+                    ;;
+                  *)
+                    scope=full
+                    break
+                    ;;
+                esac
+              done < "$changes_file"
+            fi
+            rm -f "$changes_file"
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Verification scope: $scope" >> "$GITHUB_STEP_SUMMARY"
+
   rollout:
+    if: ${{ needs.changes.outputs.scope == 'full' }}
+    needs: changes
     name: Rollout scripts
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -33,6 +86,8 @@ jobs:
         run: bash tests/deploy-digest.sh
 
   api:
+    if: ${{ needs.changes.outputs.scope == 'full' }}
+    needs: changes
     name: API unit and integration tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -44,6 +99,7 @@ jobs:
       - run: dotnet test tests/BridgeWay.Api.Tests --configuration Release
 
   security:
+    needs: changes
     name: Security checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -52,6 +108,7 @@ jobs:
         with:
           fetch-depth: 0   # the secret scan must see every commit
       - uses: actions/setup-dotnet@v4
+        if: ${{ needs.changes.outputs.scope == 'full' }}
         with:
           dotnet-version: '10.0.x'
       - uses: actions/setup-node@v4
@@ -66,31 +123,26 @@ jobs:
       - name: Secret scan, working tree
         run: gitleaks dir . --redact --no-banner --verbose
       - name: NuGet vulnerabilities, direct and transitive (High and above)
+        if: ${{ needs.changes.outputs.scope == 'full' }}
         run: |
           dotnet restore tests/BridgeWay.Api.Tests
           node scripts/ci/dotnet-vulnerability-gate.mjs src/BridgeWay.Api/BridgeWay.Api.csproj tests/BridgeWay.Api.Tests/BridgeWay.Api.Tests.csproj
       - name: npm production dependencies (High and above)
+        if: ${{ needs.changes.outputs.scope == 'web' || needs.changes.outputs.scope == 'full' }}
         working-directory: src/bridgeway-web
         run: npm audit --omit=dev --audit-level=high
       - name: npm development dependencies (informational)
+        if: ${{ needs.changes.outputs.scope == 'web' || needs.changes.outputs.scope == 'full' }}
         working-directory: src/bridgeway-web
         continue-on-error: true
         run: npm audit --audit-level=high
 
-  image-scan:
-    name: Image scan (${{ matrix.image }}, ${{ matrix.mode }})
+  image-scan-api:
+    if: ${{ needs.changes.outputs.scope == 'full' }}
+    needs: changes
+    name: Image scan (api, enforce)
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - image: api
-            dockerfile: src/BridgeWay.Api/Dockerfile
-            mode: enforce
-          - image: web
-            dockerfile: src/bridgeway-web/Dockerfile
-            mode: enforce
     steps:
       - uses: actions/checkout@v4
       - name: Cache the Trivy vulnerability database
@@ -104,11 +156,36 @@ jobs:
       - name: Install pinned scanners (SHA-256 verified)
         run: bash scripts/ci/install-security-tools.sh
       - name: Build the image exactly as production does
-        run: docker build --file "${{ matrix.dockerfile }}" --tag "bridgeway-${{ matrix.image }}:scan" .
+        run: docker build --file "src/BridgeWay.Api/Dockerfile" --tag "bridgeway-api:scan" .
       - name: Scan for fixable HIGH and CRITICAL vulnerabilities
-        run: bash scripts/ci/scan-image.sh "bridgeway-${{ matrix.image }}:scan" --mode "${{ matrix.mode }}"
+        run: bash scripts/ci/scan-image.sh "bridgeway-api:scan" --mode "enforce"
+
+  image-scan-web:
+    if: ${{ needs.changes.outputs.scope == 'web' || needs.changes.outputs.scope == 'full' }}
+    needs: changes
+    name: Image scan (web, enforce)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache the Trivy vulnerability database
+        id: day
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ steps.day.outputs.day }}
+          restore-keys: trivy-db-
+      - name: Install pinned scanners (SHA-256 verified)
+        run: bash scripts/ci/install-security-tools.sh
+      - name: Build the image exactly as production does
+        run: docker build --file "src/bridgeway-web/Dockerfile" --tag "bridgeway-web:scan" .
+      - name: Scan for fixable HIGH and CRITICAL vulnerabilities
+        run: bash scripts/ci/scan-image.sh "bridgeway-web:scan" --mode "enforce"
 
   web:
+    if: ${{ needs.changes.outputs.scope == 'web' || needs.changes.outputs.scope == 'full' }}
+    needs: changes
     name: Web build and end-to-end tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -126,6 +203,10 @@ jobs:
       - name: Check source encoding
         run: node scripts/check-encoding.mjs
       - run: npm run build
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('src/bridgeway-web/package-lock.json') }}
       - run: npx playwright install --with-deps chromium
       - name: Verify customer entry and reporting without Azure credentials
         run: |
@@ -142,6 +223,8 @@ jobs:
   # transactional batches, concurrent rate limiting, outbox leases and ETag conflicts against a Cosmos DB emulator.
   # Promotion criteria are in docs/runbooks/release.md (10 consecutive green runs, then add it to the gate).
   cosmos-integration:
+    if: ${{ needs.changes.outputs.scope == 'full' }}
+    needs: changes
     name: Cosmos integration (emulator, advisory)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -175,12 +258,27 @@ jobs:
   verify-gate:
     name: Verification gate
     if: always()
-    needs: [rollout, api, security, image-scan, web]
+    needs: [changes, rollout, api, security, image-scan-api, image-scan-web, web]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - name: Require every blocking job to succeed
+      - name: Require exactly the selected checks to succeed
         env:
           RESULTS: ${{ toJSON(needs) }}
-        run: node scripts/ci/require-success.mjs
+          SCOPE: ${{ needs.changes.outputs.scope }}
+        run: |
+          node --input-type=module <<'JS'
+          const results = JSON.parse(process.env.RESULTS);
+          const scope = process.env.SCOPE;
+          if (!['docs', 'web', 'full'].includes(scope)) throw Error('Invalid or missing scope');
+          const required = new Set(['changes', 'security']);
+          if (scope !== 'docs') for (const job of ['web', 'image-scan-web']) required.add(job);
+          if (scope === 'full') for (const job of ['rollout', 'api', 'image-scan-api']) required.add(job);
+          const jobs = ['changes', 'security', 'web', 'image-scan-web', 'rollout', 'api', 'image-scan-api'];
+          for (const job of jobs) {
+            const actual = results[job]?.result;
+            const expected = required.has(job) ? 'success' : 'skipped';
+            if (actual !== expected) throw Error(job + ': expected ' + expected + ', got ' + actual);
+            console.log(job + ': ' + actual);
+          }
+          JS
