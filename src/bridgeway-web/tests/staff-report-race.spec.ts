@@ -155,8 +155,12 @@ test("activity chart changes views without changing the report and honors reduce
   await dashboard(page);
   await page.evaluate(() => { location.hash = "overview"; });
 
-  const chart = page.getByRole("region", { name: "Referral activity", exact: true }).last();
-  await expect(chart.getByText("22 Referral link opens")).toBeVisible();
+  const metrics = page.getByRole("region", { name: "Monthly workspace metrics", exact: true });
+  const chart = page.getByRole("region", { name: "Referral activity", exact: true });
+  const linkOpens = metrics.getByRole("heading", { name: "Referral link opens" }).locator("..");
+  await expect(linkOpens).toContainText("22");
+  const submissions = metrics.getByRole("heading", { name: "Submissions" }).locator("..");
+  await expect(submissions).toContainText("11");
   await expect(chart.getByText("11 submissions")).toBeVisible();
   await chart.getByText("View chart data").click();
   for (const [view, mark] of [["Dots", "g.v3-chart-mark circle"], ["Line", ".v3-chart-point"], ["Bars", "g.v3-chart-mark rect"]]) {
@@ -165,7 +169,7 @@ test("activity chart changes views without changing the report and honors reduce
     await expect(control).toHaveAttribute("aria-pressed", "true");
     const item = chart.locator(mark).first();
     await expect(item).toBeVisible();
-    if (view === "Line") await expect(chart.locator("polyline")).toHaveCount(2);
+    if (view === "Line") await expect(chart.locator("polyline")).toHaveCount(1);
     expect(await item.evaluate(element => getComputedStyle(element).animationName)).toBe("none");
     await expect(chart.getByText("11 submissions")).toBeVisible();
   }
@@ -177,9 +181,8 @@ test("overview activity opens the referral in place and restores focus", async (
   await page.setViewportSize({ width: 1440, height: 960 });
   await dashboard(page, true);
   await page.evaluate(() => { location.hash = "overview"; });
-  const activity = page.getByRole("region", { name: "Referral activity", exact: true }).first();
+  const activity = page.getByRole("region", { name: "Monthly workspace metrics", exact: true });
   await expect(activity.getByRole("heading", { name: "Submissions", exact: true })).toBeVisible();
-  await page.getByText("Recent referrals and follow-up", { exact: true }).click();
   const row = page.getByRole("region", { name: "Recent activity" }).getByRole("button", { name: /Jordan Lee/ });
   await expect(row).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Workspace sections", exact: true })).toBeVisible();
@@ -219,7 +222,7 @@ test("overview distinguishes an all-zero report from chart loading", async ({ pa
   });
   await page.evaluate(() => { location.hash = "overview"; });
   await page.getByLabel("Overview month").selectOption("2026-10");
-  const chart = page.getByRole("region", { name: "Referral activity", exact: true }).last();
+  const chart = page.getByRole("region", { name: "Referral activity", exact: true });
   await expect(chart.getByText("No referral activity in this period")).toBeVisible();
   await expect(chart.getByText("0 submissions")).toBeVisible();
   await expect(chart.locator(".v3-chart-mark, .v3-chart-line")).toHaveCount(0);

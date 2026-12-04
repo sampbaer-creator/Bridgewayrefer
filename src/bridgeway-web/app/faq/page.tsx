@@ -1,3 +1,5 @@
+import { ChevronDown } from "lucide-react";
+
 export const metadata = { title: "Frequently asked questions" };
 const questions = [
 ["Does the customer need an app?", "No. Tapping the NFC card opens the form in the phone’s browser."],
@@ -9,4 +11,4 @@ const questions = [
 ["Where do staff sign in?", "Choose Microsoft or Google using the email invited to your workspace."],
 ["Where do we manage billing?", "Workspace administrators can review billing and available subscription management options in the workspace."]
 ];
-export default function Page() { return <main className="editorial-article faq-page" id="main-content"><p className="eyebrow">Good to know</p><h1>Frequently asked questions</h1><p>From the first tap to your team’s next call.</p>{questions.map(([q,a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}<p>Still have a question? <a href="/contact">Talk to BridgeWay →</a></p></main>; }
+export default function Page() { return <main className="editorial-article faq-page" id="main-content"><p className="eyebrow">Good to know</p><h1>Frequently asked questions</h1><p>From the first tap to your team’s next call.</p>{questions.map(([q,a]) => <details key={q}><summary>{q}<ChevronDown size={18} aria-hidden="true" /></summary><p>{a}</p></details>)}<p>Still have a question? <a href="/contact">Talk to BridgeWay →</a></p></main>; }

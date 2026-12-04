@@ -447,7 +447,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     <nav id="platform-section-navigation" data-glass="rail" className="section-nav admin-tabs" aria-label="Admin sections">
       <div className="platform-brand">
         <a className="admin-rail-brand" href="/" aria-label="BridgeWayRefer home"><img src="/brand-logo.png" alt="" /></a>
-        <button className="platform-collapse" type="button" aria-label={railCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-controls="admin-navigation" aria-expanded={!railCollapsed} onClick={() => setRailCollapsed(!railCollapsed)}>
+        <button className="platform-collapse" type="button" aria-label={railCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-controls="platform-section-navigation" aria-expanded={!railCollapsed} onClick={() => setRailCollapsed(!railCollapsed)}>
           {railCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
       </div>
@@ -594,10 +594,10 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     </section>}
     {tab === "businesses" && totals && <section className="phase-business-summary" aria-label="Platform activity">
       <div className="phase-metrics" role="group" aria-label="Platform metrics">
-        <DashboardMetric label="Businesses" value={totals.businesses} primary />
-        <DashboardMetric label="Live intake" value={businesses.filter(business => liveState(business, session) === "Live").length} />
-        <DashboardMetric label="NFC setup needed" value={cardSetupBusinesses.length} />
-        <DashboardMetric label="Past-due subscriptions" value={pipeline[2].count} />
+        <DashboardMetric label="Businesses" icon={Building2} value={totals.businesses} primary />
+        <DashboardMetric label="Live intake" icon={Inbox} value={businesses.filter(business => liveState(business, session) === "Live").length} />
+        <DashboardMetric label="NFC setup needed" icon={Radio} value={cardSetupBusinesses.length} />
+        <DashboardMetric label="Past-due subscriptions" icon={CreditCard} value={pipeline[2].count} />
       </div>
     </section>}
 
@@ -912,7 +912,11 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
           {b.hasStripeSubscription
             ? <AdminStripeSubscription key={b.businessId} businessId={b.businessId} />
             : <p className="muted">No Stripe subscription linked.</p>}
-          <div className="billing-actions"><button className="secondary" disabled={Boolean(busy)} onClick={() => updateBusiness({ acceptReferrals: !b.acceptReferrals })}>{b.acceptReferrals ? "Turn intake off" : "Turn intake on"}</button><button className="secondary" disabled={busy === "update"} onClick={() => updateBusiness({ suspended: !b.suspended })}>{b.suspended ? "Reactivate business" : "Suspend business"}</button><button className="secondary" disabled={busy === "update"} onClick={() => updateBusiness({ billingExempt: !b.billingExempt })}>{b.billingExempt ? "Require payment" : "Mark billing exempt"}</button></div>
+          <div className="billing-actions">
+            <button className="secondary" disabled={Boolean(busy)} onClick={() => updateBusiness({ acceptReferrals: !b.acceptReferrals })}>{b.acceptReferrals ? "Turn intake off" : "Turn intake on"}</button>
+            <button className="secondary" disabled={busy === "update"} onClick={() => updateBusiness({ suspended: !b.suspended })}>{b.suspended ? "Reactivate business" : "Suspend business"}</button>
+            <button className="secondary" disabled={busy === "update"} onClick={() => updateBusiness({ billingExempt: !b.billingExempt })}>{b.billingExempt ? "Require payment" : "Mark billing exempt"}</button>
+          </div>
           <form className="inline" onSubmit={saveAlert}><label htmlFor="admin-alert">Alert email<input id="admin-alert" name="alertEmail" type="email" maxLength={254} defaultValue={b.alertEmail} key={b.etag}/></label><button className="secondary" disabled={busy === "update"}>Save</button></form>
         </section>
         <section className="card">
@@ -981,7 +985,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
           <label htmlFor="new-name">Business name<input id="new-name" name="name" required maxLength={120}/></label>
           <label htmlFor="new-admin">Business admin email<input id="new-admin" name="adminEmail" type="email" required maxLength={254}/></label>
           <label htmlFor="new-alert">Alert email (optional)<input id="new-alert" name="alertEmail" type="email" maxLength={254} placeholder="Defaults to admin email"/></label>
-          <label className="check span-two"><input type="checkbox" name="billingExempt"/><span>Billing exempt (pilot or comped account). Otherwise intake opens after they subscribe.</span></label>
+          <label className="check span-two"><input className="bw-admin-check" type="checkbox" name="billingExempt"/><span>Billing exempt (pilot or comped account). Otherwise intake opens after they subscribe.</span></label>
           <button className="primary span-two" disabled={busy === "business"}>Create business</button>
         </form>
       </section>

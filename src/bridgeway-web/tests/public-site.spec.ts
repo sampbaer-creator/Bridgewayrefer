@@ -26,6 +26,27 @@ test("the shared public header keeps its position across routes", async ({ page 
   }
 });
 
+test("the About dropdown opens on hover and remains keyboard accessible", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const about = page.locator(".public-nav .about-menu");
+  const summary = about.locator("summary");
+  await summary.hover();
+  await expect(about).toHaveJSProperty("open", true);
+  await expect(about.getByRole("link", { name: "FAQ" })).toBeVisible();
+
+  await page.mouse.move(10, 800);
+  await expect(about).toHaveJSProperty("open", false);
+
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(about).toHaveJSProperty("open", true);
+  await page.keyboard.press("Escape");
+  await expect(about).toHaveJSProperty("open", false);
+  await expect(summary).toBeFocused();
+});
+
 test("the mobile menu restores focus and navigates to homepage anchors", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/industries/trades");

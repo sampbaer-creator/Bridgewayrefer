@@ -1,0 +1,19 @@
+const widths = [480, 800, 1440, 1920] as const;
+
+export default function BridgePhoto({ photo, alt = "", className }: {
+  photo: string;
+  alt?: string;
+  className?: string;
+}) {
+  const source = (width: number) => `/photos/heroes/${photo}-${width}.webp`;
+  return (
+    <img
+      className={className}
+      src={source(800)}
+      srcSet={widths.map(width => `${source(width)} ${width}w`).join(", ")}
+      sizes="100vw"
+      alt={alt}
+      fetchPriority="high"
+    />
+  );
+}

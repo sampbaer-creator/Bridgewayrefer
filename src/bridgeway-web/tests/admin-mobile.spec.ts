@@ -3,13 +3,17 @@ import { expect, test } from "@playwright/test";
 for (const width of [320, 390, 768]) {
   test(`admin navigation and sections fit at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 740 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.route("**/api/admin/**", route => {
       const path = new URL(route.request().url()).pathname;
       switch (path) {
         case "/api/admin/session":
           return route.fulfill({ json: { acceptingGlobally: true } });
         case "/api/admin/businesses":
-          return route.fulfill({ json: { businesses: [{ businessId: "workspace-demo", name: "An exceptionally long fictional workspace name", billingStatus: "not_configured", cards: 0, taps: 0, referrals: 0 }] } });
+          return route.fulfill({ json: {
+            businesses: [{ businessId: "workspace-demo", name: "An exceptionally long fictional workspace name", billingStatus: "not_configured", cards: 0, taps: 0, referrals: 0 }],
+            totals: { businesses: 1, cards: 0, taps: 0, referrals: 0 },
+          } });
         case "/api/admin/businesses/workspace-demo":
           return route.fulfill({ json: { business: { businessId: "workspace-demo", name: "An exceptionally long fictional workspace name", billingStatus: "not_configured" }, cards: [], partners: [], offices: [], members: [], invitations: [] } });
         case "/api/admin/businesses/workspace-demo/activity":
@@ -32,6 +36,27 @@ for (const width of [320, 390, 768]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     };
     await expect(page.getByRole("heading", { name: "Workspace directory" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Platform metrics" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Billing status" })).toBeVisible();
+    const railUsesBrandColor = await page.evaluate(() => {
+      const root = document.querySelector(".admin-console");
+      const rail = document.querySelector(".admin-tabs");
+      if (!root || !rail) return false;
+      const color = getComputedStyle(root).getPropertyValue("--phase-rail").trim();
+      const probe = document.createElement("span");
+      probe.style.color = color;
+      document.body.append(probe);
+      const resolvedColor = getComputedStyle(probe).color;
+      probe.remove();
+      return getComputedStyle(rail).backgroundColor === resolvedColor;
+    });
+    expect(railUsesBrandColor).toBe(true);
+    if (width === 320) {
+      await expect(page.locator(".admin-page-heading")).toHaveCSS("animation-name", "platform-arrive");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(page.locator(".admin-page-heading")).toHaveCSS("animation-name", "none");
+    }
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     if (width === 390) await page.screenshot({ path: testInfo.outputPath("admin-directory.png") });
     await fits();

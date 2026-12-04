@@ -50,7 +50,7 @@ test("a walkthrough request needs no login and keeps its idempotency key after a
     expect(body).toMatchObject({ name: "Fictional User", businessName: "Fictional Practice", phone: "(801) 555-0100", consent: true });
     await route.fulfill(ids.length === 1 ? { status: 503, json: { error: "Please retry" } } : { status: 202, json: { ok: true } });
   });
-  await page.goto("/contact");
+  await page.goto("/#walkthrough");
   await page.getByLabel("Your name").fill("Fictional User");
   await page.getByLabel("Work email").fill("fictional@example.invalid");
   await page.getByLabel("Practice or business").fill("Fictional Practice");

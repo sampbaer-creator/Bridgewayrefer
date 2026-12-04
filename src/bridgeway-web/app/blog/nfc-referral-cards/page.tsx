@@ -1,3 +1,5 @@
+import EditorialPhoto from "../../../components/EditorialPhoto";
+
 export const metadata = { title: "NFC Referral Cards Explained", description: "NFC referral cards open a branded form on a compatible phone. You can also share the referral link directly.", alternates: { canonical: "/blog/nfc-referral-cards" } };
 
 export default function Page() {
@@ -5,6 +7,7 @@ export default function Page() {
     <h1>NFC Referral Cards Explained</h1>
     <a href="/blog">← All field notes</a>
     <p>NFC referral cards open a branded form on a compatible phone. You can also share the referral link directly.</p>
+    <EditorialPhoto src="/photos/referral-handoff.jpg" />
     <h2>Use a partner-specific link</h2>
     <p>Assign the link to the partner and destination before writing the card. Each form submission can then carry the referral source.</p>
     <h2>Test the tap and referral link</h2>

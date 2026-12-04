@@ -156,7 +156,12 @@ main.admin-console.phase-one.platform-rail-collapsed { --platform-rail: 76px; }
   border-radius: 8px;
   padding-inline: 12px;
 }
-.platform-v3 .platform-directory-actions .admin-primary-action { background: var(--phase-ink); color: var(--phase-paper); }
+.platform-v3 .platform-directory-actions .admin-primary-action {
+  border-color: transparent;
+  background: var(--phase-ink);
+  color: var(--phase-paper);
+  box-shadow: inset 0 1px 0 rgb(253 253 254 / 16%), 0 2px 6px rgb(31 38 49 / 12%);
+}
 .platform-v3 #admin-businesses .admin-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .platform-v3 #admin-businesses .admin-filters :is(input, select) { min-height: 48px; background: var(--phase-paper); border-radius: 8px; }
 .platform-v3 .platform-search { position: relative; flex: 1 1 260px; max-width: 380px; min-width: 0; }
@@ -174,6 +179,18 @@ main.admin-console.phase-one.platform-rail-collapsed { --platform-rail: 76px; }
 .platform-v3 .platform-directory-pager div { display: flex; gap: 8px; }
 .platform-v3 .platform-directory-pager button { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 1px solid var(--phase-border); border-radius: 8px; background: var(--phase-paper); }
 .platform-v3 .platform-directory-pager button:disabled { opacity: .5; }
+.platform-v3 .admin-workspace-content :is(button, a):focus-visible {
+  outline: 2px solid var(--phase-selection);
+  outline-offset: 2px;
+}
+.platform-v3 .admin-workspace-content :is(button.secondary:not(.admin-business-button), a.secondary, .platform-directory-pager button) {
+  border-color: var(--phase-border);
+  background: color-mix(in srgb, var(--phase-paper) 82%, var(--platform-tint));
+  color: var(--phase-rail);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 78%), 0 1px 4px rgb(31 38 49 / 6%);
+  -webkit-backdrop-filter: blur(8px) saturate(1.04);
+  backdrop-filter: blur(8px) saturate(1.04);
+}
 .platform-v3 .phase-business-panels { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
 .platform-v3 .phase-business-panels .admin-bar-track { height: 7px; background: var(--platform-tint); }
 .platform-v3 :is(.phase-business-panels, .admin-finance) .admin-bar-track span { background: var(--phase-accent); }
@@ -243,7 +260,35 @@ main.admin-console.phase-one.platform-rail-collapsed { --platform-rail: 76px; }
   main.admin-console.phase-one.platform-v3 { transition: grid-template-columns var(--phase-transition) var(--phase-ease-out); }
   .platform-v3 :is(.phase-business-summary, #admin-businesses, .phase-business-panels, .admin-finance, .admin-more-sheet)[open],
   .platform-v3 :is(.phase-business-summary, #admin-businesses, .phase-business-panels, .admin-finance):not([hidden]) { animation: platform-arrive .22s cubic-bezier(.2, .78, .25, 1) both; }
+  .platform-v3 .admin-page-heading,
+  .platform-v3 .platform-activity { animation: platform-arrive .28s var(--phase-ease-out) both; }
+  .platform-v3 .phase-business-summary .phase-metric { animation: platform-arrive .32s var(--phase-ease-out) both; }
+  .platform-v3 .phase-business-summary .phase-metric:nth-child(2) { animation-delay: .04s; }
+  .platform-v3 .phase-business-summary .phase-metric:nth-child(3) { animation-delay: .08s; }
+  .platform-v3 .phase-business-summary .phase-metric:nth-child(4) { animation-delay: .12s; }
+  .platform-v3 .platform-activity { animation-delay: .16s; }
+  .platform-v3 #admin-businesses .office-table tbody tr { animation: platform-arrive .28s var(--phase-ease-out) both; }
+  .platform-v3 #admin-businesses .office-table tbody tr:nth-child(2) { animation-delay: .04s; }
+  .platform-v3 #admin-businesses .office-table tbody tr:nth-child(3) { animation-delay: .08s; }
+  .platform-v3 #admin-businesses .office-table tbody tr:nth-child(4) { animation-delay: .12s; }
+  .platform-v3 #admin-businesses .office-table tbody tr:nth-child(5) { animation-delay: .16s; }
   .platform-v3 .phase-business-panels .admin-bar-track span { transform-origin: left; animation: platform-grow .38s var(--phase-ease-out); }
+  .platform-v3 .admin-workspace-content :is(button, a.secondary) {
+    transition: transform .16s var(--phase-ease-out), box-shadow .16s ease, background-color .16s ease, border-color .16s ease;
+  }
+  .platform-v3 .admin-workspace-content :is(button:not(:disabled), a.secondary):hover {
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 75%), 0 5px 13px rgb(31 38 49 / 10%);
+  }
+  .platform-v3 .admin-workspace-content :is(button:not(:disabled), a.secondary):active {
+    transform: translateY(0) scale(.99);
+  }
+  .platform-v3 .admin-workspace-content .admin-primary-action:hover {
+    background: var(--phase-rail);
+    box-shadow: inset 0 1px 0 rgb(253 253 254 / 20%), 0 6px 15px rgb(31 38 49 / 18%);
+  }
+  .platform-v3 #admin-businesses .admin-business-button svg { transition: transform .16s var(--phase-ease-out); }
+  .platform-v3 #admin-businesses .admin-business-button:hover svg { transform: translateX(3px); }
 }
 @keyframes platform-arrive { from { opacity: 0; transform: translateY(6px); } }
 @keyframes platform-grow { from { transform: scaleX(0); } }

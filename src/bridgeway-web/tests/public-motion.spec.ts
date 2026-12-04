@@ -7,6 +7,9 @@ test("the homepage hero is visible during its entrance and skips motion when req
   const photo = hero.getByRole("img");
   const action = hero.getByRole("link", { name: "Request a walkthrough" });
 
+  await expect(hero.getByText("Better referrals. Stronger communities.", { exact: true })).toHaveCount(0);
+  await expect(hero.getByText("MADE FOR PEOPLE", { exact: true })).toHaveCount(0);
+  await expect(hero.getByText("REFERRALS, FOLLOWED THROUGH", { exact: true })).toHaveCount(0);
   await expect(photo).toHaveCSS("animation-duration", "0.7s");
   await expect(photo).toHaveCSS("opacity", "1");
   await expect(heading).toHaveCSS("opacity", "1");
@@ -18,6 +21,134 @@ test("the homepage hero is visible during its entrance and skips motion when req
   await expect(heading).toHaveCSS("animation-name", "none");
   await expect(photo).toHaveCSS("animation-name", "none");
   await expect(hero).not.toHaveCSS("position", "sticky");
+});
+
+test("the handoff link skips the removed intro panel and targets the real handoff demo", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("A HANDOFF, NOT A HANDOFF")).toHaveCount(0);
+  await expect(page.locator("section#handoff")).toHaveCount(0);
+  const handoff = page.locator("section#handoff-demo");
+  await expect(handoff.getByRole("heading", { name: /From introduction/ })).toBeVisible();
+  await page.getByRole("link", { name: /Explore the handoff/ }).click();
+  await expect(page).toHaveURL(/#handoff-demo$/);
+  await expect(handoff).toBeInViewport();
+});
+
+test("the live homepage shares prototype scroll motion and removes duplicate workflow sections", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+
+  const main = page.locator("main.homepage-experience");
+  const hero = main.locator(".home-cover");
+  const camera = main.locator(".home-cover-image");
+  const initialCamera = await camera.evaluate(element => getComputedStyle(element).transform);
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = "auto";
+    window.scrollTo(0, 240);
+  });
+  await expect.poll(() => camera.evaluate(element => getComputedStyle(element).transform)).not.toBe(initialCamera);
+  await expect(hero).toHaveCSS("position", "relative");
+  await expect(main.locator(".referral-story, .product-journey")).toHaveCount(0);
+  await expect(main.locator(".industry-section h2")).toHaveText("Who we work with");
+  await expect(main.locator(".industry-grid > a")).toHaveCount(2);
+  const sectionBackgrounds = await main.locator("#handoff-demo, #stories")
+    .evaluateAll(sections => sections.map(section => getComputedStyle(section).backgroundColor));
+  expect(sectionBackgrounds[0]).toBe(sectionBackgrounds[1]);
+  await expect(main.locator('[class*="quoteSection"]')).toHaveCSS("background-color", "rgb(31, 38, 49)");
+
+  const walkthrough = page.locator(".walkthrough.home-walkthrough");
+  await expect(walkthrough).toHaveCSS("background-color", "rgb(31, 38, 49)");
+  await expect(walkthrough.locator(".bw-contact-form")).toHaveCSS("position", "static");
+  await expect(walkthrough.getByRole("button", { name: "Request a walkthrough" })).toHaveCSS("border-radius", "999px");
+  const footerActions = page.locator("footer.site-footer [class*='liveToolbar']");
+  await expect(footerActions.getByRole("link", { name: "Email BridgeWay" })).toHaveAttribute("href", "mailto:support@bridgewayrefer.com");
+  await expect(footerActions.getByRole("button", { name: "Back to top" })).toBeVisible();
+  await expect(footerActions.getByRole("button", { name: /copy homepage link/i })).toHaveCount(0);
+});
+
+test("the homepage referral description keeps referral on its first line", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const description = page.locator(".home-cover [class*='heroDescription']");
+  const referralStartsOnFirstLine = await description.evaluate(element => {
+    const textNode = element.firstChild;
+    const text = textNode?.textContent ?? "";
+    const introIndex = text.indexOf("Customers");
+    const referralIndex = text.indexOf("referral");
+    if (!textNode || introIndex < 0 || referralIndex < 0) return false;
+
+    const lineTop = (start: number, length: number) => {
+      const range = document.createRange();
+      range.setStart(textNode, start);
+      range.setEnd(textNode, start + length);
+      return range.getBoundingClientRect().top;
+    };
+
+    return Math.abs(lineTop(introIndex, "Customers".length) - lineTop(referralIndex, "referral".length)) < 1;
+  });
+  expect(referralStartsOnFirstLine).toBe(true);
+});
+
+test("the handoff phone keeps a usable portrait shape on desktop and mobile", async ({ page }) => {
+  await page.goto("/#handoff-demo");
+  const phone = page.locator("#handoff-demo [class*='phoneFrame']");
+
+  for (const viewport of [{ width: 1280, height: 900 }, { width: 375, height: 812 }]) {
+    await page.setViewportSize(viewport);
+    await expect(phone).toBeVisible();
+
+    const bounds = await phone.boundingBox();
+    if (!bounds) throw new Error("The handoff phone frame is not rendered");
+    expect(bounds.height / bounds.width).toBeGreaterThan(1.7);
+    await expect(phone.getByRole("button", { name: "Tap to begin" })).toBeVisible();
+    const status = phone.locator("[class*='phoneStatus']");
+    await expect(status).toHaveCSS("top", "30px");
+    await expect(status).toHaveCSS("font-size", "11px");
+    await expect(status.getByText("9:41")).toBeVisible();
+    await expect(phone.locator("[class*='phoneScreen']")).toHaveCSS("overflow-y", "auto");
+  }
+});
+
+test("homepage quick actions use consistent, padded glass buttons", async ({ page }) => {
+  await page.goto("/");
+  const toolbar = page.locator("footer.site-footer [class*='liveToolbar']");
+  const controls = toolbar.locator("a, button");
+  await expect(controls).toHaveCount(2);
+  await expect(controls.nth(0)).toHaveAttribute("href", "mailto:support@bridgewayrefer.com");
+  await expect(controls.nth(1)).toHaveAttribute("aria-label", "Back to top");
+
+  for (let index = 0; index < 2; index += 1) {
+    const control = controls.nth(index);
+    await expect(control).toHaveCSS("width", "44px");
+    await expect(control).toHaveCSS("height", "44px");
+    await expect(control).toHaveCSS("padding", "0px");
+    await expect(control).toHaveCSS("border-radius", "14px");
+  }
+
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = "auto";
+  });
+  await controls.nth(1).scrollIntoViewIfNeeded();
+  await controls.nth(1).hover();
+  await expect(controls.nth(1)).toHaveCSS("background-color", "rgb(43, 53, 66)");
+});
+
+test("story carousel arrows stay centered and usable at desktop and mobile widths", async ({ page }) => {
+  await page.goto("/");
+  const controls = page.locator("#stories [class*='carouselButtons'] button");
+  await expect(controls).toHaveCount(2);
+
+  for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    for (let index = 0; index < 2; index += 1) {
+      const control = controls.nth(index);
+      await expect(control).toHaveCSS("width", "44px");
+      await expect(control).toHaveCSS("height", "44px");
+      await expect(control).toHaveCSS("padding", "0px");
+      await expect(control).toHaveCSS("border-radius", "50%");
+    }
+  }
 });
 
 test("public content stays visible when an observer never reports an intersection", async ({ page }) => {

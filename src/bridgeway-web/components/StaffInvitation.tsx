@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, WORKSPACE_KEY } from "../lib/api";
+import { WorkspaceSessionLoading } from "./DashboardMotion";
 
 const INVITE_KEY = "bridgeway.staff-invite";
 
@@ -52,7 +53,7 @@ export default function StaffInvitation({ children }: { children: ReactNode }) {
     }
   }
 
-  if (invite === null) return null;
+  if (invite === null) return <WorkspaceSessionLoading />;
   if (!invite) return children;
 
   return (

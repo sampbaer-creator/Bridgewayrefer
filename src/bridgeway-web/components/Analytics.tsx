@@ -79,7 +79,7 @@ export default function Analytics() {
   }
 
   return <>
-    {loaded && <GoogleTagManager gtmId={GTM_ID} />}
+    {loaded && tracked && <GoogleTagManager gtmId={GTM_ID} />}
     {tracked && consent === null && <div className="cookie-banner" ref={banner} tabIndex={-1} role="region" aria-label="Cookie choices">
       <p>We use optional analytics cookies on our marketing pages to learn which pages are useful. They are never used in dashboards or referral forms. <a href="/privacy">Privacy notice</a></p>
       <div className="cookie-banner-actions">

@@ -1,7 +1,8 @@
 "use client";
-import { DashboardIndicator, DashboardSkeleton, ReferralActivityChart } from "./DashboardMotion";
+import { DashboardIndicator, ReferralActivityChart, WorkspaceSessionLoading } from "./DashboardMotion";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { ChartNoAxesCombined, Check, Clock3, Copy, CreditCard, Ellipsis, Inbox, LayoutDashboard, LogOut, Network, Radio, Settings, Shield, Users, WandSparkles, type LucideIcon } from "lucide-react";
 import AccountMenu from "./AccountMenu";
 import { DashboardMetric } from "./DashboardMetric";
 import { signOut as sharedSignOut, type Account } from "../lib/account";
@@ -19,19 +20,19 @@ type Billing = { plan?: string; amountUsd: number; configuredUnitAmountUsd?: num
 type Invitation = { id: string; email: string; role: string; state: string; expiresAt: string; etag: string };
 type Session = { testMode?: boolean; businessId?: string | null; role: string; businesses: Business[]; account?: Account; platformAdmin?: boolean };
 
-const NAV_ICONS: Record<string, string[]> = {
-  cards: ["M3 6h18v12H3z", "M7 14h4", "M15 9.5a3 3 0 0 1 0 5", "M18 8a6 6 0 0 1 0 8"],
-  settings: ["M4 6h16M4 12h16M4 18h16M8 4v4M15 10v4M10 16v4"],
-  overview: ["M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
-  inbox: ["M4 5h16M4 12h16M4 19h16M8 3v18"],
-  analytics: ["M3 20h18M5 16l5-6 4 3 6-8"],
-  setup: ["M12 3v4", "M12 17v4", "M3 12h4", "M17 12h4", "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"],
-  management: ["M12 4v7M5 18v-4h14v4M9 3h6v4H9zM2 17h6v4H2zM16 17h6v4h-6z"],
-  access: ["M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z", "M22 20v-2a4 4 0 0 0-3-3.9"],
-  billing: ["M3 5h18v14H3zM3 10h18M7 15h4"],
-  admin: ["M12 3l8 4v5c0 5-5 8-8 9-3-1-8-4-8-9V7z"],
-  more: ["M5 12h1M11 12h1M17 12h1"],
-  signout: ["M9 4H4v16h5", "M16 8l4 4-4 4", "M20 12H9"],
+const NAV_ICONS: Record<string, LucideIcon> = {
+  cards: Radio,
+  settings: Settings,
+  overview: LayoutDashboard,
+  inbox: Inbox,
+  analytics: ChartNoAxesCombined,
+  setup: WandSparkles,
+  management: Network,
+  access: Users,
+  billing: CreditCard,
+  admin: Shield,
+  more: Ellipsis,
+  signout: LogOut,
 };
 function referralNextAction(r: Referral) {
   if (["Completed", "Won", "Closed"].includes(r.status)) return r.status;
@@ -49,7 +50,8 @@ function WorkspaceHeading({ title, description, id }: { title: string; descripti
 }
 
 function NavIcon({ name }: { name: string }) {
-  return <svg className="staff-nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{(NAV_ICONS[name] || []).map(d => <path key={d} d={d} />)}</svg>;
+  const Icon = NAV_ICONS[name];
+  return Icon ? <Icon className="staff-nav-icon" size={20} strokeWidth={1.65} aria-hidden="true" /> : null;
 }
 
 export default function StaffPage() {
@@ -65,6 +67,8 @@ function StaffDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavigation, setMobileNavigation] = useState(false);
+  const [setupStep, setSetupStep] = useState(0);
+  const [copiedResource, setCopiedResource] = useState("");
   useEffect(() => {
     const query = window.matchMedia("(max-width: 860px)");
     const update = () => setMobileNavigation(query.matches);
@@ -100,6 +104,11 @@ function StaffDashboard() {
       setReadIds(new Set());
     }
   }, [readKey]);
+  useEffect(() => {
+    if (!copiedResource) return;
+    const timeout = window.setTimeout(() => setCopiedResource(""), 1600);
+    return () => clearTimeout(timeout);
+  }, [copiedResource]);
   const [savedReferral, setSavedReferral] = useState<{ id: string; revision: number }>();
   const [historyError, setHistoryError] = useState("");
   const historyRequest = useRef(0);
@@ -330,6 +339,17 @@ function StaffDashboard() {
   async function signOut() {
     await sharedSignOut();
   }
+  async function copyResource(value: string, key: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedResource(key);
+      setError("");
+      setNotice(`${label} copied.`);
+    } catch (failure) {
+      console.error(`Could not copy ${label.toLowerCase()}.`, failure);
+      setError("Copy unavailable. Select the link to copy it manually.");
+    }
+  }
 
   const selectedBusiness = businesses.find(b => b.businessId === workspace), isAdmin = selectedBusiness?.role === "Admin";
   const allowedStatuses = statuses.filter(status => status !== "Won" && status !== "Closed");
@@ -386,7 +406,11 @@ function StaffDashboard() {
     <PatientForm config={preview.config} preview />
   </>;
   if (session === "expired" || session === "denied") return <main className="dashboard" id="main-content"><section className="card session-expired" role="alert"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><h1>{session === "expired" ? "Please sign in again" : "Access denied"}</h1><p>{session === "expired" ? "Your session has ended. Sign in to continue." : "Your account does not have access to this workspace. Contact its administrator."}</p><a className="session-sign-in" href="/sign-in">Sign in</a></section></main>;
-  if (session === "loading") return <main className="dashboard" id="main-content" aria-busy="true"><section className="card session-check"><p className="eyebrow">WORKSPACE ACCESS</p><h1>Checking your workspace…</h1><DashboardSkeleton /><p role="status">Your session is being verified before referral data loads.</p>{error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { stopped.current = false; setError(""); void refresh(); }}>Retry</button></>}</section></main>;
+  if (session === "loading") return (
+    <WorkspaceSessionLoading>
+      {error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { stopped.current = false; setError(""); void refresh(); }}>Retry</button></>}
+    </WorkspaceSessionLoading>
+  );
   if (session === "active" && !businesses.length) return <main className="dashboard" id="main-content"><section className="card no-workspace"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><p className="eyebrow">STAFF ACCESS</p><h1>Invitation required</h1><p className="muted">Ask your workspace administrator to invite the email you sign in with.</p><a className="session-sign-in" href="/sign-in">Try another sign-in</a></section></main>;
 
   function closeReferralDetails(dialog: HTMLDialogElement | null) {
@@ -435,6 +459,13 @@ function StaffDashboard() {
   const monthText = (value: string) => new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(value + "-15T12:00:00Z"));
   const comparison = (change: number | null) => change !== null && previousMonth ? `${change > 0 ? "+" : ""}${change.toLocaleString()} vs ${monthText(previousMonth.month)}` : undefined;
   const ranking = (selectedReport?.offices ?? []).filter(row => row.officeId !== "direct" && row.count > 0).sort((left, right) => right.count - left.count);
+  const setupSteps = [
+    { title: "Connect your network", description: "Review the referring partners who send requests to your team.", href: "#network", action: "Open network", complete: partners.length > 0 },
+    { title: "Assign NFC referral cards", description: "See which cards are connected to your receiving offices.", href: "#network", action: "View cards", complete: cards.length > 0 },
+    { title: "Review incoming referrals", description: "Open a referral, assign an owner, and agree on a next step.", href: "#inbox", action: "Open referrals", complete: referrals.length > 0 },
+  ];
+  const selectedSetupStep = setupSteps[Math.min(setupStep, setupSteps.length - 1)];
+  const completedSetupSteps = setupSteps.filter(step => step.complete).length;
 
   return <main className={`staff-shell phase-one workspace-v3${sidebarCollapsed ? " v3-rail-collapsed" : ""}`} id="main-content" aria-busy={refreshing}>
     <button className={`staff-sidebar-scrim${sidebarOpen ? " is-visible" : ""}`} aria-label="Dismiss navigation overlay" tabIndex={sidebarOpen ? 0 : -1} onClick={() => { setSidebarOpen(false); sidebarTrigger.current?.focus(); }} />
@@ -527,16 +558,16 @@ function StaffDashboard() {
           </select>
         </div>
       </div>
-      <section className="v3-overview-activity" aria-label="Referral activity">
+      <section className="v3-overview-activity" aria-label="Monthly workspace metrics">
         <div className="phase-metrics">
-          <DashboardMetric label="Submissions" value={selectedReport?.total} primary>{comparison(referralChange)}</DashboardMetric>
-          <DashboardMetric label="Referral link opens" value={selectedReport?.linkOpens}>
+          <DashboardMetric label="Submissions" icon={Inbox} value={selectedReport?.total} primary>{comparison(referralChange)}</DashboardMetric>
+          <DashboardMetric label="Referral link opens" icon={Radio} value={selectedReport?.linkOpens}>
             {selectedReport && previousMonth && comparison(selectedReport.linkOpens - previousMonth.opens)}
           </DashboardMetric>
-          <DashboardMetric label="Completed referrals" value={selectedReport?.outcomes}>
+          <DashboardMetric label="Completed referrals" icon={Check} value={selectedReport?.outcomes}>
             {selectedReport && previousMonth && comparison(selectedReport.outcomes - previousMonth.outcomes)}
           </DashboardMetric>
-          <DashboardMetric label="Needs attention" value={needsAttentionTotal}>
+          <DashboardMetric label="Needs attention" icon={Clock3} value={needsAttentionTotal}>
             <a href="#inbox" onClick={() => { clearFilters(); setAttentionOnly(true); }}>View referral queue</a>
             {totals?.byStatus.New !== undefined && <span>{totals.byStatus.New.toLocaleString()} new</span>}
           </DashboardMetric>
@@ -560,17 +591,22 @@ function StaffDashboard() {
           </section>
         </div>
       </section>
-      <details className="v3-overview-queues">
-        <summary>Recent referrals and follow-up</summary>
+      <section className="v3-overview-queues" aria-label="Recent referrals and follow-up">
         <div className="workbench-queues">
         <section className="card workbench-recent" aria-labelledby="staff-recent-title">
           <header><h2 id="staff-recent-title">Recent activity</h2><a href="#inbox" onClick={clearFilters}>Open inbox →</a></header>
-          {recentReferrals.length ? <ul>{recentReferrals.map(referral => <li key={referral.id}>
+          {recentReferrals.length ? <ul><AnimatePresence initial={false}>
+          {recentReferrals.map(referral => <motion.li key={referral.id}
+            layout={reducedMotion ? false : "position"}
+            initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.22 }}>
             <button className="workbench-referral" type="button" aria-haspopup="dialog" onClick={() => showHistory(referral.id)}>
               <span><strong>{referral.name}</strong><small>{referral.partnerName || "Direct request"}</small></span>
               <span className="staff-badge">{referral.status}</span>
             </button>
-          </li>)}</ul> : <p className="muted">No recent referrals.</p>}
+          </motion.li>)}</AnimatePresence></ul> : <p className="muted">No recent referrals.</p>}
         </section>
         <section className="card staff-attention workbench-attention" aria-labelledby="staff-attention-title">
           <header><h2 id="staff-attention-title">Needs attention</h2>
@@ -592,7 +628,56 @@ function StaffDashboard() {
           {!attentionReferrals.length && <p className="muted">No loaded referrals need follow-up.</p>}
         </section>
         </div>
-      </details>
+      </section>
+      <section className="v3-onboarding-stepper" aria-labelledby="workspace-setup-title">
+        <div className="v3-onboarding-heading">
+          <div>
+            <p className="v3-onboarding-eyebrow">A GOOD START</p>
+            <h2 id="workspace-setup-title">Set up your referral network</h2>
+          </div>
+          <span role="status">{completedSetupSteps} of {setupSteps.length} ready</span>
+        </div>
+        <div
+          className="v3-onboarding-progress"
+          role="progressbar"
+          aria-label="Workspace setup"
+          aria-valuemin={0}
+          aria-valuemax={setupSteps.length}
+          aria-valuenow={completedSetupSteps}
+          aria-valuetext={`${completedSetupSteps} of ${setupSteps.length} steps ready`}
+        >
+          {setupSteps.map((step, index) => (
+            <span key={step.title} className={step.complete ? "is-complete" : ""} aria-hidden="true">
+              {index === setupStep && <motion.span
+                layoutId="workspace-setup-indicator"
+                transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 430, damping: 34 }}
+              />}
+            </span>
+          ))}
+        </div>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={selectedSetupStep.title}
+            className="v3-onboarding-step"
+            initial={reducedMotion ? false : { opacity: 0, y: 7 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? undefined : { opacity: 0, y: -5 }}
+            transition={{ duration: reducedMotion ? 0 : .18 }}
+          >
+            <span className="v3-onboarding-number">{String(setupStep + 1).padStart(2, "0")}</span>
+            <div className="v3-onboarding-copy">
+              <p>Step {setupStep + 1} of {setupSteps.length}</p>
+              <h3>{selectedSetupStep.title}</h3>
+              <span>{selectedSetupStep.description}</span>
+            </div>
+            <a href={selectedSetupStep.href}>{selectedSetupStep.action}</a>
+          </motion.div>
+        </AnimatePresence>
+        <div className="v3-onboarding-actions">
+          <button type="button" className="secondary" disabled={setupStep === 0} onClick={() => setSetupStep(step => Math.max(step - 1, 0))}>Back</button>
+          <button type="button" className="secondary" disabled={setupStep === setupSteps.length - 1} onClick={() => setSetupStep(step => Math.min(step + 1, setupSteps.length - 1))}>Next step</button>
+        </div>
+      </section>
     </section>}
     {!workspace ? <section className="workspace-empty">Choose a workspace to see its referrals.</section> : selectedBusiness?.signupPending ?
       <section className="card access-form">
@@ -655,8 +740,48 @@ function StaffDashboard() {
               </label>
               <label htmlFor="received-from">Received from (UTC)<input id="received-from" type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
               <label htmlFor="received-to">Received to (UTC)<input id="received-to" type="date" value={toDate} onChange={e => setToDate(e.target.value)} /></label>
-              <label className="check"><input type="checkbox" checked={unresolvedOnly} onChange={e => setUnresolvedOnly(e.target.checked)} />Unresolved only</label>
-              <label className="check"><input type="checkbox" checked={attentionOnly} onChange={e => setAttentionOnly(e.target.checked)} />Needs attention only</label>
+              <label className="v3-filter-control v3-filter-checkbox">
+                <input className="v3-filter-input" type="checkbox" checked={unresolvedOnly} onChange={e => setUnresolvedOnly(e.target.checked)} />
+                <span className="v3-filter-checkbox-visual" aria-hidden="true">
+                  <AnimatePresence initial={false}>
+                    {unresolvedOnly && <motion.svg
+                      key="checked"
+                      viewBox="0 0 16 16"
+                      initial={reducedMotion ? false : { opacity: 0, scale: .75 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={reducedMotion ? undefined : { opacity: 0, scale: .75 }}
+                    >
+                      <motion.path
+                        d="m3 8 3.2 3.2L13 4.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        initial={reducedMotion ? false : { pathLength: 0 }}
+                        animate={{ pathLength: 1 }}
+                      />
+                    </motion.svg>}
+                  </AnimatePresence>
+                </span>
+                <span>Unresolved only</span>
+              </label>
+              <label className="v3-filter-control v3-filter-switch">
+                <span>Needs attention only</span>
+                <input
+                  className="v3-filter-input"
+                  type="checkbox"
+                  role="switch"
+                  checked={attentionOnly}
+                  onChange={e => setAttentionOnly(e.target.checked)}
+                />
+                <span className="v3-switch-visual" aria-hidden="true">
+                  <motion.span
+                    animate={{ x: attentionOnly ? 17 : 0 }}
+                    transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 32 }}
+                  />
+                </span>
+              </label>
             </div>
             </details>
           {hasFilters && <button type="button" className="secondary v3-clear-filters" onClick={clearFilters}>Clear filters</button>}
@@ -668,15 +793,21 @@ function StaffDashboard() {
             readView === "Unread" ? "You're caught up. No unread referrals." :
             readView === "Read" ? "No read referrals yet." : "No incoming referrals yet."
           }</p>}
-          {!!filtered.length && <div className="staff-referral-table-wrap"><table className="staff-referral-table"><thead><tr><th scope="col">Referral</th><th scope="col">Referring partner</th><th scope="col">Receiving location</th><th scope="col">Status</th><th scope="col">Assigned staff</th><th scope="col">Received</th><th scope="col">Next action</th></tr></thead><tbody>{filtered.map(r => {
+          {!!filtered.length && <div className="staff-referral-table-wrap"><table className="staff-referral-table"><thead><tr><th scope="col">Referral</th><th scope="col">Referring partner</th><th scope="col">Receiving location</th><th scope="col">Status</th><th scope="col">Assigned staff</th><th scope="col">Received</th><th scope="col">Next action</th></tr></thead><tbody><AnimatePresence initial={false}>{filtered.map((r, index) => {
             const isOverdue = overdueReferral(r);
             const needsFollowup = !["Completed", "Won", "Closed"].includes(r.status) && (r.status === "New" || !r.ownerId || isOverdue);
             const nextAction = referralNextAction(r);
             const displayName = r.firstName || r.lastName ? [r.firstName, r.lastName].filter(Boolean).join(" ") : r.name;
             const receivingLocation = offices.find(office => office.id === r.officeId)?.name || cards.find(card => card.id === (r.cardId || r.doctorCode))?.officeName || r.doctorName || "Direct request";
-            return <tr key={r.id} className="staff-referral-primary-row"><th scope="row"><h3 className="staff-referral-name"><button className="staff-inline-detail-toggle" aria-label={`${displayName}, contact & history`} aria-expanded={detailId === r.id} onClick={() => void showHistory(r.id)}>{displayName}</button></h3>
-            {!readIds.has(r.id) && <span className="staff-inbox-unread">Unread</span>}{needsFollowup && <span className={`staff-badge${isOverdue ? " is-overdue" : ""}`}>{isOverdue ? "Overdue" : r.status === "New" ? "New" : "Unassigned"}</span>}</th><td data-label="Partner">{r.partnerName || "Direct request"}</td><td data-label="Location">{receivingLocation}</td><td data-label="Status"><label className="sr-only" htmlFor={`status-${r.id}`}>Status for {displayName}</label><select id={`status-${r.id}`} className="staff-referral-status" value={r.status} disabled={!!busy || refreshing} onChange={e => void changeStatus(r, e.target.value)}>{!allowedStatuses.some(status => status === r.status) && <option disabled>{r.status}</option>}{allowedStatuses.map(s => <option key={s}>{s}</option>)}</select></td><td data-label="Assigned staff"><label className="sr-only" htmlFor={`queue-owner-${r.id}`}>Assigned staff for {displayName}</label><select id={`queue-owner-${r.id}`} value={r.ownerId || ""} disabled={!!busy || refreshing} onChange={e => void assign(r, members.find(m => m.id === e.target.value))}><option value="">Unassigned</option>{r.ownerId && !members.some(m => m.id === r.ownerId) && <option value={r.ownerId}>{r.ownerName || "Former staff member"}</option>}{members.map(m => <option value={m.id} key={m.id}>{m.name}</option>)}</select></td><td data-label="Received"><time dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Denver" })}</time></td><td data-label="Next action"><div>{savedReferral?.id === r.id && <span key={savedReferral.revision} className="bw-referral-saved" aria-hidden="true" />}{nextAction}{r.nextActionAt && <small className="staff-referral-meta"><time dateTime={r.nextActionAt}>{new Date(r.nextActionAt).toLocaleString("en-US", { timeZone: "America/Denver", timeZoneName: "short" })}</time></small>}</div></td></tr>;
-          })}</tbody></table></div>}
+            return <motion.tr key={r.id} className="staff-referral-primary-row" layout={reducedMotion ? false : "position"}
+              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reducedMotion ? undefined : { opacity: 0, x: -8 }}
+              transition={{ duration: reducedMotion ? 0 : .2, delay: reducedMotion ? 0 : Math.min(index * .025, .15) }}>
+              <th scope="row"><h3 className="staff-referral-name"><button className="staff-inline-detail-toggle" aria-label={`${displayName}, contact & history`} aria-expanded={detailId === r.id} onClick={() => void showHistory(r.id)}>{displayName}</button></h3>
+              {!readIds.has(r.id) && <span className="staff-inbox-unread">Unread</span>}{needsFollowup && <span className={`staff-badge${isOverdue ? " is-overdue" : ""}`}>{isOverdue ? "Overdue" : r.status === "New" ? "New" : "Unassigned"}</span>}</th><td data-label="Partner">{r.partnerName || "Direct request"}</td><td data-label="Location">{receivingLocation}</td><td data-label="Status"><label className="sr-only" htmlFor={`status-${r.id}`}>Status for {displayName}</label><select id={`status-${r.id}`} className="staff-referral-status" value={r.status} disabled={!!busy || refreshing} onChange={e => void changeStatus(r, e.target.value)}>{!allowedStatuses.some(status => status === r.status) && <option disabled>{r.status}</option>}{allowedStatuses.map(s => <option key={s}>{s}</option>)}</select></td><td data-label="Assigned staff"><label className="sr-only" htmlFor={`queue-owner-${r.id}`}>Assigned staff for {displayName}</label><select id={`queue-owner-${r.id}`} value={r.ownerId || ""} disabled={!!busy || refreshing} onChange={e => void assign(r, members.find(m => m.id === e.target.value))}><option value="">Unassigned</option>{r.ownerId && !members.some(m => m.id === r.ownerId) && <option value={r.ownerId}>{r.ownerName || "Former staff member"}</option>}{members.map(m => <option value={m.id} key={m.id}>{m.name}</option>)}</select></td><td data-label="Received"><time dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Denver" })}</time></td><td data-label="Next action"><div>{savedReferral?.id === r.id && <span key={savedReferral.revision} className="bw-referral-saved" aria-hidden="true" />}{nextAction}{r.nextActionAt && <small className="staff-referral-meta"><time dateTime={r.nextActionAt}>{new Date(r.nextActionAt).toLocaleString("en-US", { timeZone: "America/Denver", timeZoneName: "short" })}</time></small>}</div></td>
+            </motion.tr>;
+          })}</AnimatePresence></tbody></table></div>}
         </div>        {nextCursor && <div className="pagination"><button className="secondary" disabled={refreshing || busy === "more"} onClick={() => void loadMore()}>{busy === "more" ? "Loading…" : "Load more referrals"}</button></div>}
         </div>
       </section>}
@@ -700,7 +831,27 @@ function StaffDashboard() {
           <section className="v3-screen-panel" aria-labelledby="network-cards">
             <h2 id="network-cards">NFC cards</h2>
             <p>Contact BridgeWay to change a card assignment.</p>
-        {cards.length ? <div className="partner-card-list">{cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.id}</strong><small>{card.partnerName} <span aria-hidden="true">&middot;</span> {card.officeName}</small><span className="v3-status-pill">{card.active ? "Active" : "Inactive"}</span><small className="v3-card-address">{card.url}</small></div><div className="card-row-actions"><button className="secondary" onClick={() => void navigator.clipboard.writeText(card.url).then(() => setNotice("Referral link copied.")).catch(() => setError("Copy unavailable. Select the link to copy it manually."))}>Copy link</button>{card.active ? <button className="secondary" disabled={busy === "patient-preview"} onClick={() => void openPatientPreview(card)}>Preview Patient Form</button> : <small>Form preview is available for active cards.</small>}</div></article>)}</div> : <p className="staff-chart-empty">{refreshing ? "Loading NFC cards…" : "No cards have been assigned yet."}</p>}
+        {cards.length ? <div className="partner-card-list">{cards.map(card => {
+          const copyKey = `card-${card.id}`;
+          const copied = copiedResource === copyKey;
+          return <article className="card-row" key={card.id}>
+            <div><strong>{card.id}</strong><small>{card.partnerName} <span aria-hidden="true">&middot;</span> {card.officeName}</small><span className="v3-status-pill">{card.active ? "Active" : "Inactive"}</span><small className="v3-card-address">{card.url}</small></div>
+            <div className="card-row-actions">
+              <motion.button
+                type="button"
+                className="secondary v3-copy-button"
+                aria-label={copied ? "Referral link copied" : "Copy link"}
+                whileHover={reducedMotion ? undefined : { y: -1 }}
+                whileTap={reducedMotion ? undefined : { scale: .97 }}
+                onClick={() => void copyResource(card.url, copyKey, "Referral link")}
+              >
+                {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+                <span>{copied ? "Copied" : "Copy link"}</span>
+              </motion.button>
+              {card.active ? <button className="secondary" disabled={busy === "patient-preview"} onClick={() => void openPatientPreview(card)}>Preview Patient Form</button> : <small>Form preview is available for active cards.</small>}
+            </div>
+          </article>;
+        })}</div> : <p className="staff-chart-empty">{refreshing ? "Loading NFC cards…" : "No cards have been assigned yet."}</p>}
           </section>
         </div>
       </section>}
@@ -709,7 +860,7 @@ function StaffDashboard() {
           <WorkspaceHeading title="Settings" id="settings-title" description="Workspace profile and notifications." />
           <div className="v3-screen-pair">
             <section className="v3-screen-panel"><h2>Business profile</h2>
-            {profile ? <form className="form-grid v3-profile-form" onSubmit={saveProfile}><fieldset><legend>Business identity</legend><label htmlFor="profile-name">Business name<input id="profile-name" name="name" maxLength={120} defaultValue={profile.name} required/></label><label htmlFor="profile-phone">Business phone<input id="profile-phone" name="phone" maxLength={40} defaultValue={profile.phone}/></label><label htmlFor="profile-logo">Logo URL<input id="profile-logo" name="logoUrl" maxLength={500} defaultValue={profile.logoUrl} placeholder="https://…"/></label></fieldset><fieldset><legend>Referral intake</legend><label className="span-two" htmlFor="profile-welcome">Form welcome<input id="profile-welcome" name="welcomeText" maxLength={500} defaultValue={profile.welcomeText}/></label><label className="check span-two"><input type="checkbox" name="acceptReferrals" defaultChecked={profile.acceptReferrals}/><span>Accept referral requests from our cards.</span></label></fieldset><fieldset><legend>Notifications</legend><label className="span-two" htmlFor="profile-alert">New-referral alert email<input id="profile-alert" name="alertEmail" type="email" maxLength={254} defaultValue={profile.alertEmail} placeholder="frontdesk@yourbusiness.com"/></label></fieldset><button className="primary span-two" disabled={busy === "profile"}>Save business profile</button></form> : <p className="staff-chart-empty" role="status">{refreshing ? "Loading the business profile…" : "The business profile is unavailable."}</p>}
+            {profile ? <form className="form-grid v3-profile-form" onSubmit={saveProfile}><fieldset><legend>Business identity</legend><label htmlFor="profile-name">Business name<input id="profile-name" name="name" maxLength={120} defaultValue={profile.name} required/></label><label htmlFor="profile-phone">Business phone<input id="profile-phone" name="phone" maxLength={40} defaultValue={profile.phone}/></label><label htmlFor="profile-logo">Logo URL<input id="profile-logo" name="logoUrl" maxLength={500} defaultValue={profile.logoUrl} placeholder="https://…"/></label></fieldset><fieldset><legend>Referral intake</legend><label className="span-two" htmlFor="profile-welcome">Form welcome<input id="profile-welcome" name="welcomeText" maxLength={500} defaultValue={profile.welcomeText}/></label><label className="check span-two bw-intake-switch"><input className="sr-only" type="checkbox" role="switch" name="acceptReferrals" defaultChecked={profile.acceptReferrals}/><span aria-hidden="true" className="bw-switch-track" /><span>Accept referral requests from our cards.</span></label></fieldset><fieldset><legend>Notifications</legend><label className="span-two" htmlFor="profile-alert">New-referral alert email<input id="profile-alert" name="alertEmail" type="email" maxLength={254} defaultValue={profile.alertEmail} placeholder="frontdesk@yourbusiness.com"/></label></fieldset><button className="primary span-two" disabled={busy === "profile"}>Save business profile</button></form> : <p className="staff-chart-empty" role="status">{refreshing ? "Loading the business profile…" : "The business profile is unavailable."}</p>}
             </section>
             <div className="v3-settings-side">
               <section className="v3-screen-panel"><h2>Reporting timezone</h2><p>America/Denver</p><small>Monthly reports use Mountain Time.</small></section>
@@ -717,7 +868,7 @@ function StaffDashboard() {
             </div>
           </div>
         </section>}
-        {activeSection === "staff-access" && isAdmin && <section className="card" id="staff-access"><p className="eyebrow">INVITE-ONLY ACCESS</p><h2>Office staff access</h2><form className="inline" onSubmit={inviteMember}><label htmlFor="invite-email">Invite email<input id="invite-email" name="email" type="email" maxLength={254} required placeholder="teammate@business.com"/></label><button className="secondary" disabled={busy === "invite"}>Create invite</button></form>{inviteLink && <p className="invite-link">Invite URL <a href={inviteLink}>{inviteLink}</a><button className="secondary" onClick={() => void navigator.clipboard.writeText(inviteLink)}>Copy</button></p>}<div className="partner-card-list">{members.map(m => <div className="card-row" key={m.id}><div><strong>{m.name}</strong><small>{m.email} · {m.role}</small></div>{m.role === "Staff" && <button className="secondary" disabled={busy === "member-" + m.id} onClick={() => void revokeMember(m)}>Revoke access</button>}</div>)}{invitations.filter(i => i.state === "Pending").map(i => <div className="card-row" key={i.id}><div><strong>{i.email}</strong><small>Invite pending · {i.role} · expires {new Date(i.expiresAt).toLocaleDateString()}</small></div><button className="secondary" disabled={busy === "invite-" + i.id} onClick={() => void cancelInvitation(i)}>Cancel invite</button></div>)}</div></section>}
+        {activeSection === "staff-access" && isAdmin && <section className="card" id="staff-access"><p className="eyebrow">INVITE-ONLY ACCESS</p><h2>Office staff access</h2><form className="inline" onSubmit={inviteMember}><label htmlFor="invite-email">Invite email<input id="invite-email" name="email" type="email" maxLength={254} required placeholder="teammate@business.com"/></label><button className="secondary" disabled={busy === "invite"}>Create invite</button></form>{inviteLink && <p className="invite-link v3-invite-link"><span>Invite URL</span><a href={inviteLink}>{inviteLink}</a><motion.button type="button" className="secondary v3-copy-button" aria-label={copiedResource === "invite-link" ? "Invite link copied" : "Copy invite link"} whileHover={reducedMotion ? undefined : { y: -1 }} whileTap={reducedMotion ? undefined : { scale: .97 }} onClick={() => void copyResource(inviteLink, "invite-link", "Invite link")}>{copiedResource === "invite-link" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}<span>{copiedResource === "invite-link" ? "Copied" : "Copy"}</span></motion.button></p>}<div className="partner-card-list">{members.map(m => <div className="card-row" key={m.id}><div><strong>{m.name}</strong><small>{m.email} · {m.role}</small></div>{m.role === "Staff" && <button className="secondary" disabled={busy === "member-" + m.id} onClick={() => void revokeMember(m)}>Revoke access</button>}</div>)}{invitations.filter(i => i.state === "Pending").map(i => <div className="card-row" key={i.id}><div><strong>{i.email}</strong><small>Invite pending · {i.role} · expires {new Date(i.expiresAt).toLocaleDateString()}</small></div><button className="secondary" disabled={busy === "invite-" + i.id} onClick={() => void cancelInvitation(i)}>Cancel invite</button></div>)}</div></section>}
         {activeSection === "billing" && isAdmin && <section id="billing" aria-labelledby="billing-title">
           <WorkspaceHeading title="Billing" id="billing-title" description="Subscription and invoice history." />
           <div className="v3-screen-pair">

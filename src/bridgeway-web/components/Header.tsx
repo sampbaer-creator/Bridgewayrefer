@@ -53,11 +53,47 @@ export default function Header() {
   const internal = staff || admin;
   const navLinks = <>{publicLinks.map(({ label, href }) => (
     <Link key={href} href={href} aria-current={path === href ? "page" : undefined} onClick={() => setMenuOpen(false)}>{label}</Link>
-  ))}<details className="about-menu" key={path} onKeyDown={e => { if (e.key === "Escape" && e.currentTarget.open) { e.stopPropagation(); e.currentTarget.open = false; e.currentTarget.querySelector("summary")?.focus(); } }}><summary>About</summary><div>{[["FAQ","/faq"],["Blog","/blog"],["Our Story","/our-story"]].map(([label, href]) => <Link key={href} href={href} onClick={e => { e.currentTarget.closest("details")?.removeAttribute("open"); setMenuOpen(false); }}>{label}</Link>)}</div></details></>;
+  ))}<details
+    className="about-menu"
+    key={path}
+    onMouseEnter={event => {
+      if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) event.currentTarget.open = true;
+    }}
+    onMouseLeave={event => {
+      if (window.matchMedia("(hover: hover) and (pointer: fine)").matches
+        && !event.currentTarget.contains(document.activeElement)) {
+        event.currentTarget.open = false;
+      }
+    }}
+    onBlur={event => {
+      if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
+        event.currentTarget.open = false;
+      }
+    }}
+    onKeyDown={event => {
+      if (event.key === "Escape" && event.currentTarget.open) {
+        event.stopPropagation();
+        event.currentTarget.open = false;
+        event.currentTarget.querySelector("summary")?.focus();
+      }
+    }}
+  >
+    <summary onClick={event => {
+      if (event.detail > 0 && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        event.preventDefault();
+      }
+    }}>About</summary>
+    <div>{[["FAQ", "/faq"], ["Blog", "/blog"], ["Our Story", "/our-story"]].map(([label, href]) => (
+      <Link key={href} href={href} onClick={event => {
+        event.currentTarget.closest("details")?.removeAttribute("open");
+        setMenuOpen(false);
+      }}>{label}</Link>
+    ))}</div>
+  </details></>;
 
   const walkthrough = publicPaths.includes(path) ? "#walkthrough" : "/contact#walkthrough";
 
-  return <header className={internal ? "site-header" : "site-header public-header"}
+  return <header className={internal ? "site-header" : `site-header public-header${path === "/" ? " home-header" : ""}`}
     data-glass={internal ? undefined : "public"} data-scrolled={!internal && scrolled ? "" : undefined}>
     <div className="header-inner">
     <Link className="brand" href="/" aria-label="BridgeWayRefer home">
