@@ -22,12 +22,19 @@ export default function AccountMenu({ account, area, platformAdmin, role, worksp
   const reducedMotion = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const hoverClose = useRef<number | undefined>(undefined);
   const panelId = useId();
+
+  useEffect(() => () => window.clearTimeout(hoverClose.current), []);
 
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
-    const key = (event: KeyboardEvent) => { if (event.key === "Escape") { setOpen(false); button.current?.focus(); } };
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      if (root.current?.contains(document.activeElement)) button.current?.focus();
+    };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", key);
     return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", key); };
@@ -37,8 +44,29 @@ export default function AccountMenu({ account, area, platformAdmin, role, worksp
   const label = account.name || account.email;
   const others = workspaces.filter(w => !(area === "staff" && w.businessId === currentWorkspace));
 
-  return <div className="account-menu" ref={root} onBlur={event => { if (!root.current?.contains(event.relatedTarget as Node | null)) setOpen(false); }}>
-    <button ref={button} type="button" className="account-menu-button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(value => !value)}>
+  return <div className="account-menu" ref={root}
+    onPointerEnter={event => {
+      if (event.pointerType !== "mouse" || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+      window.clearTimeout(hoverClose.current);
+      setOpen(true);
+    }}
+    onPointerLeave={event => {
+      if (event.pointerType !== "mouse") return;
+      window.clearTimeout(hoverClose.current);
+      hoverClose.current = window.setTimeout(() => {
+        if (!root.current?.contains(document.activeElement)) setOpen(false);
+      }, 140);
+    }}
+    onBlur={event => { if (!root.current?.contains(event.relatedTarget as Node | null)) setOpen(false); }}>
+    <button ref={button} type="button" className="account-menu-button" aria-expanded={open} aria-controls={panelId}
+      onClick={event => {
+        const pointer = event.nativeEvent;
+        if (pointer instanceof PointerEvent && pointer.pointerType === "mouse" && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+          setOpen(true);
+        } else {
+          setOpen(value => !value);
+        }
+      }}>
       <span className="account-avatar" aria-hidden="true">{initials(account)}</span>
       <span className="account-menu-text">
         <strong>{label}</strong>

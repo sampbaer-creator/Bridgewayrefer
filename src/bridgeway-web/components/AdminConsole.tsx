@@ -5,7 +5,7 @@ import PlatformOffices from "./PlatformOffices";
 import SupportInspection from "./SupportInspection";
 import { DashboardIndicator, DashboardCount, DashboardSkeleton } from "./DashboardMotion";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, Check, ClipboardList, Copy, CreditCard, DollarSign, ExternalLink, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
 import AdminOnboarding from "./AdminOnboarding";
 import { planCopy } from "../lib/plan-copy";
 import GoogleSignIn from "./GoogleSignIn";
@@ -99,6 +99,12 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   const [session, setSession] = useState<AdminSession | null>(null), [businesses, setBusinesses] = useState<BusinessSummary[]>([]), [totals, setTotals] = useState<Totals | null>(null), [stripeFinance, setStripeFinance] = useState<StripeFinance | null>(null);
   const [selected, setSelected] = useState(""), [detail, setDetail] = useState<Detail | null>(null);
   const [search, setSearch] = useState(""), [liveFilter, setLiveFilter] = useState("");
+  const [copiedText, setCopiedText] = useState("");
+  useEffect(() => {
+    if (!copiedText) return;
+    const timeout = window.setTimeout(() => setCopiedText(""), 1600);
+    return () => window.clearTimeout(timeout);
+  }, [copiedText]);
   const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<{ label: string; url: string }[]>([]);
 
   const [notificationHealth, setNotificationHealth] = useState<{ businessId: string; failedNotifications: number }[] | null>(null);
@@ -365,7 +371,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
       await loadDetail(selected);
     });
   }
-  function copy(text: string) { void navigator.clipboard.writeText(text).then(() => setNotice("Copied.")).catch(() => setError("Copy unavailable. Select the text to copy it manually.")); }
+  function copy(text: string) { void navigator.clipboard.writeText(text).then(() => { setCopiedText(text); setNotice("Copied."); }).catch(() => setError("Copy unavailable. Select the text to copy it manually.")); }
   function markRequestContacted(request: WalkthroughRequest) {
     void run("contact-request", async () => {
       await api("/api/admin/demo-requests/" + request.id + "/contacted", { method: "PATCH" });
@@ -395,6 +401,15 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   if (state === "loading") return <main className="dashboard" id="main-content" aria-busy="true"><section className="card session-check platform-loading"><p className="eyebrow">PLATFORM ADMIN</p><h1>Checking workspace access…</h1><DashboardSkeleton /><p role="status">Your admin session is being verified before the directory loads.</p>{error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(""); void loadList(); }}>Retry</button></>}</section></main>;
 
   const b = detail?.business.businessId === selected ? detail.business : undefined;
+  const activationSteps = b && detail ? [
+    { label: "Billing", ready: b.billingExempt || paid.includes(b.billingStatus), status: b.billingExempt || paid.includes(b.billingStatus) ? "Ready" : "Needs attention" },
+    { label: "Receiving location", ready: detail.offices.some(office => office.active), status: detail.offices.some(office => office.active) ? "Ready" : "Needs attention" },
+    { label: "Referring partner", ready: detail.partners.some(partner => partner.active), status: detail.partners.some(partner => partner.active) ? "Ready" : "Needs attention" },
+    { label: "NFC card assignment", ready: detail.cards.some(card => card.active), status: detail.cards.some(card => card.active) ? "Ready" : "Needs attention" },
+    { label: "Activation test", ready: Boolean(detail.lastTestReferral), status: detail.lastTestReferral ? `Received ${new Date(detail.lastTestReferral.createdAt).toLocaleString("en-US", { timeZone: "America/Denver", dateStyle: "medium", timeStyle: "short" })} MT` : detail.lastTestReferral === null ? "No test referral recorded" : "Unavailable" },
+    { label: "Referral intake", ready: b.intakeOpen === true, status: typeof b.intakeOpen === "boolean" ? b.intakeOpen ? "Open" : "Closed" : "Unavailable" },
+  ] : [];
+  const activationReadyCount = activationSteps.filter(step => step.ready).length;
   const routingCard = detail?.cards.find(card => card.id === b?.patientCardCode && card.active);
   const routingOffice = detail?.offices.find(office => office.id === routingCard?.officeId);
   const effectiveLogo = b?.logoUrl || routingOffice?.logoUrl;
@@ -594,10 +609,10 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     </section>}
     {tab === "businesses" && totals && <section className="phase-business-summary" aria-label="Platform activity">
       <div className="phase-metrics" role="group" aria-label="Platform metrics">
-        <DashboardMetric label="Businesses" icon={Building2} value={totals.businesses} primary />
-        <DashboardMetric label="Live intake" icon={Inbox} value={businesses.filter(business => liveState(business, session) === "Live").length} />
-        <DashboardMetric label="NFC setup needed" icon={Radio} value={cardSetupBusinesses.length} />
-        <DashboardMetric label="Past-due subscriptions" icon={CreditCard} value={pipeline[2].count} />
+        <DashboardMetric label="Businesses" tone="sage" icon={Building2} value={totals.businesses} primary />
+        <DashboardMetric label="Live intake" tone="blue" icon={Inbox} value={businesses.filter(business => liveState(business, session) === "Live").length} />
+        <DashboardMetric label="NFC setup needed" tone="lavender" icon={Radio} value={cardSetupBusinesses.length} />
+        <DashboardMetric label="Past-due subscriptions" tone="amber" icon={CreditCard} value={pipeline[2].count} />
       </div>
     </section>}
 
@@ -746,9 +761,9 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     {tab === "businesses" && totals && <section className="platform-activity" aria-labelledby="platform-activity-title">
       <h2 id="platform-activity-title">Platform activity</h2>
       <div className="phase-metrics">
-        <DashboardMetric label="Link opens" value={totals.taps} />
-        <DashboardMetric label="Cards issued" value={totals.cards} />
-        <DashboardMetric label="Referrals submitted" value={totals.referrals} />
+        <DashboardMetric label="Link opens" tone="blue" value={totals.taps} />
+        <DashboardMetric label="Cards issued" tone="lavender" value={totals.cards} />
+        <DashboardMetric label="Referrals submitted" tone="sage" value={totals.referrals} />
       </div>
     </section>}
 
@@ -767,9 +782,12 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     </section>}
     {b && !b.archived && detail && tab === "cards" && <div id="admin-cards" className="admin-workspace-detail">
       <div className="admin-workspace-bar">
-        <nav aria-label="Workspace sections" className="admin-workspace-tabs">
+        <nav aria-label="Workspace sections" className="admin-workspace-tabs" data-glass="segmented">
           {([["cards", "Cards"], ["offices", "Offices"], ["partners", "Partners"], ["inspection", "Inspection"], ["patient", "Patient form"], ["settings", "Business settings"], ["people", "People"], ["activity", "Activity"]] as const).map(([key, label]) =>
-            <button type="button" key={key} aria-current={workspaceView === key ? "page" : undefined} onClick={() => key === "activity" ? showActivity(b.businessId) : setWorkspaceView(key)}>{label}</button>)}
+            <button type="button" key={key} aria-current={workspaceView === key ? "page" : undefined} onClick={() => key === "activity" ? showActivity(b.businessId) : setWorkspaceView(key)}>
+              {workspaceView === key && <DashboardIndicator group="admin-workspace-section" />}
+              <span>{label}</span>
+            </button>)}
         </nav>
         <span className="admin-status-pill" data-live={liveState(b, session) === "Live"}>{liveState(b, session)}</span>
       </div>
@@ -799,15 +817,29 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         <SupportInspection key={b.businessId} businessId={b.businessId} />
       </section>}
       {workspaceView === "cards" && <section className="card" aria-labelledby="activation-checklist">
-        <h2 id="activation-checklist">Activation checklist</h2>
-        <ul>
-          <li>Billing: {b.billingExempt || paid.includes(b.billingStatus) ? "Ready" : "Needs attention"}</li>
-          <li>Receiving location: {detail.offices.some(office => office.active) ? "Ready" : "Needs attention"}</li>
-          <li>Referring partner: {detail.partners.some(partner => partner.active) ? "Ready" : "Needs attention"}</li>
-          <li>NFC card assignment: {detail.cards.some(card => card.active) ? "Ready" : "Needs attention"}</li>
-          <li>Activation test: {detail.lastTestReferral ? `Received ${new Date(detail.lastTestReferral.createdAt).toLocaleString("en-US", { timeZone: "America/Denver", dateStyle: "medium", timeStyle: "short" })} MT` : detail.lastTestReferral === null ? "No test referral recorded" : "Unavailable"}</li>
-          <li>Referral intake: {typeof b.intakeOpen === "boolean" ? b.intakeOpen ? "Open" : "Closed" : "Unavailable"}</li>
-        </ul>
+        <div className="bw-activation-heading">
+          <h2 id="activation-checklist">Activation checklist</h2>
+          <span><DashboardCount value={activationReadyCount} /> of {activationSteps.length} ready</span>
+        </div>
+        <div
+          className="bw-activation-progress"
+          role="progressbar"
+          aria-label="Workspace activation"
+          aria-valuemin={0}
+          aria-valuemax={activationSteps.length}
+          aria-valuenow={activationReadyCount}
+          aria-valuetext={`${activationReadyCount} of ${activationSteps.length} checks ready`}
+        >
+          <span style={{ width: `${activationSteps.length ? activationReadyCount / activationSteps.length * 100 : 0}%` }} />
+        </div>
+        <ol className="bw-activation-steps">
+          {activationSteps.map((step, index) => (
+            <li key={step.label} data-ready={step.ready}>
+              <span className="bw-activation-marker" aria-hidden="true">{step.ready ? <Check size={14} /> : index + 1}</span>
+              <span className="bw-activation-copy"><strong>{step.label}:</strong> {step.status}</span>
+            </li>
+          ))}
+        </ol>
       </section>}
       {workspaceView === "cards" && <section className="card admin-card-issuer" key={b.businessId}><h2>Issue NFC cards</h2>
         <p className="muted">Copy the patient form link to NFC Tools. Choose Write, add a URL record, then tap the card against your phone.</p>
@@ -821,7 +853,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         </form>
         {issued.length > 0 && <div className="notice"><strong>Write these URLs to NFC tags:</strong>{issued.map(c => <div className="card-row" key={c.url}><div><strong>{c.label || "Card"}</strong><small>{c.url}</small></div><button className="secondary" onClick={() => copy(c.url)}>Copy</button></div>)}<button className="secondary" onClick={() => copy(issued.map(c => c.url).join("\n"))}>Copy all</button></div>}
         <div className="section-heading" style={{ marginTop: 24 }}><p className="eyebrow">ISSUED CARDS</p>{detail.cards.length > 0 && <button className="secondary" onClick={downloadCsv}>Download CSV</button>}</div>
-        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName} → {card.officeName}</strong><dl className="facts">{[["Status", card.retired ? "Retired" : card.active ? "Active" : "Inactive"], ["Link opens", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><button className="secondary" onClick={() => copy(card.url)}>Copy NFC link</button>{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}{!card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button>}{!card.active && !card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => retireCard(card)}>Retire card</button>}</div></article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
+        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName} → {card.officeName}</strong><dl className="facts">{[["Status", card.retired ? "Retired" : card.active ? "Active" : "Inactive"], ["Link opens", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><button type="button" className="secondary v3-copy-button" onClick={() => copy(card.url)}>{copiedText === card.url ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}<span>{copiedText === card.url ? "Copied" : "Copy NFC link"}</span></button>{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}{!card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button>}{!card.active && !card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => retireCard(card)}>Retire card</button>}</div></article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
       </section>}
       {workspaceView === "patient" && <div className="admin-settings-grid">
         <section className="card">

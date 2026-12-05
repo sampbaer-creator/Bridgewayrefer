@@ -22,6 +22,12 @@ test("the staff account menu shows who is signed in, switches workspace and sign
   await expect(page.locator("body")).toHaveCSS("background-image", "none");
   const button = page.getByRole("button", { name: /account menu/ });
   await expect(button).toContainText("Fictional Owner");
+  await button.hover();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("link", { name: "Help and support" }).hover();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await page.mouse.move(5, 400);
+  await expect(button).toHaveAttribute("aria-expanded", "false");
   await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByText("Signed in with Microsoft")).toBeVisible();
@@ -59,6 +65,8 @@ test("the admin console has an account menu with sign out", async ({ page }) => 
   await expect(page.locator("body")).toHaveCSS("background-image", "none");
   const button = page.getByRole("button", { name: /account menu/ });
   await expect(button).toContainText("Platform admin");
+  await button.hover();
+  await expect(page.getByText("Signed in with Google")).toBeVisible();
   await button.click();
   await expect(page.getByText("Signed in with Google")).toBeVisible();
   await expect(page.getByRole("link", { name: "Business dashboard" })).toBeVisible();

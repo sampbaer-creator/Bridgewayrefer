@@ -11,7 +11,7 @@ function report(month: string): Report {
   };
 }
 
-async function dashboard(page: Page, withReferral = false) {
+async function dashboard(page: Page, withReferral = false, refreshedReport?: Report) {
   await page.addInitScript(() => { localStorage.setItem("bridgeway.workspace", "demo-business"); sessionStorage.setItem("bridgeway.testMonth", "2026-11"); });
   // Deliberately ignore analytics cancellation: late responses must also be rejected
   // by request ownership, even if a transport does not honor AbortSignal.
@@ -21,12 +21,13 @@ async function dashboard(page: Page, withReferral = false) {
       ? original(input, { ...init, signal: undefined }) : original(input, init);
   });
   const pending = new Map<string, Route[]>();
+  let immediateAnalyticsRequests = 0;
   await page.route("**/api/staff/**", async route => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith("/analytics")) {
       const month = url.searchParams.get("month");
       if (month) { pending.set(month, [...pending.get(month) || [], route]); return; }
-      const current = report("2026-11");
+      const current = immediateAnalyticsRequests++ > 0 && refreshedReport ? refreshedReport : report("2026-11");
       await route.fulfill({ json: withReferral ? { ...current,
         trend: [...months.slice(1).reverse().flatMap(month => report(month).trend), ...current.trend],
       } : current });
@@ -54,9 +55,9 @@ async function dashboard(page: Page, withReferral = false) {
   const waitForMonth = async (month: string, count = 1) => {
     await expect.poll(() => pending.get(month)?.length || 0).toBe(count);
   };
-  const complete = async (month: string, status = 200, index = 0) => {
+  const complete = async (month: string, status = 200, index = 0, data?: Report) => {
     const response = page.waitForResponse(r => new URL(r.url()).searchParams.get("month") === month);
-    await pending.get(month)![index].fulfill({ status, json: status === 200 ? report(month) : { error: `${month} unavailable` } });
+    await pending.get(month)![index].fulfill({ status, json: status === 200 ? data ?? report(month) : { error: `${month} unavailable` } });
     await (await response).finished();
     // Let response parsing and React's scheduled update finish before asserting
     // that a superseded response did not alter either results or errors.
@@ -149,6 +150,34 @@ test("a current authorization failure clears the dashboard and late reports cann
   await expect(page.locator("#office-report")).toHaveCount(0);
 });
 
+test("refreshed dashboard metrics highlight changed values and preserve their readable total", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const updated = report("2026-11");
+  updated.total = 14;
+  updated.previousTotal = 13;
+  updated.offices = updated.offices.map(office => ({ ...office, count: 14 }));
+  updated.trend = updated.trend.map(row => ({ ...row, total: 14, offices: { fictional: 14 } }));
+  await dashboard(page, false, updated);
+  await page.evaluate(() => { location.hash = "overview"; });
+  const metrics = page.getByRole("region", { name: "Monthly workspace metrics", exact: true });
+  const submissions = metrics.getByRole("heading", { name: "Submissions", exact: true }).locator("..");
+  const updateCue = page.locator(".bw-count-update");
+  await expect(submissions).toContainText("11");
+  await expect(updateCue).toHaveCount(0);
+
+  const response = page.waitForResponse(request => new URL(request.url()).pathname.endsWith("/analytics"));
+  await page.evaluate(() => {
+    const now = Date.now();
+    Date.now = () => now + 6 * 60 * 1000;
+    window.dispatchEvent(new Event("focus"));
+  });
+  await response;
+
+  await expect(submissions).toContainText("14");
+  await expect(updateCue).toHaveCount(1);
+  await expect(submissions.locator(".sr-only")).toHaveText("14");
+});
+
 test("activity chart changes views without changing the report and honors reduced motion", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -184,6 +213,12 @@ test("overview activity opens the referral in place and restores focus", async (
   const activity = page.getByRole("region", { name: "Monthly workspace metrics", exact: true });
   await expect(activity.getByRole("heading", { name: "Submissions", exact: true })).toBeVisible();
   const row = page.getByRole("region", { name: "Recent activity" }).getByRole("button", { name: /Jordan Lee/ });
+  await expect(row).toBeVisible();
+  const search = page.getByRole("searchbox", { name: "Search recent referrals" });
+  await search.fill("no matching referral");
+  await expect(page.getByText("No recent referrals match your filters.")).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await search.fill("Jordan");
   await expect(row).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Workspace sections", exact: true })).toBeVisible();
   await expect(activity.locator(".workbench-headline .bw-rolling-count")).toHaveText("11");

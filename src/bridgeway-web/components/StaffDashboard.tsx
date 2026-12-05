@@ -68,6 +68,8 @@ function StaffDashboard() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavigation, setMobileNavigation] = useState(false);
   const [setupStep, setSetupStep] = useState(0);
+  const [recentQuery, setRecentQuery] = useState("");
+  const [recentStatus, setRecentStatus] = useState("");
   const [copiedResource, setCopiedResource] = useState("");
   useEffect(() => {
     const query = window.matchMedia("(max-width: 860px)");
@@ -257,6 +259,8 @@ function StaffDashboard() {
   function selectMonth(value: string) { if (value === selectedMonth.current) return; selectedMonth.current = value; generation.current++; loading.current?.controller.abort(); setMonth(value); }
   function selectWorkspace(value: string) {
     setPreview(null);
+    setRecentQuery("");
+    setRecentStatus("");
     setSavedReferral(undefined);
     workspaceRef.current = value; generation.current++; loading.current?.controller.abort(); setWorkspace(value); setSession("loading"); setError(""); setReferrals([]); setTotals(null); setReport(null); setPartners([]); setOffices([]); setCards([]); setMembers([]); setProfile(null); setBilling(null); setCheckoutPlan("workspace"); setAlerts(null); setNextCursor(null); setHistory({}); setDetailId(""); historyRequest.current++; setHistoryError("");
     if (value) localStorage.setItem(WORKSPACE_KEY, value); else localStorage.removeItem(WORKSPACE_KEY);
@@ -384,6 +388,12 @@ function StaffDashboard() {
 
 
   const recentReferrals = referrals.slice().sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 5);
+  const recentStatuses = [...new Set([...recentReferrals.map(referral => referral.status), recentStatus].filter(Boolean))];
+  const recentSearch = recentQuery.trim().toLowerCase();
+  const visibleRecentReferrals = recentReferrals.filter(referral =>
+    (!recentStatus || referral.status === recentStatus) &&
+    [referral.name, referral.partnerName, referral.serviceType].some(value => value?.toLowerCase().includes(recentSearch))
+  );
   const activeReferral = referrals.find(referral => referral.id === detailId);
   const selectedReport = report && (report.month === month || !month) ? report : null;
   // Keep the server order while applying the browser's read history.
@@ -560,14 +570,14 @@ function StaffDashboard() {
       </div>
       <section className="v3-overview-activity" aria-label="Monthly workspace metrics">
         <div className="phase-metrics">
-          <DashboardMetric label="Submissions" icon={Inbox} value={selectedReport?.total} primary>{comparison(referralChange)}</DashboardMetric>
-          <DashboardMetric label="Referral link opens" icon={Radio} value={selectedReport?.linkOpens}>
+          <DashboardMetric label="Submissions" tone="sage" icon={Inbox} value={selectedReport?.total} primary>{comparison(referralChange)}</DashboardMetric>
+          <DashboardMetric label="Referral link opens" tone="blue" icon={Radio} value={selectedReport?.linkOpens}>
             {selectedReport && previousMonth && comparison(selectedReport.linkOpens - previousMonth.opens)}
           </DashboardMetric>
-          <DashboardMetric label="Completed referrals" icon={Check} value={selectedReport?.outcomes}>
+          <DashboardMetric label="Completed referrals" tone="lavender" icon={Check} value={selectedReport?.outcomes}>
             {selectedReport && previousMonth && comparison(selectedReport.outcomes - previousMonth.outcomes)}
           </DashboardMetric>
-          <DashboardMetric label="Needs attention" icon={Clock3} value={needsAttentionTotal}>
+          <DashboardMetric label="Needs attention" tone="amber" icon={Clock3} value={needsAttentionTotal}>
             <a href="#inbox" onClick={() => { clearFilters(); setAttentionOnly(true); }}>View referral queue</a>
             {totals?.byStatus.New !== undefined && <span>{totals.byStatus.New.toLocaleString()} new</span>}
           </DashboardMetric>
@@ -588,6 +598,7 @@ function StaffDashboard() {
                 <div className="v3-rank-track" aria-hidden="true"><span style={{ width: `${100 * row.count / ranking[0].count}%` }} /></div>
               </li>
             ))}</ul> : <p className="staff-chart-empty">{refreshing ? "Loading referring partners..." : "No partner submissions to display."}</p>}
+            <a className="bw-partner-link" href="#network">View referral network <span aria-hidden="true">→</span></a>
           </section>
         </div>
       </section>
@@ -595,18 +606,26 @@ function StaffDashboard() {
         <div className="workbench-queues">
         <section className="card workbench-recent" aria-labelledby="staff-recent-title">
           <header><h2 id="staff-recent-title">Recent activity</h2><a href="#inbox" onClick={clearFilters}>Open inbox →</a></header>
-          {recentReferrals.length ? <ul><AnimatePresence initial={false}>
-          {recentReferrals.map(referral => <motion.li key={referral.id}
+          {recentReferrals.length > 0 && <div className="bw-recent-controls">
+            <input type="search" aria-label="Search recent referrals" placeholder="Search recent referrals" value={recentQuery} onChange={event => setRecentQuery(event.target.value)} />
+            <select aria-label="Recent referral status" value={recentStatus} onChange={event => setRecentStatus(event.target.value)}>
+              <option value="">All statuses</option>
+              {recentStatuses.map(status => <option key={status}>{status}</option>)}
+            </select>
+          </div>}
+          <ul><AnimatePresence initial={false}>
+          {visibleRecentReferrals.map(referral => <motion.li key={referral.id}
             layout={reducedMotion ? false : "position"}
             initial={reducedMotion ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reducedMotion ? undefined : { opacity: 0 }}
             transition={{ duration: reducedMotion ? 0 : 0.22 }}>
             <button className="workbench-referral" type="button" aria-haspopup="dialog" onClick={() => showHistory(referral.id)}>
-              <span><strong>{referral.name}</strong><small>{referral.partnerName || "Direct request"}</small></span>
-              <span className="staff-badge">{referral.status}</span>
+              <span><strong>{referral.name}</strong><small>{referral.partnerName || "Direct request"}{referral.serviceType && ` · ${referral.serviceType}`}</small></span>
+              <span className="staff-badge" data-referral-status={referral.status}>{referral.status}</span>
             </button>
-          </motion.li>)}</AnimatePresence></ul> : <p className="muted">No recent referrals.</p>}
+          </motion.li>)}</AnimatePresence></ul>
+          {visibleRecentReferrals.length === 0 && <p className="muted" role="status">{recentReferrals.length ? "No recent referrals match your filters." : "No recent referrals."}</p>}
         </section>
         <section className="card staff-attention workbench-attention" aria-labelledby="staff-attention-title">
           <header><h2 id="staff-attention-title">Needs attention</h2>
