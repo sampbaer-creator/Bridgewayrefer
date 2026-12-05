@@ -12,10 +12,23 @@ const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: "nu
 export function DashboardCount({ value, currency = false }: { value?: number | null; currency?: boolean }) {
   const reduced = useReducedMotion();
   const counter = useMotionValue(0);
+  const previousValue = useRef<number | null>(null);
+  const [updateVersion, setUpdateVersion] = useState(0);
   const format = (number: number) => currency
     ? "$" + countFormat.format(Math.round(number * 100) / 100)
     : countFormat.format(Math.round(number));
   const displayed = useTransform(counter, format);
+
+  useEffect(() => {
+    if (value == null) {
+      previousValue.current = null;
+      return;
+    }
+    if (previousValue.current !== null && previousValue.current !== value) {
+      setUpdateVersion(version => version + 1);
+    }
+    previousValue.current = value;
+  }, [value]);
 
   useEffect(() => {
     if (value == null) return;
@@ -29,9 +42,12 @@ export function DashboardCount({ value, currency = false }: { value?: number | n
 
   if (value == null) return <>—</>;
   return <>
-    <span className="sr-only">{format(value)}</span>
-    <motion.span aria-hidden="true" className="bw-rolling-count">{displayed}</motion.span>
-    <span aria-hidden="true" className="bw-static-count">{format(value)}</span>
+    <span className="bw-count-value">
+      <span className="sr-only">{format(value)}</span>
+      <motion.span aria-hidden="true" className="bw-rolling-count">{displayed}</motion.span>
+      <span aria-hidden="true" className="bw-static-count">{format(value)}</span>
+      {!reduced && updateVersion > 0 && <span key={updateVersion} className="bw-count-update" aria-hidden="true" />}
+    </span>
   </>;
 }
 

@@ -1,12 +1,12 @@
 .walkthrough.home-walkthrough {
   display: grid;
-  grid-template-columns: .92fr 1.08fr;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
   align-items: center;
-  gap: clamp(50px, 10vw, 130px);
+  gap: clamp(24px, 6vw, 88px);
   width: 100%;
   max-width: 1210px;
   margin: 0 auto;
-  padding: clamp(100px, 13vw, 155px) 7%;
+  padding: clamp(64px, 10vw, 128px) var(--bw-page-gutter);
   background: var(--navy, #1F2631);
   color: var(--linen, #FDFDFE);
 }
@@ -155,8 +155,8 @@
 @media (max-width: 760px) {
   .walkthrough.home-walkthrough {
     grid-template-columns: 1fr;
-    gap: 35px;
-    padding: 95px 7%;
+    gap: 32px;
+    padding-block: 64px;
   }
 
   .walkthrough.home-walkthrough .bw-name-row {
@@ -164,7 +164,7 @@
   }
 
   .walkthrough.home-walkthrough .bw-contact-form {
-    padding: 22px 19px;
+    padding: var(--bw-card-inset);
     border-radius: 15px;
   }
 }

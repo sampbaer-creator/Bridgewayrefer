@@ -23,7 +23,11 @@ test("workspace operations scope directories and inspection to the selected busi
   });
   await page.goto("/admin");
   await page.getByRole("button", { name: "Fictional First", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Activation checklist" })).toContainText("Receiving location: Ready");
+  const activation = page.getByRole("region", { name: "Activation checklist" });
+  await expect(activation).toContainText("Receiving location: Ready");
+  await expect(activation.getByRole("progressbar", { name: "Workspace activation" })).toHaveAttribute("aria-valuenow", "4");
+  await expect(activation).toContainText("Activation test: Unavailable");
+  await expect(activation).toContainText("Referral intake: Unavailable");
   const tabs = page.getByRole("navigation", { name: "Workspace sections" });
   await tabs.getByRole("button", { name: "Offices" }).click();
   await expect(page.getByRole("row", { name: /Fictional First Office.*Active.*1/ })).toBeVisible();
