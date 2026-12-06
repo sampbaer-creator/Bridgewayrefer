@@ -438,13 +438,10 @@ html:has(.workspace-v3) { scrollbar-gutter: auto; }
   .workspace-v3 .v3-chart-controls button { flex-basis: 44px; min-height: 44px; border-color: var(--v3-accent); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .staff-shell.phase-one.workspace-v3 { transition: grid-template-columns var(--phase-transition) var(--v3-spring); }
-  .workspace-v3 :is(.staff-sidebar, .staff-sidebar-scrim) { transition: transform .24s var(--v3-spring), opacity .2s ease-out; }
-  .workspace-v3 .v3-chart-line { stroke-dasharray: 1; animation: v3-chart-draw .45s var(--phase-ease-out); }
-  .workspace-v3 .v3-chart-area { animation: v3-chart-fade .28s ease-out; }
-  .workspace-v3 .v3-rank-track span { animation: v3-chart-grow .38s var(--phase-ease-out); }
+  .workspace-v3 :is(.staff-sidebar, .staff-sidebar-scrim) { transition: transform var(--bw-motion-reveal) var(--v3-spring), opacity var(--bw-motion-feedback) ease-out; }
+  .workspace-v3 .v3-chart-area { animation: v3-chart-fade var(--bw-motion-data) var(--bw-motion-ease); }
+  .workspace-v3 .v3-rank-track span { animation: v3-chart-grow var(--bw-motion-data) var(--phase-ease-out); }
 }
-@keyframes v3-chart-draw { from { stroke-dashoffset: 1; } }
 @keyframes v3-chart-fade { from { opacity: 0; } }
 @keyframes v3-chart-grow { from { transform: scaleX(0); } }
 

@@ -2,10 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { RotateCcw, Sparkles } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useReducedMotionPreference } from "../MotionProvider";
+import { Layers, RotateCcw, Sparkles } from "lucide-react";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import styles from "./PrototypeShell.module.css";
+import { motionPreset } from "../../lib/motion";
 
 type Prototype = "homepage" | "dashboard";
 
@@ -52,16 +54,18 @@ export function ComponentMarker({
 
 export default function PrototypeShell({
   active,
+  glass = false,
   children,
 }: {
   active: Prototype;
+  glass?: boolean;
   children: ReactNode;
 }) {
   const [showLabels, setShowLabels] = useState(false);
   const [replayKey, setReplayKey] = useState(0);
+  const reducedMotion = useReducedMotionPreference();
 
   return (
-    <MotionConfig reducedMotion="user">
       <LabContext.Provider value={{ showLabels, replayKey }}>
         <div className="bw-ui-lab-root">
           <header className={styles.labNav}>
@@ -87,8 +91,8 @@ export default function PrototypeShell({
                   {active === id && (
                     <motion.span
                       className={styles.activePill}
-                      layoutId="ui-lab-active-prototype"
-                      transition={{ type: "spring", stiffness: 430, damping: 34 }}
+                      layoutId={reducedMotion ? undefined : "ui-lab-active-prototype"}
+                      transition={reducedMotion ? motionPreset.instant : motionPreset.snappy}
                     />
                   )}
                   <span>{label}</span>
@@ -101,6 +105,14 @@ export default function PrototypeShell({
                 <span aria-hidden="true" />
                 Local preview
               </span>
+              {active === "dashboard" && (
+                <Link className={styles.labAction}
+                  href={glass ? "/ui-lab/dashboard" : "/ui-lab/dashboard?material=glass"}
+                  aria-label={glass ? "View original dashboard" : "View glass dashboard"}>
+                  <Layers size={15} aria-hidden="true" />
+                  <span>{glass ? "Original" : "Glass"}</span>
+                </Link>
+              )}
               <button
                 type="button"
                 className={styles.labAction}
@@ -128,6 +140,5 @@ export default function PrototypeShell({
           </span>
         </div>
       </LabContext.Provider>
-    </MotionConfig>
   );
 }

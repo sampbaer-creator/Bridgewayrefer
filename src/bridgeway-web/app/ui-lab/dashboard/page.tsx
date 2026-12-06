@@ -7,10 +7,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function UiLabDashboardPage() {
+export default async function UiLabDashboardPage({
+  searchParams,
+}: { searchParams: Promise<{ material?: string }> }) {
+  const { material } = await searchParams;
   return (
-    <PrototypeShell active="dashboard">
-      <DashboardPrototype />
+    <PrototypeShell active="dashboard" glass={material === "glass"}>
+      <DashboardPrototype glass={material === "glass"} />
     </PrototypeShell>
   );
 }

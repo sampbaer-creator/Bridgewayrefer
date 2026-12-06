@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   AnimatePresence,
   motion,
-  useReducedMotion,
 } from "motion/react";
 import {
   Activity,
@@ -47,6 +46,8 @@ import {
 } from "react";
 import { ComponentMarker, useLabControls } from "./PrototypeShell";
 import { DashboardCount } from "../DashboardMotion";
+import { useReducedMotionPreference } from "../MotionProvider";
+import { motionPreset, motionTiming } from "../../lib/motion";
 import styles from "./DashboardPrototype.module.css";
 
 type ReferralStatus = "New" | "In progress" | "Completed";
@@ -149,9 +150,9 @@ function Trend({ value, negative = false }: { value: string; negative?: boolean 
   );
 }
 
-export default function DashboardPrototype() {
+export default function DashboardPrototype({ glass = false }: { glass?: boolean }) {
   const { replayKey } = useLabControls();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotionPreference();
   const [activeSection, setActiveSection] = useState<Section>("Overview");
   const [period, setPeriod] = useState<Period>("30 days");
   const [chartMetric, setChartMetric] = useState<"Referrals" | "Completed">("Referrals");
@@ -397,7 +398,7 @@ export default function DashboardPrototype() {
     ));
 
   const renderReferralContent = () => (
-    <section className={styles.referralPanel} aria-labelledby="referrals-title">
+    <section className={styles.referralPanel} data-bw-surface="operation" aria-labelledby="referrals-title">
       <div className={styles.panelHeading}>
         <div>
           <p className={styles.eyebrow}>YOUR REFERRAL PIPELINE</p>
@@ -464,9 +465,9 @@ export default function DashboardPrototype() {
   );
 
   return (
-    <main id="main-content" className={styles.dashboardPage}>
+    <main id="main-content" className={styles.dashboardPage} data-workspace-material={glass ? "glass" : undefined}>
       <div className={styles.dashboardLayout}>
-        <aside className={styles.sidebar}>
+        <aside className={styles.sidebar} data-bw-surface="structure">
           <Link className={styles.sidebarBrand} href="/ui-lab/homepage">
             <Image src="/brand-mark.png" alt="" width={32} height={32} />
             <span><strong>BridgeWay</strong><small>STAFF WORKSPACE</small></span>
@@ -591,7 +592,8 @@ export default function DashboardPrototype() {
                       <motion.article
                         key={`${title}-${replayKey}`}
                         className={`${styles.metricCard} ${styles[tone]}`}
-                        initial={reducedMotion ? false : { opacity: 0, y: 14 }}
+                        data-bw-surface="dashboard"
+                        initial={reducedMotion || glass ? false : { opacity: 0, y: 14 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.4, delay: index * 0.07 }}
                         whileHover={reducedMotion ? undefined : { y: -4 }}
@@ -600,7 +602,7 @@ export default function DashboardPrototype() {
                           <span>{title}</span>
                           <span className={styles.metricIcon}><Icon size={16} aria-hidden="true" /></span>
                         </div>
-                        <div className={styles.metricValue}><DashboardCount key={replayKey} value={value} /></div>
+                        <div className={styles.metricValue}><DashboardCount key={replayKey} value={value} animateOnMount /></div>
                         <div className={styles.metricBottom}><Trend value={delta} /><span>{note}</span></div>
                       </motion.article>
                     ))}
@@ -608,7 +610,7 @@ export default function DashboardPrototype() {
                   </section>
 
                   <section className={styles.analyticsGrid}>
-                    <article className={styles.chartPanel} aria-labelledby="activity-chart-title">
+                    <article className={styles.chartPanel} data-bw-surface="dashboard" aria-labelledby="activity-chart-title">
                       <div className={styles.panelHeading}>
                         <div>
                           <p className={styles.eyebrow}>YOUR NETWORK AT A GLANCE</p>
@@ -629,7 +631,10 @@ export default function DashboardPrototype() {
                               className={chartMetric === metric ? styles.chartTabActive : ""}
                               onClick={() => { setChartMetric(metric); setChartIndex(null); }}
                             >
-                              {chartMetric === metric && <motion.span layoutId="lab-chart-tab-active" className={styles.chartTabPill} />}
+                              {chartMetric === metric && <motion.span
+                                layoutId={reducedMotion ? undefined : "lab-chart-tab-active"}
+                                transition={reducedMotion ? motionPreset.instant : motionPreset.snappy}
+                                className={styles.chartTabPill} />}
                               <span>{metric}</span>
                             </button>
                           ))}
@@ -666,8 +671,11 @@ export default function DashboardPrototype() {
                             </linearGradient>
                           </defs>
                           {[20, 58, 96, 134, 172].map((y) => <line key={y} x1="20" x2="740" y1={y} y2={y} className={styles.chartGridLine} />)}
-                          <motion.path d={chartCoordinates.area} fill="url(#activity-area-fill)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} />
-                          <motion.path d={chartCoordinates.line} fill="none" className={styles.chartLine} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: reducedMotion ? 0 : 1, ease: "easeInOut" }} />
+                          <motion.path d={chartCoordinates.area} fill="url(#activity-area-fill)"
+                            initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }}
+                            transition={glass ? motionPreset.data : { duration: 0.6 }} />
+                          {glass ? <path d={chartCoordinates.line} fill="none" className={styles.chartLine} /> :
+                            <motion.path d={chartCoordinates.line} fill="none" className={styles.chartLine} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: reducedMotion ? 0 : 1, ease: "easeInOut" }} />}
                           {chartCoordinates.points.map((point, index) => (
                             <circle
                               key={`${chartMetric}-${point.label}`}
@@ -708,7 +716,7 @@ export default function DashboardPrototype() {
                       <ComponentMarker id="17" name="Animated Tooltip" placement="top-left" />
                     </article>
 
-                    <article className={styles.partnerPanel}>
+                    <article className={styles.partnerPanel} data-bw-surface="dashboard">
                       <div className={styles.panelHeading}>
                         <div><p className={styles.eyebrow}>GROWING TOGETHER</p><h2>Top partners</h2></div>
                         <button type="button" className={styles.subtleIcon} aria-label="View all partners" onClick={() => setSection("Partners")}><ArrowRight size={16} /></button>
@@ -716,9 +724,12 @@ export default function DashboardPrototype() {
                       <p className={styles.panelDescription}>Referrals this month</p>
                       <ol className={styles.partnerRanking}>
                         {partnerRanks.map((partner, index) => (
-                          <motion.li key={partner.name} initial={reducedMotion ? false : { opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * 0.07 }}>
+                          <motion.li key={partner.name} initial={reducedMotion || glass ? false : { opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * 0.07 }}>
                             <div className={styles.partnerRankText}><span className={styles.rankIndex}>0{index + 1}</span><strong>{partner.name}</strong><b>{partner.count}</b></div>
-                            <div className={styles.partnerTrack}><motion.span style={{ backgroundColor: partner.color }} initial={{ width: 0 }} animate={{ width: `${(partner.count / partnerRanks[0].count) * 100}%` }} transition={{ duration: 0.8, delay: 0.2 + index * 0.07 }} /></div>
+                            <div className={styles.partnerTrack}><motion.span
+                              style={{ backgroundColor: partner.color, width: `${(partner.count / partnerRanks[0].count) * 100}%`, transformOrigin: "left" }}
+                              initial={reducedMotion ? false : { scaleX: 0 }} animate={{ scaleX: 1 }}
+                              transition={{ ...motionPreset.data, delay: index * motionTiming.stagger / 1000 }} /></div>
                           </motion.li>
                         ))}
                       </ol>
@@ -729,7 +740,7 @@ export default function DashboardPrototype() {
                   {renderReferralContent()}
 
                   <section className={styles.preferenceStepperGrid}>
-                    <article className={styles.preferencesPanel}>
+                    <article className={styles.preferencesPanel} data-bw-surface="operation">
                       <div className={styles.panelHeading}>
                         <div><p className={styles.eyebrow}>MAKE IT YOURS</p><h2>Workspace preferences</h2></div>
                         <Settings2 size={17} className={styles.panelHeadingIcon} />
@@ -765,7 +776,7 @@ export default function DashboardPrototype() {
                       <ComponentMarker id="16" name="Animated Checkbox" placement="bottom-left" />
                     </article>
 
-                    <article className={styles.stepperPanel}>
+                    <article className={styles.stepperPanel} data-bw-surface="dashboard">
                       <div className={styles.stepperTop}>
                         <div><p className={styles.eyebrow}>A GOOD START</p><h2>Set up your network</h2></div>
                         <span className={styles.stepCount}>{Math.min(step + 1, steps.length)} <i>/</i> {steps.length}</span>
@@ -821,7 +832,7 @@ export default function DashboardPrototype() {
         </div>
       </div>
 
-      <div className={styles.mobileBottomBar}>{renderNavigation(true)}</div>
+      <div className={styles.mobileBottomBar} data-bw-surface="dock">{renderNavigation(true)}</div>
 
       <AnimatePresence>
         {selectedReferral && (

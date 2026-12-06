@@ -64,6 +64,8 @@ test("the About dropdown opens on hover and remains keyboard accessible", async 
 test("the mobile menu restores focus and navigates to homepage anchors", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/industries/trades");
+  await expect(page.locator(".public-header .public-nav-cta")).toBeHidden();
+  expect(await page.locator(".public-header .brand-logo").evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(100);
   const toggle = page.getByRole("button", { name: "Open menu" });
   await expect(toggle).toBeEnabled();
   await toggle.focus();

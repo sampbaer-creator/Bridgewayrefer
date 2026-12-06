@@ -31,7 +31,13 @@ async function dashboard(page: Page, withReferral = false, refreshedReport?: Rep
       await route.fulfill({ json: withReferral ? { ...current,
         trend: [...months.slice(1).reverse().flatMap(month => report(month).trend), ...current.trend],
       } : current });
-    } else if (url.pathname.endsWith("/session")) await route.fulfill({ json: { businessId: "demo-business", role: "Admin", businesses: [{ businessId: "demo-business", name: "Fictional Demo", role: "Admin" }] } });
+    } else if (url.pathname.endsWith("/session")) {
+      const businessId = route.request().headers()["x-bridgewayrefer-business"] ?? "demo-business";
+      await route.fulfill({ json: { businessId, role: "Admin", businesses: [
+        { businessId: "demo-business", name: "Fictional Demo", role: "Admin" },
+        { businessId: "other-business", name: "Other Workspace", role: "Admin" },
+      ] } });
+    }
     else if (url.pathname.endsWith("/referrals")) await route.fulfill({ json: { referrals: withReferral ? [{
       id: "preview-referral", name: "Jordan Lee", email: "jordan@example.invalid", phone: "8015550100",
       partnerName: "Meadow Clinic", status: "New", createdAt: "2026-11-19T00:00:00Z", etag: "preview",
@@ -175,7 +181,8 @@ test("refreshed dashboard metrics highlight changed values and preserve their re
 
   await expect(submissions).toContainText("14");
   await expect(updateCue).toHaveCount(1);
-  await expect(submissions.locator(".sr-only")).toHaveText("14");
+  await expect(submissions.locator(".bw-exact-count")).toHaveText("14");
+  await expect(submissions.locator(".bw-lab-ticker")).toHaveCount(0);
 });
 
 test("activity chart changes views without changing the report and honors reduced motion", async ({ page }) => {
@@ -221,7 +228,7 @@ test("overview activity opens the referral in place and restores focus", async (
   await search.fill("Jordan");
   await expect(row).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Workspace sections", exact: true })).toBeVisible();
-  await expect(activity.locator(".workbench-headline .bw-rolling-count")).toHaveText("11");
+  await expect(activity.locator(".workbench-headline .bw-exact-count")).toHaveText("11");
   await page.screenshot({ path: testInfo.outputPath("staff-overview-desktop.png"), animations: "disabled" });
   await row.click();
   await expect(page.getByRole("dialog", { name: "Jordan Lee" })).toBeVisible();
@@ -261,4 +268,24 @@ test("overview distinguishes an all-zero report from chart loading", async ({ pa
   await expect(chart.getByText("No referral activity in this period")).toBeVisible();
   await expect(chart.getByText("0 submissions")).toBeVisible();
   await expect(chart.locator(".v3-chart-mark, .v3-chart-line")).toHaveCount(0);
+});
+
+test("switching workspaces removes the previous report and discards a late result", async ({ page }) => {
+  const { waitForMonth, complete, total } = await dashboard(page);
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await waitForMonth("2026-10");
+
+  let newReport: Route | undefined;
+  await page.route("**/api/staff/analytics", async route => {
+    if (route.request().headers()["x-bridgewayrefer-business"] === "other-business") newReport = route;
+    else await route.fallback();
+  });
+  await page.locator("#workspace-select").selectOption("other-business");
+  await expect.poll(() => Boolean(newReport)).toBe(true);
+  await expect(total).toHaveText("—");
+  await complete("2026-10");
+  await expect(total).toHaveText("—");
+
+  await newReport!.fulfill({ json: { ...report("2026-11"), total: 27 } });
+  await expect(total).toHaveText("27");
 });

@@ -116,7 +116,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   const [deleteName, setDeleteName] = useState("");
   const [deleteError, setDeleteError] = useState("");
   const [dragging, setDragging] = useState(false);
-  const [preview, setPreview] = useState<PublicConfig | null>(null);
+  const [preview, setPreview] = useState<{ workspace: string; config: PublicConfig } | null>(null);
   const [moreSectionsOpen, setMoreSectionsOpen] = useState(false);
   const detailRequest = useRef(0);
   const fail = useCallback((e: unknown) => {
@@ -132,14 +132,14 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
       try { setStripeFinance(await api<StripeFinance>("/api/admin/financial")); } catch { setStripeFinance(null); }
     } catch (e) { fail(e); }
   }, [fail]);
-  const loadDetail = useCallback(async (businessId: string) => {
+  const loadDetail = useCallback(async (businessId: string, signal?: AbortSignal) => {
     const request = ++detailRequest.current;
     if (!businessId) { setDetail(null); return; }
     try {
-      const result = await api<Detail>("/api/admin/businesses/" + encodeURIComponent(businessId));
-      if (request === detailRequest.current) setDetail(result);
+      const result = await api<Detail>("/api/admin/businesses/" + encodeURIComponent(businessId), { signal });
+      if (request === detailRequest.current && !signal?.aborted) setDetail(result);
     } catch (e) {
-      if (request === detailRequest.current) fail(e);
+      if (request === detailRequest.current && !signal?.aborted) fail(e);
     }
   }, [fail]);
 
@@ -159,7 +159,14 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
       .catch(() => { if (!controller.signal.aborted) setNotificationError(true); });
     return () => controller.abort();
   }, [tab]);
-  useEffect(() => { setIssued([]); void loadDetail(selected); }, [selected, loadDetail]);
+  useEffect(() => {
+    const controller = new AbortController();
+    setIssued([]);
+    setPreview(null);
+    setCopiedText("");
+    void loadDetail(selected, controller.signal);
+    return () => controller.abort();
+  }, [selected, loadDetail]);
 
   async function run(key: string, action: () => Promise<void>) {
     setBusy(key); setError(""); setNotice("");
@@ -237,7 +244,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     const { business, cards, offices } = detail;
     const card = cards.find(item => item.active && item.id === draft.patientCardCode);
     const office = card && offices.find(item => item.id === card.officeId);
-    setPreview({
+    setPreview({ workspace: business.businessId, config: {
       officeName: card?.officeName || business.officeName || business.name,
       businessName: business.name,
       partnerName: card?.partnerName,
@@ -247,7 +254,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
       phone: draft.phone,
       patientForm: draft.patientForm,
       accepting: Boolean(business.intakeOpen),
-    });
+    } });
   }
 
   function requestDeletion(business: BusinessSummary) {
@@ -283,7 +290,8 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
 
   function previewCard(business: BusinessSummary, card: AdminCard) {
     void run("preview", async () => {
-      setPreview(await api<PublicConfig>(`/api/admin/businesses/${business.businessId}/cards/${card.id}/preview`));
+      const config = await api<PublicConfig>(`/api/admin/businesses/${business.businessId}/cards/${card.id}/preview`);
+      setPreview({ workspace: business.businessId, config });
     });
   }
 
@@ -458,7 +466,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     { label: "Exempt", count: exemptBilling.length },
   ];
   const maxPipelineCount = Math.max(1, ...pipeline.map(item => item.count));
-  return <main className={`dashboard dashboard-wide admin-workspace admin-console phase-one platform-v3${railCollapsed ? " platform-rail-collapsed" : ""}`} id="main-content">
+  return <main className={`dashboard dashboard-wide admin-workspace admin-console phase-one platform-v3${railCollapsed ? " platform-rail-collapsed" : ""}`} data-workspace-material="glass" id="main-content">
     <nav id="platform-section-navigation" data-glass="rail" className="section-nav admin-tabs" aria-label="Admin sections">
       <div className="platform-brand">
         <a className="admin-rail-brand" href="/" aria-label="BridgeWayRefer home"><img src="/brand-logo.png" alt="" /></a>
@@ -547,10 +555,10 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         </div>
       </form>
     </dialog>}
-    {preview && <dialog className="admin-patient-preview" aria-label="Patient form preview"
+    {preview?.workspace === selected && <dialog className="admin-patient-preview" aria-label="Patient form preview"
       ref={node => { if (node && !node.open) node.showModal(); }} onClose={() => setPreview(null)}>
       <form method="dialog" className="admin-preview-bar"><strong>Preview only</strong><button className="secondary">Close preview</button></form>
-      <PatientForm config={preview} preview />
+      <PatientForm config={preview.config} preview />
     </dialog>}
     <header className="admin-page-heading">
       <div>

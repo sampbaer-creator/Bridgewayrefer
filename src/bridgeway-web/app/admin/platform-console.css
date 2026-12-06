@@ -257,24 +257,10 @@ main.admin-console.phase-one.platform-rail-collapsed { --platform-rail: 76px; }
   .platform-v3 .platform-activity .phase-metric { border-inline-start: 1px solid var(--phase-border); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  main.admin-console.phase-one.platform-v3 { transition: grid-template-columns var(--phase-transition) var(--phase-ease-out); }
-  .platform-v3 :is(.phase-business-summary, #admin-businesses, .phase-business-panels, .admin-finance, .admin-more-sheet)[open],
-  .platform-v3 :is(.phase-business-summary, #admin-businesses, .phase-business-panels, .admin-finance):not([hidden]) { animation: platform-arrive .22s cubic-bezier(.2, .78, .25, 1) both; }
-  .platform-v3 .admin-page-heading,
-  .platform-v3 .platform-activity { animation: platform-arrive .28s var(--phase-ease-out) both; }
-  .platform-v3 .phase-business-summary .phase-metric { animation: platform-arrive .32s var(--phase-ease-out) both; }
-  .platform-v3 .phase-business-summary .phase-metric:nth-child(2) { animation-delay: .04s; }
-  .platform-v3 .phase-business-summary .phase-metric:nth-child(3) { animation-delay: .08s; }
-  .platform-v3 .phase-business-summary .phase-metric:nth-child(4) { animation-delay: .12s; }
-  .platform-v3 .platform-activity { animation-delay: .16s; }
-  .platform-v3 #admin-businesses .office-table tbody tr { animation: platform-arrive .28s var(--phase-ease-out) both; }
-  .platform-v3 #admin-businesses .office-table tbody tr:nth-child(2) { animation-delay: .04s; }
-  .platform-v3 #admin-businesses .office-table tbody tr:nth-child(3) { animation-delay: .08s; }
-  .platform-v3 #admin-businesses .office-table tbody tr:nth-child(4) { animation-delay: .12s; }
-  .platform-v3 #admin-businesses .office-table tbody tr:nth-child(5) { animation-delay: .16s; }
-  .platform-v3 .phase-business-panels .admin-bar-track span { transform-origin: left; animation: platform-grow .38s var(--phase-ease-out); }
+  .platform-v3 .admin-more-sheet[open] { animation: platform-arrive var(--bw-motion-reveal) var(--phase-ease-out) both; }
+  .platform-v3 .phase-business-panels .admin-bar-track span { transform-origin: left; animation: platform-grow var(--bw-motion-data) var(--phase-ease-out); }
   .platform-v3 .admin-workspace-content :is(button, a.secondary) {
-    transition: transform .16s var(--phase-ease-out), box-shadow .16s ease, background-color .16s ease, border-color .16s ease;
+    transition: transform var(--bw-motion-feedback) var(--phase-ease-out), background-color var(--bw-motion-feedback) ease, border-color var(--bw-motion-feedback) ease;
   }
   .platform-v3 .admin-workspace-content :is(button:not(:disabled), a.secondary):hover {
     transform: translateY(-1px);

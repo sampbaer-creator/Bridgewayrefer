@@ -18,9 +18,9 @@
   --phase-panel-padding: 17px 19px;
   --phase-gutter: 32px;
   --phase-gap: 16px;
-  --phase-ease-out: cubic-bezier(.2, .75, .26, 1);
-  --phase-fade: .18s;
-  --phase-transition: .24s;
+  --phase-ease-out: var(--bw-motion-ease);
+  --phase-fade: var(--bw-motion-feedback);
+  --phase-transition: var(--bw-motion-reveal);
 }
 
 .staff-shell.phase-one,
