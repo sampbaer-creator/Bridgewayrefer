@@ -27,7 +27,7 @@ export default function Walkthrough() {
       <div className="home-walkthrough-copy">
         {homepage && <p className="home-walkthrough-kicker">LET&apos;S BUILD A BETTER BRIDGE</p>}
         <h2>{homepage ? <>Good work<br /><em>starts together.</em></> : "Request a walkthrough"}</h2>
-        <p>Tell us a little about your business. We’ll email you to set up a time.</p>
+        <p>Tell us about your team and how referrals reach you today. We’ll email you to set up a time to walk through the card, form, and shared inbox.</p>
         {homepage && <div className="walkthrough-aside">
           <span><Sparkles size={16} aria-hidden="true" /> Personal to your team</span>
           <span><MessageCircle size={16} aria-hidden="true" /> A real conversation</span>

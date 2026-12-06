@@ -13,8 +13,8 @@ test("a scheduled referral only becomes overdue when its action deadline is miss
 test("marketing routes expose metadata and private routes are excluded from indexing", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Referrals Followed Through");
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Referral management.*NFC referral cards/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bridge the referral gap");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /referral tracking software.*NFC referral cards/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   const robots = await request.get("/robots.txt"); expect(robots.status()).toBe(200);
