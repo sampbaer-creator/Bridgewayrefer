@@ -215,7 +215,6 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
   color: var(--dark-teal);
 }
 
-.bw-static-count { display: none; }
 .phase-one .bw-count-value { position: relative; display: inline-block; }
 .phase-one .bw-count-update {
   position: absolute;
@@ -225,7 +224,7 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
   background: var(--phase-selection);
   transform-origin: left;
   pointer-events: none;
-  animation: bw-count-update-underline 800ms ease-out both;
+  animation: bw-count-update-underline var(--bw-motion-data) var(--bw-motion-ease) both;
 }
 @keyframes bw-count-update-underline {
   from { opacity: .85; transform: scaleX(1); }
@@ -345,19 +344,10 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
 @media (prefers-reduced-motion: no-preference) {
   .bw-switch-track::before { transition: transform 180ms ease, background-color 180ms ease; }
   :is(.bw-admin-check, .bw-contact-form .bw-check input):checked { animation: bw-check-arrival 180ms ease-out; }
-  .workspace-v3 .staff-overview > :is(.v3-overview-activity, .v3-overview-queues) {
-    animation: bw-blur-arrival 420ms cubic-bezier(.2, .75, .25, 1) both;
-  }
-
 }
 
 @keyframes bw-check-arrival {
   50% { transform: scale(1.12); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bw-rolling-count { display: none; }
-  .bw-static-count { display: inline; }
 }
 
 @media (min-width: 861px) {

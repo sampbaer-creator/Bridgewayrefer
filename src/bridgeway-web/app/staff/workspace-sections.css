@@ -130,7 +130,6 @@
   .workspace-v3 .v3-report .report-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .workspace-v3 .staff-content > :is(#inbox, .v3-report, .doctors, #billing, [aria-labelledby=settings-title]) { animation: v3-chart-fade var(--phase-fade) ease-out; }
 }
 
 .workspace-v3 .v3-outcomes .v3-outcome-total { min-width: 60px; white-space: nowrap; }

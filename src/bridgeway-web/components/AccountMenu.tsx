@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { LogOut } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useReducedMotionPreference } from "./MotionProvider";
 import { initials, signOut, type Account } from "../lib/account";
 import type { Business } from "../lib/api";
+import { motionPreset } from "../lib/motion";
 
 type Props = {
   account: Account | null;
@@ -19,7 +21,7 @@ type Props = {
 export default function AccountMenu({ account, area, platformAdmin, role, workspaces = [], currentWorkspace, onSwitchWorkspace, actions = [] }: Props) {
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotionPreference();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const hoverClose = useRef<number | undefined>(undefined);
@@ -114,7 +116,7 @@ export default function AccountMenu({ account, area, platformAdmin, role, worksp
             className="account-menu-signout-icon"
             aria-hidden="true"
             variants={{ rest: { width: 0, opacity: 0, marginLeft: 0 }, hover: { width: 16, opacity: 1, marginLeft: 8 } }}
-            transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 430, damping: 32 }}
+            transition={reducedMotion ? motionPreset.instant : motionPreset.snappy}
           >
             <LogOut size={15} />
           </motion.span>

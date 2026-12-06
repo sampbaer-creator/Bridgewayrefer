@@ -1,60 +1,78 @@
 "use client";
 
-import { AnimatePresence, motion, useMotionValue, useTransform, useReducedMotion, animate } from "motion/react";
+import { AnimatePresence, motion, useMotionValue, useTransform, animate } from "motion/react";
 import { CircleHelp } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import type { Report } from "../lib/api";
+import { motionPreset, motionTiming } from "../lib/motion";
+import { useReducedMotionPreference } from "./MotionProvider";
 
 const countFormat = new Intl.NumberFormat("en-US");
 const monthAxisFormat = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
-export function DashboardCount({ value, currency = false }: { value?: number | null; currency?: boolean }) {
-  const reduced = useReducedMotion();
-  const counter = useMotionValue(0);
-  const previousValue = useRef<number | null>(null);
-  const [updateVersion, setUpdateVersion] = useState(0);
-  const format = (number: number) => currency
-    ? "$" + countFormat.format(Math.round(number * 100) / 100)
-    : countFormat.format(Math.round(number));
-  const displayed = useTransform(counter, format);
+function formatCount(value: number, currency = false) {
+  return currency
+    ? "$" + countFormat.format(Math.round(value * 100) / 100)
+    : countFormat.format(Math.round(value));
+}
+
+function InformationalTicker({ value }: { value: number }) {
+  const reduced = useReducedMotionPreference();
+  const initial = useRef(value);
+  const counter = useMotionValue(value);
+  const displayed = useTransform(counter, number => formatCount(number));
 
   useEffect(() => {
-    if (value == null) {
-      previousValue.current = null;
-      return;
-    }
-    if (previousValue.current !== null && previousValue.current !== value) {
-      setUpdateVersion(version => version + 1);
-    }
-    previousValue.current = value;
-  }, [value]);
-
-  useEffect(() => {
-    if (value == null) return;
-    if (reduced || document.hidden) {
+    if (reduced || document.hidden || value !== initial.current) return;
+    counter.set(0);
+    const animation = animate(counter, value, { ...motionPreset.data, delay: motionTiming.dataDelay / 1000 });
+    const finishWhenHidden = () => {
+      if (!document.hidden) return;
+      animation.stop();
       counter.set(value);
-      return;
-    }
-    const animation = animate(counter, value, { duration: 0.72, ease: [0.2, 0.72, 0.25, 1] });
-    return () => animation.stop();
+    };
+    document.addEventListener("visibilitychange", finishWhenHidden);
+    return () => {
+      animation.stop();
+      document.removeEventListener("visibilitychange", finishWhenHidden);
+    };
   }, [counter, reduced, value]);
 
-  if (value == null) return <>—</>;
+  if (reduced || value !== initial.current) return <>{formatCount(value)}</>;
   return <>
-    <span className="bw-count-value">
-      <span className="sr-only">{format(value)}</span>
-      <motion.span aria-hidden="true" className="bw-rolling-count">{displayed}</motion.span>
-      <span aria-hidden="true" className="bw-static-count">{format(value)}</span>
-      {!reduced && updateVersion > 0 && <span key={updateVersion} className="bw-count-update" aria-hidden="true" />}
-    </span>
+    <span className="sr-only">{formatCount(value)}</span>
+    <motion.span aria-hidden="true" className="bw-lab-ticker">{displayed}</motion.span>
   </>;
 }
 
+export function DashboardCount({ value, currency = false, animateOnMount = false }: {
+  value?: number | null;
+  currency?: boolean;
+  animateOnMount?: boolean;
+}) {
+  const reduced = useReducedMotionPreference();
+  const previousValue = useRef<number | null>(null);
+  const [updateVersion, setUpdateVersion] = useState(0);
+
+  useEffect(() => {
+    if (value != null && previousValue.current !== null && previousValue.current !== value) {
+      setUpdateVersion(version => version + 1);
+    }
+    previousValue.current = value ?? null;
+  }, [value]);
+
+  if (value == null) return <>?</>;
+  return <span className="bw-count-value">
+    {animateOnMount && !currency ? <InformationalTicker value={value} /> : <span className="bw-exact-count">{formatCount(value, currency)}</span>}
+    {!reduced && updateVersion > 0 && <span key={updateVersion} className="bw-count-update" aria-hidden="true" />}
+  </span>;
+}
+
 export function DashboardIndicator({ group }: { group: string }) {
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotionPreference();
   return <motion.span aria-hidden="true" className="bw-dashboard-indicator" layoutId={reduced ? undefined : group}
-    initial={false} transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 430, damping: 34, mass: 0.85 }} />;
+    initial={false} transition={reduced ? motionPreset.instant : motionPreset.snappy} />;
 }
 
 export function DashboardSkeleton() {
@@ -83,7 +101,7 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
   const [tooltipOpen, setTooltipOpen] = useState(false);
   const metricTabs = useRef<Array<HTMLButtonElement | null>>([]);
   const chartId = useId();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotionPreference();
   useEffect(() => {
     const query = window.matchMedia("(max-width: 600px)");
     const update = () => setCompact(query.matches);
@@ -142,8 +160,8 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
           >
             {metric === option && <motion.span
               className="v3-chart-metric-indicator"
-              layoutId={`${chartId}-active-tab`}
-              transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 430, damping: 34 }}
+              layoutId={reducedMotion ? undefined : `${chartId}-active-tab`}
+              transition={reducedMotion ? motionPreset.instant : motionPreset.snappy}
             />}
             <span>{option}</span>
           </button>
@@ -171,7 +189,7 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
             initial={reducedMotion ? false : { opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reducedMotion ? undefined : { opacity: 0, y: 4 }}
-            transition={{ duration: reducedMotion ? 0 : .16 }}
+            transition={reducedMotion ? motionPreset.instant : motionPreset.standard}
           >
             Compare submitted referrals, referral-link opens, and completed referrals for each month.
           </motion.span>}

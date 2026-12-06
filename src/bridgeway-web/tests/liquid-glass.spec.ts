@@ -77,3 +77,32 @@ test("platform dock keeps its selection marker and keeps records outside its mat
   expect(chrome).toBe("none");
   await expect(page.locator("main canvas")).toHaveCount(0);
 });
+
+test("the glass preview adapts its photo and uses solid accessible materials", async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/ui-lab/dashboard");
+  await page.getByRole("link", { name: "View glass dashboard" }).click();
+  const workspace = page.locator('[data-workspace-material="glass"]');
+  const rail = workspace.locator('[data-bw-surface="structure"]').first();
+  const panel = workspace.locator('[data-bw-surface="dashboard"]').first();
+  const photo = () => workspace.evaluate(element => getComputedStyle(element, "::before").backgroundImage);
+
+  await expect.poll(photo).toContain("workspace-bridge.webp");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(photo).toContain("workspace-bridge-mobile.webp");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect(rail).toHaveCSS("backdrop-filter", "none");
+
+  if (browserName === "chromium") {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
+    await expect.poll(photo).toBe("none");
+    await expect(panel).toHaveCSS("background-color", "rgb(253, 253, 254)");
+  }
+  await page.emulateMedia({ contrast: "more", reducedMotion: "reduce" });
+  await expect.poll(photo).toBe("none");
+  await expect(panel).toHaveCSS("background-color", "rgb(253, 253, 254)");
+  await expect(workspace.locator(".bw-lab-ticker")).toHaveCount(0);
+  await page.getByRole("link", { name: "View original dashboard" }).click();
+  await expect(workspace).toHaveCount(0);
+});

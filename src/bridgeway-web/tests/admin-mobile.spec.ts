@@ -39,28 +39,20 @@ for (const width of [320, 390, 768]) {
     await expect(page.getByRole("group", { name: "Platform metrics" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Billing status" })).toBeVisible();
-    const railUsesBrandColor = await page.evaluate(() => {
-      const root = document.querySelector(".admin-console");
-      const rail = document.querySelector(".admin-tabs");
-      if (!root || !rail) return false;
-      const color = getComputedStyle(root).getPropertyValue("--phase-rail").trim();
-      const probe = document.createElement("span");
-      probe.style.color = color;
-      document.body.append(probe);
-      const resolvedColor = getComputedStyle(probe).color;
-      probe.remove();
-      return getComputedStyle(rail).backgroundColor === resolvedColor;
-    });
-    expect(railUsesBrandColor).toBe(true);
+    await expect(page.locator(".admin-console")).toHaveAttribute("data-workspace-material", "glass");
+    await expect(navigation).toHaveCSS("background-color", "rgba(253, 253, 254, 0.94)");
+    await expect(navigation).toHaveCSS("backdrop-filter", "none");
+    await expect(navigation.getByRole("button", { name: "Business", exact: true })).toHaveCSS("color", "rgb(36, 59, 90)");
+    expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator(".admin-page-heading")).toHaveCSS("animation-name", "none");
     if (width === 320) {
-      await expect(page.locator(".admin-page-heading")).toHaveCSS("animation-name", "platform-arrive");
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await expect(page.locator(".admin-page-heading")).toHaveCSS("animation-name", "none");
     }
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     if (width === 390) await page.screenshot({ path: testInfo.outputPath("admin-directory.png") });
     await fits();
     await toggle.press("Enter");
+    if (width === 320) await expect(sectionMenu).toHaveCSS("animation-name", "none");
     if (width === 390) await page.screenshot({ path: testInfo.outputPath("admin-sections.png") });
     await sectionMenu.getByRole("button", { name: "Website status", exact: true }).focus();
     await page.keyboard.press("Escape");

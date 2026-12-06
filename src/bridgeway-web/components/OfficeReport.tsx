@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useReducedMotionPreference } from "./MotionProvider";
 import { DashboardIndicator } from "./DashboardMotion";
+import { motionPreset } from "../lib/motion";
 import type { OfficeCounts, PeriodPoint, Report } from "../lib/api";
 
 const monthAbbreviation = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
@@ -12,7 +14,7 @@ function chartMonth(month: string) {
 }
 
 function OutcomeChart({ trend, compact }: { trend: PeriodPoint[]; compact: boolean }) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotionPreference();
   const [cursor, setCursor] = useState<number | null>(null);
   const index = Math.min(cursor ?? trend.length - 1, trend.length - 1);
   const active = trend[index];
@@ -27,7 +29,7 @@ function OutcomeChart({ trend, compact }: { trend: PeriodPoint[]; compact: boole
     <svg className="v3-outcome-plot" viewBox={`0 0 ${plotWidth} 252`} role="img" aria-label="Submissions and first completions. Exact counts are in the chart data table.">
       {[0, 1, 2, 3, 4].map(tick => <g key={tick}><text x="37" y={y(tick * step)} textAnchor="end" dominantBaseline="middle">{tick * step}</text><line x1="46" x2={right} y1={y(tick * step)} y2={y(tick * step)} /></g>)}
       {trend.map((row, i) => <g key={row.month}>
-        <motion.rect initial={reducedMotion ? false : { scaleY: 0 }} animate={{ scaleY: 1 }} transition={{duration: .32, ease: [0.2, 0.75, 0.26, 1]}} x={x(i) - tickWidth * .31} y={y(row.total)} width={tickWidth * .62} height={216 - y(row.total)} rx="3" />
+        <motion.rect initial={reducedMotion ? false : { opacity: .65 }} animate={{ opacity: 1 }} transition={reducedMotion ? motionPreset.instant : motionPreset.data} x={x(i) - tickWidth * .31} y={y(row.total)} width={tickWidth * .62} height={216 - y(row.total)} rx="3" />
         {(!compact || trend.length <= 6 || i % 2 === 0) && <text x={x(i)} y="239" textAnchor="middle">{chartMonth(row.month)}</text>}
       </g>)}
       <polyline className="v3-chart-line" pathLength={1} points={trend.map((row, i) => `${x(i)},${y(row.outcomes)}`).join(" ")} />
@@ -119,7 +121,7 @@ export default function OfficeReport({ report, month, onMonth, refreshing, onRef
     </div>
     {periods && <ReceivingOfficeCounts rows={periods.monthOffices} />}
     <button className="secondary v3-report-refresh" type="button" onClick={onRefresh} disabled={refreshing} aria-label="Refresh analytics">{refreshing ? "Refreshing…" : "Refresh analytics"}</button>
-    <p className="hint">The report counts link visits from NFC, QR or shared URLs. Each first completion is attributed to its recorded outcome month. Legacy records without history use their last recorded update.</p>
+    <p className="hint">Link opens include visits from NFC cards and shared referral links. First completions count toward the month they were recorded. Older records without status history use their last recorded update.</p>
     <div className="report-summary" aria-live="polite">
       <div className="summary-card summary-primary"><p>Submitted referrals</p><strong>{report?.total ?? "—"}</strong><small>{report ? report.hasSubmissions ? `${report.previousTotal} in the previous month` : "No submissions this month" : "Loading monthly totals"}</small></div>
       <div className="summary-card"><p>{report?.outcomeLabel || "Reached outcome"}</p><strong>{report?.outcomes ?? "—"}</strong><small>Counted by the date the outcome was recorded</small></div>
