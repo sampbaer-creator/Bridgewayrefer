@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { useConfirm } from "./ConfirmDialog";
 
 type Subscription = {
   status: string;
@@ -15,6 +16,7 @@ export default function AdminStripeSubscription({ businessId }: { businessId: st
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
   const endpoint = "/api/admin/businesses/" + encodeURIComponent(businessId) + "/stripe";
 
   useEffect(() => {
@@ -39,10 +41,10 @@ export default function AdminStripeSubscription({ businessId }: { businessId: st
   }
 
   async function changeRenewal(cancelAtPeriodEnd: boolean) {
-    const message = cancelAtPeriodEnd
-      ? "Stop this subscription from renewing at the end of its current billing period?"
-      : "Undo cancellation and allow Stripe to renew this subscription?";
-    if (!window.confirm(message)) return;
+    const confirmed = await confirm(cancelAtPeriodEnd
+      ? { title: "Cancel at period end?", body: <p>The subscription stops renewing at the end of its current billing period.</p>, confirmLabel: "Cancel at period end", cancelLabel: "Keep subscription", destructive: true }
+      : { title: "Undo cancellation?", body: <p>Stripe renews this subscription at the end of the current period.</p>, confirmLabel: "Undo cancellation" });
+    if (!confirmed) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -61,6 +63,7 @@ export default function AdminStripeSubscription({ businessId }: { businessId: st
 
   return <section aria-label="Stripe subscription" className="admin-stripe-subscription">
     <h3>Stripe subscription</h3>
+    {confirmDialog}
     {error && <p role="alert" className="error-message">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {subscription ? <>

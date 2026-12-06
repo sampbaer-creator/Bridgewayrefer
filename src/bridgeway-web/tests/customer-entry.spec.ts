@@ -142,7 +142,7 @@ test("platform admin issues a card for the selected office", async ({ page }) =>
   await page.getByRole("button", { name: "Test Practice" }).click();
   await expect(sections.getByRole("button", { name: "NFC cards", exact: true })).toHaveAttribute("aria-current", "page");
   await page.getByLabel("Referring partner").selectOption(partner.id);
-  await page.getByLabel("Receiving office").selectOption(office.id);
+  await page.locator("#card-office").selectOption(office.id);
   await page.getByRole("button", { name: "Issue card links" }).click();
   await expect(page.getByText("/r/test-card", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Open patient form" })).toHaveAttribute("href", "/r/test-card");
@@ -256,8 +256,8 @@ test("platform admin edits a business logo and can archive and restore the works
   await expect(page.getByRole("button", { name: "Remove access" })).toBeDisabled();
   await page.getByRole("button", { name: "Business settings" }).click();
 
-  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Archive business", exact: true }).click();
+  await page.getByRole("dialog", { name: "Archive Test Practice?" }).getByRole("button", { name: "Archive business" }).click();
   await expect(page.getByRole("status")).toContainText("Business archived");
   await expect(businessButton).toHaveCount(0);
   await page.getByLabel("Filter by status").selectOption("Archived");
@@ -269,8 +269,8 @@ test("platform admin edits a business logo and can archive and restore the works
   await page.getByRole("button", { name: "Patient form", exact: true }).click();
   await expect(page.getByLabel("Welcome message")).toHaveValue("Welcome to Test Practice.");
   await expect(page.getByLabel("Page headline")).toHaveValue("A brighter smile starts here.");
-  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Unpublish patient page" }).click();
+  await page.getByRole("dialog", { name: "Unpublish the patient page?" }).getByRole("button", { name: "Unpublish" }).click();
   await expect(page.getByRole("link", { name: "Open patient link" })).toHaveCount(0);
   await page.getByRole("button", { name: "Business settings" }).click();
   await page.getByRole("button", { name: "Delete workspace", exact: true }).click();
@@ -305,10 +305,10 @@ test("platform admin can schedule and undo Stripe cancellation", async ({ page }
   await page.getByRole("button", { name: "Business settings" }).click();
   const stripe = page.getByRole("region", { name: "Stripe subscription" });
   await expect(stripe.getByRole("link", { name: "Open in Stripe" })).toBeVisible();
-  page.once("dialog", dialog => dialog.accept());
   await stripe.getByRole("button", { name: "Cancel at period end" }).click();
+  await page.getByRole("dialog", { name: "Cancel at period end?" }).getByRole("button", { name: "Cancel at period end" }).click();
   await expect(stripe.getByRole("status")).toHaveText("Cancellation scheduled in Stripe.");
-  page.once("dialog", dialog => dialog.accept());
   await stripe.getByRole("button", { name: "Undo cancellation" }).click();
+  await page.getByRole("dialog", { name: "Undo cancellation?" }).getByRole("button", { name: "Undo cancellation" }).click();
   await expect(stripe.getByRole("status")).toHaveText("Cancellation undone in Stripe.");
 });

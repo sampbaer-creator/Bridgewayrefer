@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Form
 import { motionPreset } from "../lib/motion";
 import { motion, AnimatePresence } from "motion/react";
 import { useReducedMotionPreference } from "./MotionProvider";
-import { ChartNoAxesCombined, Check, Clock3, Copy, CreditCard, Ellipsis, Inbox, LayoutDashboard, LogOut, Network, Radio, Settings, Shield, Users, WandSparkles, type LucideIcon } from "lucide-react";
+import { ChartNoAxesCombined, Check, Clock3, CreditCard, Ellipsis, Inbox, LayoutDashboard, LogOut, Network, Radio, Settings, Shield, Users, WandSparkles, type LucideIcon } from "lucide-react";
 import AccountMenu from "./AccountMenu";
 import { DashboardMetric } from "./DashboardMetric";
 import { signOut as sharedSignOut, type Account } from "../lib/account";
@@ -14,6 +14,9 @@ import { isOverdue as overdueReferral } from "../lib/follow-up";
 import StaffInvitation from "./StaffInvitation";
 import OfficeReport from "./OfficeReport";
 import PatientForm from "./PatientForm";
+import { CopyButton } from "./CopyButton";
+import { useConfirm } from "./ConfirmDialog";
+import { markSession, rememberReturn, restoreReturn, useHistoryDismiss } from "../lib/navigation";
 
 type CardLink = { id: string; partnerId: string; partnerName: string; officeId?: string; officeName: string; active: boolean; etag: string; url: string };
 type Member = { id: string; name: string; email: string; role: string; etag: string };
@@ -48,7 +51,7 @@ function referralNextAction(r: Referral) {
 }
 
 function WorkspaceHeading({ title, description, id }: { title: string; description: string; id?: string }) {
-  return <header className="v3-section-heading"><h1 id={id}>{title}</h1><p>{description}</p></header>;
+  return <header className="v3-section-heading"><h1 id={id} tabIndex={-1}>{title}</h1><p>{description}</p></header>;
 }
 
 function NavIcon({ name }: { name: string }) {
@@ -72,7 +75,8 @@ function StaffDashboard() {
   const [setupStep, setSetupStep] = useState(0);
   const [recentQuery, setRecentQuery] = useState("");
   const [recentStatus, setRecentStatus] = useState("");
-  const [copiedResource, setCopiedResource] = useState("");
+  const [pendingRows, setPendingRows] = useState<Set<string>>(() => new Set());
+  const [confirm, confirmDialog] = useConfirm();
   useEffect(() => {
     const query = window.matchMedia("(max-width: 860px)");
     const update = () => setMobileNavigation(query.matches);
@@ -108,11 +112,6 @@ function StaffDashboard() {
       setReadIds(new Set());
     }
   }, [readKey]);
-  useEffect(() => {
-    if (!copiedResource) return;
-    const timeout = window.setTimeout(() => setCopiedResource(""), 1600);
-    return () => clearTimeout(timeout);
-  }, [copiedResource]);
   const [savedReferral, setSavedReferral] = useState<{ id: string; revision: number }>();
   const [historyError, setHistoryError] = useState("");
   const historyRequest = useRef(0);
@@ -125,7 +124,7 @@ function StaffDashboard() {
     setReferrals([]); setTotals(null); setReport(null); setPartners([]); setOffices([]);
     setCards([]); setMembers([]); setProfile(null); setBilling(null); setCheckoutPlan("workspace");
     setAlerts(null); setInvitations([]); setNextCursor(null); setHistory({}); setDetailId("");
-    setPreview(null); setInviteLink(""); setSavedReferral(undefined); setCopiedResource("");
+    setPreview(null); setInviteLink(""); setSavedReferral(undefined); setPendingRows(new Set());
     setHistoryError(""); setNotice(""); setRecentQuery(""); setRecentStatus(""); setSetupStep(0);
     setReadView("All");
     detailTrigger.current = null;
@@ -208,6 +207,7 @@ function StaffDashboard() {
   }, [clearWorkspaceData, handleError]);
 
   useEffect(() => {
+    restoreReturn("/staff");
     const params = new URLSearchParams(window.location.search), invitedWorkspace = params.get("workspace"), storedWorkspace = localStorage.getItem(WORKSPACE_KEY) || "";
     const initial = invitedWorkspace || storedWorkspace; workspaceRef.current = initial;
     if (initial) { localStorage.setItem(WORKSPACE_KEY, initial); setWorkspace(initial); }
@@ -289,15 +289,28 @@ function StaffDashboard() {
     workspaceRef.current = value; generation.current++; loading.current?.controller.abort(); setWorkspace(value); setSession("loading"); setError("");
     if (value) localStorage.setItem(WORKSPACE_KEY, value); else localStorage.removeItem(WORKSPACE_KEY);
   }
+  // Only the row being saved is locked; other rows stay editable.
+  function setRowPending(id: string, pending: boolean) {
+    setPendingRows(current => {
+      const next = new Set(current);
+      if (pending) next.add(id); else next.delete(id);
+      return next;
+    });
+  }
+  async function refreshAfterMutation() {
+    // A poll that started before the write would return stale rows; restart it.
+    loading.current?.controller.abort();
+    await refresh(false);
+  }
   async function changeStatus(referral: Referral, status: string) {
-    setBusy(referral.id); setError("");
-    try { await api("/api/staff/referrals/" + referral.id, { method: "PATCH", body: JSON.stringify({ status, etag: referral.etag }) }); await refresh(false); setSavedReferral(previous => ({ id: referral.id, revision: (previous?.revision ?? 0) + 1 })); setNotice("Referral status updated."); if (detailId === referral.id) await loadHistory(referral.id); }
-    catch (e) { handleError(e); } finally { setBusy(""); }
+    setRowPending(referral.id, true); setError("");
+    try { await api("/api/staff/referrals/" + referral.id, { method: "PATCH", body: JSON.stringify({ status, etag: referral.etag }) }); await refreshAfterMutation(); setSavedReferral(previous => ({ id: referral.id, revision: (previous?.revision ?? 0) + 1 })); setNotice("Referral status updated."); if (detailId === referral.id) await loadHistory(referral.id); }
+    catch (e) { handleError(e); } finally { setRowPending(referral.id, false); }
   }
   async function assign(referral: Referral, owner: Member | undefined) {
-    setBusy("owner-" + referral.id); setError("");
-    try { await api("/api/staff/referrals/" + referral.id + "/assignment", { method: "PATCH", body: JSON.stringify({ ownerId: owner?.id || null, ownerName: owner?.name || null, etag: referral.etag }) }); await refresh(false); setSavedReferral(previous => ({ id: referral.id, revision: (previous?.revision ?? 0) + 1 })); setNotice(owner ? "Staff assignment updated." : "Referral is now unassigned."); if (detailId === referral.id) await loadHistory(referral.id); }
-    catch (e) { handleError(e); } finally { setBusy(""); }
+    setRowPending(referral.id, true); setError("");
+    try { await api("/api/staff/referrals/" + referral.id + "/assignment", { method: "PATCH", body: JSON.stringify({ ownerId: owner?.id || null, ownerName: owner?.name || null, etag: referral.etag }) }); await refreshAfterMutation(); setSavedReferral(previous => ({ id: referral.id, revision: (previous?.revision ?? 0) + 1 })); setNotice(owner ? "Staff assignment updated." : "Referral is now unassigned."); if (detailId === referral.id) await loadHistory(referral.id); }
+    catch (e) { handleError(e); } finally { setRowPending(referral.id, false); }
   }
   async function loadHistory(referralId: string) {
     historyController.current?.abort();
@@ -357,7 +370,7 @@ function StaffDashboard() {
     catch (e) { handleError(e); } finally { setBusy(""); }
   }
   async function revokeMember(member: Member) {
-    if (!window.confirm(`Revoke ${member.email || member.name}'s access to this workspace?`)) return;
+    if (!await confirm({ title: "Revoke workspace access?", body: <p>{member.email || member.name} will lose access to this workspace immediately. You can invite them again later.</p>, confirmLabel: "Revoke access", destructive: true })) return;
     setBusy("member-" + member.id); setError("");
     try { await api("/api/staff/members/" + encodeURIComponent(member.id), { method: "PATCH", body: JSON.stringify({ active: false, etag: member.etag }) }); setNotice("Member access revoked."); await refresh(); }
     catch (e) { handleError(e); } finally { setBusy(""); }
@@ -378,18 +391,6 @@ function StaffDashboard() {
   async function signOut() {
     await sharedSignOut();
   }
-  async function copyResource(value: string, key: string, label: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedResource(key);
-      setError("");
-      setNotice(`${label} copied.`);
-    } catch (failure) {
-      console.error(`Could not copy ${label.toLowerCase()}.`, failure);
-      setError("Copy unavailable. Select the link to copy it manually.");
-    }
-  }
-
   const selectedBusiness = businesses.find(b => b.businessId === workspace), isAdmin = selectedBusiness?.role === "Admin";
   const allowedStatuses = statuses.filter(status => status !== "Won" && status !== "Closed");
   useEffect(() => {
@@ -402,15 +403,30 @@ function StaffDashboard() {
         window.history.replaceState(window.history.state, "", "#overview");
       }
       const target = section === "referrals" ? "inbox" : ["management", "cards"].includes(section) ? "network" : section;
+      setPreview(null);
       setActiveSection(sharedViews.includes(target) || (isAdmin && adminViews.includes(target)) ? target : "overview");
     }
     syncView();
     window.addEventListener("hashchange", syncView);
     return () => window.removeEventListener("hashchange", syncView);
   }, [isAdmin]);
+  const enteredSection = useRef("");
   useEffect(() => {
     window.scrollTo(0, 0);
+    const previous = enteredSection.current;
+    enteredSection.current = activeSection;
+    if (!previous || previous === activeSection) return;
+    // Feedback belongs to the section where it happened.
+    setNotice("");
+    const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>(".staff-content h1")?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
   }, [activeSection]);
+  useEffect(() => {
+    if (session === "expired") rememberReturn();
+    markSession(session === "loading" ? "checking" : session === "expired" ? "signed-out" : "signed-in");
+  }, [session]);
+  const closePreview = useCallback(() => setPreview(null), []);
+  useHistoryDismiss(Boolean(preview), closePreview);
 
 
 
@@ -431,6 +447,8 @@ function StaffDashboard() {
   );
   const activeReferral = referrals.find(referral => referral.id === detailId);
   const selectedReport = report && (report.month === month || !month) ? report : null;
+  const reportStatus = selectedReport ? "ready" as const : refreshing || session === "loading" ? "loading" as const : "unavailable" as const;
+  const reportScope = `${workspace}:${selectedReport?.month ?? month}`;
   // Keep the server order while applying the browser's read history.
   const filtered = readView === "All" ? referrals : referrals.filter(referral =>
     readView === "Read" ? readIds.has(referral.id) : !readIds.has(referral.id) || detailId === referral.id
@@ -443,13 +461,6 @@ function StaffDashboard() {
     !["Completed", "Won", "Closed"].includes(referral.status) &&
     (referral.status === "New" || !referral.ownerId || overdueReferral(referral))
   ).sort((a, b) => Number(overdueReferral(b)) - Number(overdueReferral(a)) || Date.parse(a.createdAt) - Date.parse(b.createdAt));
-  if (session === "active" && preview?.workspace === workspace) return <>
-    <div className="bw-intake-header" role="region" aria-label="Preview controls">
-      <p><strong>Preview.</strong> Submissions are disabled.</p>
-      <button className="secondary" autoFocus onClick={() => setPreview(null)}>Back to referral network</button>
-    </div>
-    <PatientForm config={preview.config} preview />
-  </>;
   if (session === "expired" || session === "denied") return <main className="dashboard" id="main-content"><section className="card session-expired" role="alert"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><h1>{session === "expired" ? "Please sign in again" : "Access denied"}</h1><p>{session === "expired" ? "Your session has ended. Sign in to continue." : "Your account does not have access to this workspace. Contact its administrator."}</p><a className="session-sign-in" href="/sign-in">Sign in</a></section></main>;
   if (session === "loading") return (
     <WorkspaceSessionLoading>
@@ -491,7 +502,7 @@ function StaffDashboard() {
         </div>
         <button autoFocus className="secondary" type="button" onClick={event => closeReferralDetails(event.currentTarget.closest("dialog"))}>Close details</button>
       </header>
-      <p role="status" className="workbench-save-state" key={savedReferral?.id === r.id ? savedReferral.revision : "pending"}>{busy === r.id || busy === "owner-" + r.id ? "Saving…" : savedReferral?.id === r.id ? notice : ""}</p>{error && <p className="error-message" role="alert">{error}</p>}<div className="staff-referral-details"><div className="staff-referral-contact"><a href={"mailto:" + encodeURIComponent(r.email)}>{r.email}</a><a href={"tel:" + r.phone.replace(/[^+\d]/g, "")}>{r.phone}</a><span>Received {new Date(r.createdAt).toLocaleString("en-US", { timeZone: "America/Denver" })} MT</span>{r.serviceType && <span>{r.serviceType}</span>}{r.postalCode && <span>{r.postalCode}</span>}</div><div className="staff-referral-actions">{needsFollowup && <span className="referral-priority">{isOverdue ? "Overdue" : r.status === "New" ? "New request" : "Unassigned"}</span>}<span className="next-action">Next: {nextAction}</span><label htmlFor={`detail-status-${r.id}`}>Status<select id={`detail-status-${r.id}`} value={r.status} disabled={!!busy || refreshing} onChange={e => void changeStatus(r, e.target.value)}>{!allowedStatuses.some(status => status === r.status) && <option disabled>{r.status}</option>}{allowedStatuses.map(s => <option key={s}>{s}</option>)}</select></label><label htmlFor={`owner-${r.id}`}>Owner<select id={`owner-${r.id}`} value={r.ownerId || ""} disabled={!!busy || refreshing} onChange={e => void assign(r, members.find(m => m.id === e.target.value))}><option value="">Unassigned</option>{r.ownerId && !members.some(m => m.id === r.ownerId) && <option value={r.ownerId}>{r.ownerName || "Former staff member"}</option>}{members.map(m => <option value={m.id} key={m.id}>{m.name}</option>)}</select></label></div></div>
+      <p role="status" className="workbench-save-state" key={savedReferral?.id === r.id ? savedReferral.revision : "pending"}>{pendingRows.has(r.id) ? "Saving…" : savedReferral?.id === r.id ? notice : ""}</p>{error && <p className="error-message" role="alert">{error}</p>}<div className="staff-referral-details"><div className="staff-referral-contact"><a href={"mailto:" + encodeURIComponent(r.email)}>{r.email}</a><a href={"tel:" + r.phone.replace(/[^+\d]/g, "")}>{r.phone}</a><span>Received {new Date(r.createdAt).toLocaleString("en-US", { timeZone: "America/Denver" })} MT</span>{r.serviceType && <span>{r.serviceType}</span>}{r.postalCode && <span>{r.postalCode}</span>}</div><div className="staff-referral-actions">{needsFollowup && <span className="referral-priority">{isOverdue ? "Overdue" : r.status === "New" ? "New request" : "Unassigned"}</span>}<span className="next-action">Next: {nextAction}</span><label htmlFor={`detail-status-${r.id}`}>Status<select id={`detail-status-${r.id}`} value={r.status} disabled={pendingRows.has(r.id)} onChange={e => void changeStatus(r, e.target.value)}>{!allowedStatuses.some(status => status === r.status) && <option disabled>{r.status}</option>}{allowedStatuses.map(s => <option key={s}>{s}</option>)}</select></label><label htmlFor={`owner-${r.id}`}>Owner<select id={`owner-${r.id}`} value={r.ownerId || ""} disabled={pendingRows.has(r.id)} onChange={e => void assign(r, members.find(m => m.id === e.target.value))}><option value="">Unassigned</option>{r.ownerId && !members.some(m => m.id === r.ownerId) && <option value={r.ownerId}>{r.ownerName || "Former staff member"}</option>}{members.map(m => <option value={m.id} key={m.id}>{m.name}</option>)}</select></label></div></div>
                 {r.notes && <p className="notes staff-referral-notes">{r.notes}</p>}
                 <div className="referral-history"><FollowUpEditor key={r.id + r.etag} referral={r} onSaved={refresh} />{r.nextActionAt && <p>Follow-up due: {new Date(r.nextActionAt).toLocaleString("en-US", { timeZone: "America/Denver", timeZoneName: "short" })}</p>}{isAdmin && <button className="secondary" disabled={!alerts?.enabled || busy === "notify"} onClick={() => void notifyReferral(r.id)}>Queue missing staff notification</button>}<h3>Referral history</h3>{historyError ? <div role="alert"><p>{historyError}</p><button className="secondary" onClick={() => void loadHistory(r.id)}>Retry history</button></div> : !history[r.id] ? <p role="status">Loading history…</p> : history[r.id].length ? <ol>{history[r.id].map((item, index) => <li key={index}>{item.kind === "assignment" ? item.unassigned ? "Unassigned" : item.ownerName ? `Assigned to ${item.ownerName}` : "Staff assignment changed" : item.status} · {new Date(item.changedAt).toLocaleString("en-US", { timeZone: "America/Denver" })} MT · {item.actor}</li>)}</ol> : <p>No referral activity yet.</p>}</div>
               </dialog>;
@@ -595,8 +606,8 @@ function StaffDashboard() {
     <p className="error-message" role="alert">{error}</p><p className="hint" role="status">{notice}</p>
     {activeSection === "overview" && <section className="staff-overview" id="overview" aria-labelledby="overview-title">
       <div className="v3-overview-heading">
-        <div><h1 id="overview-title">Overview</h1>
-          <p>{selectedReport?.month ? `${monthText(selectedReport.month)} · Mountain Time` : "Mountain Time"}</p>
+        <div><h1 id="overview-title" tabIndex={-1}>Overview</h1>
+          <p>{(selectedReport?.month || month) ? `${monthText(selectedReport?.month || month)} · Mountain Time` : "Mountain Time"}</p>
         </div>
         <div className="v3-report-period" aria-label="Reporting period">
           <span>Monthly</span>
@@ -610,16 +621,17 @@ function StaffDashboard() {
       </div>
       <section className="v3-overview-activity" aria-label="Monthly workspace metrics">
         <div className="phase-metrics">
-          <DashboardMetric label="Submissions" tone="sage" icon={Inbox} value={selectedReport?.total} primary>{comparison(referralChange)}</DashboardMetric>
-          <DashboardMetric label="Referral link opens" tone="blue" icon={Radio} value={selectedReport?.linkOpens}>
+          <DashboardMetric label="Submissions" tone="sage" icon={Inbox} value={selectedReport?.total} status={reportStatus} scope={reportScope} primary>{comparison(referralChange)}</DashboardMetric>
+          <DashboardMetric label="Referral link opens" tone="blue" icon={Radio} value={selectedReport?.linkOpens} status={reportStatus} scope={reportScope}>
             {selectedReport && previousMonth && comparison(selectedReport.linkOpens - previousMonth.opens)}
           </DashboardMetric>
-          <DashboardMetric label="Completed referrals" tone="lavender" icon={Check} value={selectedReport?.outcomes}>
+          <DashboardMetric label="Completed referrals" tone="lavender" icon={Check} value={selectedReport?.outcomes} status={reportStatus} scope={reportScope}>
             {selectedReport && previousMonth && comparison(selectedReport.outcomes - previousMonth.outcomes)}
           </DashboardMetric>
-          <DashboardMetric label="Needs attention" tone="amber" icon={Clock3} value={needsAttentionTotal}>
-            <a href="#inbox" onClick={() => { clearFilters(); setAttentionOnly(true); }}>View referral queue</a>
-            {totals?.byStatus.New !== undefined && <span>{totals.byStatus.New.toLocaleString()} new</span>}
+          <DashboardMetric label="Needs attention" tone="amber" icon={Clock3} value={needsAttentionTotal} scope={workspace}
+            status={totals ? "ready" : refreshing ? "loading" : "unavailable"}>
+            <a className="bw-metric-link" href="#inbox" onClick={() => { clearFilters(); setAttentionOnly(true); }}>View referral queue</a>
+            <span>Open queue now{totals?.byStatus.New !== undefined ? ` · ${totals.byStatus.New.toLocaleString()} new` : ""}</span>
           </DashboardMetric>
         </div>
         <div className="v3-overview-grid">
@@ -801,8 +813,8 @@ function StaffDashboard() {
                   {partners.map(partner => <option key={partner.id} value={partner.id}>{partner.name}</option>)}
                 </select>
               </label>
-              <label htmlFor="received-from">Received from (UTC)<input id="received-from" type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
-              <label htmlFor="received-to">Received to (UTC)<input id="received-to" type="date" value={toDate} onChange={e => setToDate(e.target.value)} /></label>
+              <label htmlFor="received-from">Received from (Mountain Time)<input id="received-from" type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
+              <label htmlFor="received-to">Received to (Mountain Time)<input id="received-to" type="date" value={toDate} onChange={e => setToDate(e.target.value)} /></label>
               <label className="v3-filter-control v3-filter-checkbox">
                 <input className="v3-filter-input" type="checkbox" checked={unresolvedOnly} onChange={e => setUnresolvedOnly(e.target.checked)} />
                 <span className="v3-filter-checkbox-visual" aria-hidden="true">
@@ -864,15 +876,21 @@ function StaffDashboard() {
             const receivingLocation = offices.find(office => office.id === r.officeId)?.name || cards.find(card => card.id === (r.cardId || r.doctorCode))?.officeName || r.doctorName || "Direct request";
             return <tr key={r.id} className="staff-referral-primary-row">
               <th scope="row"><h3 className="staff-referral-name"><button className="staff-inline-detail-toggle" aria-label={`${displayName}, contact & history`} aria-expanded={detailId === r.id} onClick={event => showHistory(r.id, event.currentTarget)}>{displayName}</button></h3>
-              {!readIds.has(r.id) && <span className="staff-inbox-unread">Unread</span>}{needsFollowup && <span className={`staff-badge${isOverdue ? " is-overdue" : ""}`}>{isOverdue ? "Overdue" : r.status === "New" ? "New" : "Unassigned"}</span>}</th><td data-label="Partner">{r.partnerName || "Direct request"}</td><td data-label="Location">{receivingLocation}</td><td data-label="Status"><label className="sr-only" htmlFor={`status-${r.id}`}>Status for {displayName}</label><select id={`status-${r.id}`} className="staff-referral-status" value={r.status} disabled={!!busy || refreshing} onChange={e => void changeStatus(r, e.target.value)}>{!allowedStatuses.some(status => status === r.status) && <option disabled>{r.status}</option>}{allowedStatuses.map(s => <option key={s}>{s}</option>)}</select></td><td data-label="Assigned staff"><label className="sr-only" htmlFor={`queue-owner-${r.id}`}>Assigned staff for {displayName}</label><select id={`queue-owner-${r.id}`} value={r.ownerId || ""} disabled={!!busy || refreshing} onChange={e => void assign(r, members.find(m => m.id === e.target.value))}><option value="">Unassigned</option>{r.ownerId && !members.some(m => m.id === r.ownerId) && <option value={r.ownerId}>{r.ownerName || "Former staff member"}</option>}{members.map(m => <option value={m.id} key={m.id}>{m.name}</option>)}</select></td><td data-label="Received"><time dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Denver" })}</time></td><td data-label="Next action"><div>{savedReferral?.id === r.id && <span key={savedReferral.revision} className="bw-referral-saved" aria-hidden="true" />}{nextAction}{r.nextActionAt && <small className="staff-referral-meta"><time dateTime={r.nextActionAt}>{new Date(r.nextActionAt).toLocaleString("en-US", { timeZone: "America/Denver", timeZoneName: "short" })}</time></small>}</div></td>
+              {!readIds.has(r.id) && <span className="staff-inbox-unread">Unread</span>}{needsFollowup && <span className={`staff-badge${isOverdue ? " is-overdue" : ""}`}>{isOverdue ? "Overdue" : r.status === "New" ? "New" : "Unassigned"}</span>}</th><td data-label="Partner">{r.partnerName || "Direct request"}</td><td data-label="Location">{receivingLocation}</td><td data-label="Status"><label className="sr-only" htmlFor={`status-${r.id}`}>Status for {displayName}</label><select id={`status-${r.id}`} className="staff-referral-status" value={r.status} disabled={pendingRows.has(r.id)} onChange={e => void changeStatus(r, e.target.value)}>{!allowedStatuses.some(status => status === r.status) && <option disabled>{r.status}</option>}{allowedStatuses.map(s => <option key={s}>{s}</option>)}</select></td><td data-label="Assigned staff"><label className="sr-only" htmlFor={`queue-owner-${r.id}`}>Assigned staff for {displayName}</label><select id={`queue-owner-${r.id}`} value={r.ownerId || ""} disabled={pendingRows.has(r.id)} onChange={e => void assign(r, members.find(m => m.id === e.target.value))}><option value="">Unassigned</option>{r.ownerId && !members.some(m => m.id === r.ownerId) && <option value={r.ownerId}>{r.ownerName || "Former staff member"}</option>}{members.map(m => <option value={m.id} key={m.id}>{m.name}</option>)}</select></td><td data-label="Received"><time dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Denver" })}</time></td><td data-label="Next action"><div>{savedReferral?.id === r.id && <span key={savedReferral.revision} className="bw-referral-saved" aria-hidden="true" />}{nextAction}{r.nextActionAt && <small className="staff-referral-meta"><time dateTime={r.nextActionAt}>{new Date(r.nextActionAt).toLocaleString("en-US", { timeZone: "America/Denver", timeZoneName: "short" })}</time></small>}</div></td>
             </tr>;
           })}</tbody></table></div>}
         </div>        {nextCursor && <div className="pagination"><button className="secondary" disabled={refreshing || busy === "more"} onClick={() => void loadMore()}>{busy === "more" ? "Loading…" : "Load more referrals"}</button></div>}
         </div>
       </section>}
       {activeReferral && renderReferralDetails(activeReferral)}
+      {preview?.workspace === workspace && <dialog className="admin-patient-preview" aria-label="Patient form preview"
+        ref={node => { if (node && !node.open) node.showModal(); }} onClose={() => setPreview(null)}>
+        <form method="dialog" className="admin-preview-bar"><strong>Preview. Submissions are disabled.</strong><button className="secondary" autoFocus>Close preview</button></form>
+        <PatientForm config={preview.config} preview />
+      </dialog>}
+      {confirmDialog}
       {activeSection === "office-report" && <OfficeReport report={selectedReport} availableMonths={report?.availableMonths}
-        month={month} onMonth={selectMonth} compact={mobileNavigation} refreshing={refreshing} onRefresh={() => void refresh()} />}
+        month={month} onMonth={selectMonth} compact={mobileNavigation} refreshing={refreshing} onRefresh={() => void refresh()} scope={reportScope} />}
       {activeSection === "network" && <section className="doctors" aria-labelledby="network-title">
         <WorkspaceHeading title="Network" id="network-title" description="View referring partners and NFC cards." />
         <div className="v3-screen-pair v3-network-grid">
@@ -885,28 +903,16 @@ function StaffDashboard() {
             <h2 id="network-offices">Receiving offices</h2>
             {offices.length ? <ul className="v3-directory-list">{offices.map(office => <li key={office.id}>
               <b>{office.name}</b><span className="v3-status-pill">{office.active ? "Active" : "Paused"}</span>
-            </li>)}</ul> : <p className="staff-chart-empty">{refreshing ? "Loading receiving offices?" : "No receiving offices are listed."}</p>}
+            </li>)}</ul> : <p className="staff-chart-empty">{refreshing ? "Loading receiving offices…" : "No receiving offices are listed."}</p>}
           </section>
           <section className="v3-screen-panel" aria-labelledby="network-cards">
             <h2 id="network-cards">NFC cards</h2>
             <p>Contact BridgeWay to change a card assignment.</p>
         {cards.length ? <div className="partner-card-list">{cards.map(card => {
-          const copyKey = `card-${card.id}`;
-          const copied = copiedResource === copyKey;
           return <article className="card-row" key={card.id}>
             <div><strong>{card.id}</strong><small>{card.partnerName} <span aria-hidden="true">&middot;</span> {card.officeName}</small><span className="v3-status-pill">{card.active ? "Active" : "Inactive"}</span><small className="v3-card-address">{card.url}</small></div>
             <div className="card-row-actions">
-              <motion.button
-                type="button"
-                className="secondary v3-copy-button"
-                aria-label={copied ? "Referral link copied" : "Copy link"}
-                whileHover={reducedMotion ? undefined : { y: -1 }}
-                whileTap={reducedMotion ? undefined : { scale: .97 }}
-                onClick={() => void copyResource(card.url, copyKey, "Referral link")}
-              >
-                {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-                <span>{copied ? "Copied" : "Copy link"}</span>
-              </motion.button>
+              <CopyButton value={card.url} label="Copy link" copiedName="Referral link copied" />
               {card.active ? <button className="secondary" disabled={busy === "patient-preview"} onClick={() => void openPatientPreview(card)}>Preview Patient Form</button> : <small>Form preview is available for active cards.</small>}
             </div>
           </article>;
@@ -927,14 +933,17 @@ function StaffDashboard() {
             </div>
           </div>
         </section>}
-        {activeSection === "staff-access" && isAdmin && <section className="card" id="staff-access"><p className="eyebrow">INVITE-ONLY ACCESS</p><h2>Office staff access</h2><form className="inline" onSubmit={inviteMember}><label htmlFor="invite-email">Invite email<input id="invite-email" name="email" type="email" maxLength={254} required placeholder="teammate@business.com"/></label><button className="secondary" disabled={busy === "invite"}>Create invite</button></form>{inviteLink && <p className="invite-link v3-invite-link"><span>Invite URL</span><a href={inviteLink}>{inviteLink}</a><motion.button type="button" className="secondary v3-copy-button" aria-label={copiedResource === "invite-link" ? "Invite link copied" : "Copy invite link"} whileHover={reducedMotion ? undefined : { y: -1 }} whileTap={reducedMotion ? undefined : { scale: .97 }} onClick={() => void copyResource(inviteLink, "invite-link", "Invite link")}>{copiedResource === "invite-link" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}<span>{copiedResource === "invite-link" ? "Copied" : "Copy"}</span></motion.button></p>}<div className="partner-card-list">{members.map(m => <div className="card-row" key={m.id}><div><strong>{m.name}</strong><small>{m.email} · {m.role}</small></div>{m.role === "Staff" && <button className="secondary" disabled={busy === "member-" + m.id} onClick={() => void revokeMember(m)}>Revoke access</button>}</div>)}{invitations.filter(i => i.state === "Pending").map(i => <div className="card-row" key={i.id}><div><strong>{i.email}</strong><small>Invite pending · {i.role} · expires {new Date(i.expiresAt).toLocaleDateString()}</small></div><button className="secondary" disabled={busy === "invite-" + i.id} onClick={() => void cancelInvitation(i)}>Cancel invite</button></div>)}</div></section>}
+        {activeSection === "staff-access" && isAdmin && <section id="staff-access" aria-labelledby="team-title">
+          <WorkspaceHeading title="Team" id="team-title" description="Invite staff and manage who can open this workspace." />
+          <section className="card v3-screen-panel"><p className="eyebrow">INVITE-ONLY ACCESS</p><h2>Office staff access</h2><form className="inline" onSubmit={inviteMember}><label htmlFor="invite-email">Invite email<input id="invite-email" name="email" type="email" maxLength={254} required placeholder="teammate@business.com"/></label><button className="secondary" disabled={busy === "invite"}>Create invite</button></form>{inviteLink && <p className="invite-link v3-invite-link"><span>Invite URL</span><a href={inviteLink}>{inviteLink}</a><CopyButton value={inviteLink} name="Copy invite link" copiedName="Invite link copied" /></p>}<div className="partner-card-list">{members.map(m => <div className="card-row" key={m.id}><div><strong>{m.name}</strong><small>{m.email} · {m.role}</small></div>{m.role === "Staff" && <button className="secondary" disabled={busy === "member-" + m.id} onClick={() => void revokeMember(m)}>Revoke access</button>}</div>)}{invitations.filter(i => i.state === "Pending").map(i => <div className="card-row" key={i.id}><div><strong>{i.email}</strong><small>Invite pending · {i.role} · expires {new Date(i.expiresAt).toLocaleDateString()}</small></div><button className="secondary" disabled={busy === "invite-" + i.id} onClick={() => void cancelInvitation(i)}>Cancel invite</button></div>)}</div></section>
+        </section>}
         {activeSection === "billing" && isAdmin && <section id="billing" aria-labelledby="billing-title">
           <WorkspaceHeading title="Billing" id="billing-title" description="Subscription and invoice history." />
           <div className="v3-screen-pair">
           <section className="v3-screen-panel"><h2>Workspace plan</h2><p>{billing?.status === "active" ? "Active monthly subscription" : "Business subscription"}</p><div className="billing-price">
-            <strong>{billing?.monthlyRecurringUsd != null ? billing.monthlyRecurringUsd.toLocaleString("en-US", { style: "currency", currency: "USD" }) : "?"}</strong>
+            <strong>{billing?.monthlyRecurringUsd != null ? billing.monthlyRecurringUsd.toLocaleString("en-US", { style: "currency", currency: "USD" }) : <><span aria-hidden="true">—</span><span className="sr-only">Unavailable</span></>}</strong>
             <span>{billing?.monthlyRecurringUsd != null ? "Recurring subscription amount per month" : "Recurring amount unavailable"}</span>
-            {billing?.billedLocations != null && billing.unitAmountUsd != null && <small>{billing.billedLocations} {billing.billedLocations === 1 ? "office" : "offices"} ? {billing.unitAmountUsd.toLocaleString("en-US", { style: "currency", currency: "USD" })} per office / month</small>}
+            {billing?.billedLocations != null && billing.unitAmountUsd != null && <small>{billing.billedLocations} {billing.billedLocations === 1 ? "office" : "offices"} × {billing.unitAmountUsd.toLocaleString("en-US", { style: "currency", currency: "USD" })} per office / month</small>}
             {billing && billing.plan !== "managed-calling" && billing.billedLocations == null && <small>Configured price: {(billing.configuredUnitAmountUsd ?? billing.amountUsd).toLocaleString("en-US", { style: "currency", currency: "USD" })} per office / month</small>}
           </div>{billing && !["active", "trialing", "past_due"].includes(billing.status) && <label className="billing-plan-select">Plan for next subscription<select value={checkoutPlan} onChange={event => setCheckoutPlan(event.target.value as "workspace" | "managed-calling")}><option value="workspace">Workspace - $50/month</option><option value="managed-calling" disabled={!billing.managedCallingConfigured}>Managed Calling - $400/month{!billing.managedCallingConfigured ? " (not configured)" : ""}</option></select></label>}<p className="muted">Status: <b>{billing?.status || "Loading"}</b>{billing?.renewalAt ? ` · Renews ${new Date(billing.renewalAt).toLocaleDateString()}` : ""}{billing?.cancelAtPeriodEnd ? " · Cancels at period end" : ""}</p><div className="billing-actions"><button className={billing?.customerLinked ? "secondary" : "primary"} disabled={!billing?.configured || billing?.billingExempt || busy === "billing" || ["active", "trialing", "past_due"].includes(billing?.status || "")} onClick={() => void subscribe()}>Subscribe</button><button className={billing?.customerLinked ? "primary" : "secondary"} disabled={!billing?.configured || !billing.customerLinked || busy === "billing"} onClick={() => void manageBilling()}>Manage Billing</button></div>{billing?.billingExempt && <p className="hint">Billing is covered by BridgeWay for this workspace.</p>}{billing && !billing.configured && <p className="hint">Online billing is not available yet. Contact BridgeWay.</p>}{billing?.testMode && <p className="hint">Stripe test mode: no real charges.</p>}{billing?.status === "past_due" && <p className="notice">Your last payment failed. Update your card in Manage Billing to keep referrals flowing.</p>}</section>
           <section className="v3-screen-panel"><h2>Invoices</h2>
