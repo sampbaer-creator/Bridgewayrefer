@@ -4,14 +4,16 @@ import type { ReactNode } from "react";
 export default function WalkthroughLink({
   children = "Request a walkthrough",
   className = "editorial-button",
+  showArrow = true,
 }: {
   children?: ReactNode;
   className?: string;
+  showArrow?: boolean;
 }) {
   return (
     <a className={className} href="#walkthrough">
       <span>{children}</span>
-      <ArrowRight size={16} aria-hidden="true" />
+      {showArrow && <ArrowRight size={16} aria-hidden="true" />}
     </a>
   );
 }

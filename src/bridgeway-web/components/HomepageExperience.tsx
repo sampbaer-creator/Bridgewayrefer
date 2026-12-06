@@ -9,7 +9,6 @@ import {
   useReducedMotion,
 } from "motion/react";
 import {
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -286,7 +285,7 @@ export default function HomepageExperience({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.27, ease: [0.2, 0.75, 0.25, 1] }}
               >
-                {mode === "production" ? "Referrals" : "Every good"}
+                {mode === "production" ? "Bridge the" : "Every good"}
               </motion.span>
             </span>
             {" "}
@@ -298,7 +297,7 @@ export default function HomepageExperience({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.4, ease: [0.2, 0.75, 0.25, 1] }}
               >
-                {mode === "production" ? "Followed Through" : "connection"}
+                {mode === "production" ? "referral gap" : "connection"}
               </motion.span>
             </span>
             {" "}
@@ -324,7 +323,7 @@ export default function HomepageExperience({
             transition={{ duration: 0.7, delay: 0.68 }}
           >
             {mode === "production"
-              ? "Customers tap your NFC card. Your team gets the referral and knows who should follow up."
+              ? "Customers tap your NFC referral card to share their details. Your team sees who sent them and who owns the next call."
               : "A more human way to connect people, partners, and the support that makes a difference."}
           </motion.p>
           <motion.div
@@ -334,15 +333,12 @@ export default function HomepageExperience({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, delay: 0.82 }}
           >
-            <WalkthroughLink className={styles.glassButton}>
+            <WalkthroughLink className="editorial-button public-nav-cta" showArrow={false}>
               {mode === "production" ? "Request a walkthrough" : "See how it works"}
             </WalkthroughLink>
-            <a className={styles.heroSecondary} href="#handoff-demo">
-              Explore the handoff <ArrowDown size={14} aria-hidden="true" />
-            </a>
           </motion.div>
         </div>
-        <ComponentMarker id="04" name="Liquid Glass Button" />
+        <ComponentMarker id="04" name="Editorial CTA" />
       </section>
 
       <section className={styles.handoffSection} id="handoff-demo" aria-labelledby="handoff-title">
@@ -354,8 +350,8 @@ export default function HomepageExperience({
           </Reveal>
           <Reveal delay={0.1}>
             <p className={styles.handoffIntro}>
-              Share a simple NFC card. The right people receive the context they need, right when
-              they need it.
+              Share a partner-specific NFC referral card. The request lands in your shared inbox with the partner recorded, so
+              your team can assign the follow-up.
             </p>
           </Reveal>
         </div>
@@ -528,7 +524,7 @@ export default function HomepageExperience({
             <h2 id="stories-title">Every community<br /><em>has a bridge.</em></h2>
           </Reveal>
           <Reveal className={styles.storyControls} delay={0.1}>
-            <p>Stronger referrals begin with people who know where to turn.</p>
+            <p>See how practices and home service teams turn a partner introduction into a follow-up they can track.</p>
             <div className={styles.carouselButtons}>
               <button type="button" aria-label="Previous stories" onClick={() => moveStories(-1)}>
                 <ArrowLeft size={17} />
@@ -567,52 +563,17 @@ export default function HomepageExperience({
             </motion.button>
           ))}
         </div>
+        {mode === "production" && (
+          <nav className={styles.storyIndustries} aria-label="Explore industries">
+            <span>Explore by field</span>
+            <div className={styles.storyIndustryLinks}>
+              <a href="/industries/healthcare">Healthcare <ArrowRight size={14} aria-hidden="true" /></a>
+              <a href="/industries/trades">Trades <ArrowRight size={14} aria-hidden="true" /></a>
+            </div>
+          </nav>
+        )}
         <ComponentMarker id="03" name="Apple Cards Carousel" />
       </section>
-
-      <section className={styles.quoteSection}>
-        <Reveal className={styles.quoteContent}>
-          <div className={styles.quoteMark} aria-hidden="true">“</div>
-          <p>It&apos;s not just a referral.<br /><em>It&apos;s a relationship.</em></p>
-          <span>THE BRIDGEWAY APPROACH</span>
-        </Reveal>
-        <div className={styles.quoteImage}>
-          <Image
-            src="/photos/referral-handoff.jpg"
-            alt="Two people meeting for a supportive conversation"
-            fill
-            sizes="(max-width: 800px) 100vw, 50vw"
-          />
-        </div>
-      </section>
-
-      {mode === "production" && (
-        <section className="industry-section" aria-labelledby="industries-title">
-          <Reveal>
-            <h2 id="industries-title">Who we work with</h2>
-          </Reveal>
-          <Reveal delay={0.1}>
-            <div className="industry-grid">
-              {[
-                ["healthcare", "Healthcare", "From the referring office to the team scheduling the visit."],
-                ["trades", "Trades", "From a contractor’s introduction to the next service call."],
-              ].map(([slug, title, copy]) => (
-                <a key={slug} href={`/industries/${slug}`}>
-                  <Image
-                    src={`/photos/${slug}.jpg`}
-                    width={720}
-                    height={450}
-                    alt=""
-                    sizes="(max-width: 720px) 100vw, 45vw"
-                  />
-                  <h3>{title}</h3>
-                  <p>{copy}</p>
-                </a>
-              ))}
-            </div>
-          </Reveal>
-        </section>
-      )}
 
       {mode === "prototype" && (
       <section className={styles.walkthroughSection} id="walkthrough" aria-labelledby="walkthrough-title">

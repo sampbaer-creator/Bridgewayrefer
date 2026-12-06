@@ -9,7 +9,7 @@ test("the homepage hero is visible during its entrance and skips motion when req
 
   await expect(hero.getByText("Better referrals. Stronger communities.", { exact: true })).toHaveCount(0);
   await expect(hero.getByText("MADE FOR PEOPLE", { exact: true })).toHaveCount(0);
-  await expect(hero.getByText("REFERRALS, FOLLOWED THROUGH", { exact: true })).toHaveCount(0);
+  await expect(hero.getByText("BRIDGE THE REFERRAL GAP", { exact: true })).toHaveCount(0);
   await expect(photo).toHaveCSS("animation-duration", "0.7s");
   await expect(photo).toHaveCSS("opacity", "1");
   await expect(heading).toHaveCSS("opacity", "1");
@@ -23,15 +23,44 @@ test("the homepage hero is visible during its entrance and skips motion when req
   await expect(hero).not.toHaveCSS("position", "sticky");
 });
 
-test("the handoff link skips the removed intro panel and targets the real handoff demo", async ({ page }) => {
+test("the homepage hero has one primary CTA matching the header walkthrough button", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("A HANDOFF, NOT A HANDOFF")).toHaveCount(0);
   await expect(page.locator("section#handoff")).toHaveCount(0);
   const handoff = page.locator("section#handoff-demo");
   await expect(handoff.getByRole("heading", { name: /From introduction/ })).toBeVisible();
-  await page.getByRole("link", { name: /Explore the handoff/ }).click();
-  await expect(page).toHaveURL(/#handoff-demo$/);
-  await expect(handoff).toBeInViewport();
+
+  const heroActions = page.locator("#top .public-nav-cta");
+  const headerCta = page.locator(".public-header .public-nav-cta");
+  await expect(heroActions).toHaveCount(1);
+  await expect(heroActions).toHaveText("Request a walkthrough");
+  await expect(heroActions).toHaveAttribute("href", "#walkthrough");
+  await expect(heroActions.locator("svg")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Explore the handoff/ })).toHaveCount(0);
+
+  const properties = [
+    "background-color",
+    "background-image",
+    "backdrop-filter",
+    "border",
+    "border-radius",
+    "box-shadow",
+    "color",
+    "font-family",
+    "font-size",
+    "font-weight",
+    "line-height",
+    "min-height",
+    "padding",
+    "text-shadow",
+  ];
+  const styles = await Promise.all(properties.map(property => Promise.all([
+    headerCta.evaluate((element, key) => getComputedStyle(element).getPropertyValue(key), property),
+    heroActions.evaluate((element, key) => getComputedStyle(element).getPropertyValue(key), property),
+  ])));
+  for (const [headerStyle, heroStyle] of styles) {
+    expect(heroStyle).toBe(headerStyle);
+  }
 });
 
 test("the live homepage shares prototype scroll motion and removes duplicate workflow sections", async ({ page }) => {
@@ -50,12 +79,13 @@ test("the live homepage shares prototype scroll motion and removes duplicate wor
   await expect.poll(() => camera.evaluate(element => getComputedStyle(element).transform)).not.toBe(initialCamera);
   await expect(hero).toHaveCSS("position", "relative");
   await expect(main.locator(".referral-story, .product-journey")).toHaveCount(0);
-  await expect(main.locator(".industry-section h2")).toHaveText("Who we work with");
-  await expect(main.locator(".industry-grid > a")).toHaveCount(2);
+  await expect(main.locator(".industry-section, [class*='quoteSection']")).toHaveCount(0);
+  await expect(main.locator("#stories [class*='storyIndustryLinks'] a")).toHaveCount(2);
+  await expect(main.locator("#stories [class*='storyIndustryLinks'] a").nth(0)).toHaveAttribute("href", "/industries/healthcare");
+  await expect(main.locator("#stories [class*='storyIndustryLinks'] a").nth(1)).toHaveAttribute("href", "/industries/trades");
   const sectionBackgrounds = await main.locator("#handoff-demo, #stories")
     .evaluateAll(sections => sections.map(section => getComputedStyle(section).backgroundColor));
   expect(sectionBackgrounds[0]).toBe(sectionBackgrounds[1]);
-  await expect(main.locator('[class*="quoteSection"]')).toHaveCSS("background-color", "rgb(31, 38, 49)");
 
   const walkthrough = page.locator(".walkthrough.home-walkthrough");
   await expect(walkthrough).toHaveCSS("background-color", "rgb(31, 38, 49)");

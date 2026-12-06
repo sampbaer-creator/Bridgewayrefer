@@ -17,7 +17,7 @@ test("homepage prototype demonstrates the handoff and keeps actions local", asyn
     "01: Animated Beam",
     "02: iPhone Mockup",
     "03: Apple Cards Carousel",
-    "04: Liquid Glass Button",
+    "04: Editorial CTA",
     "05: Interactive Hover Button",
     "06: Blur Fade",
     "07: Animated Icon Toolbar",

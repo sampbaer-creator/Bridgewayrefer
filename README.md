@@ -1,6 +1,6 @@
 # BridgeWay Refer
 
-[![BridgeWay Refer logo with the tagline Referrals, followed through](src/bridgeway-web/public/share.png)](https://bridgewayrefer.com/)
+[![BridgeWay Refer logo with the tagline Bridge the referral gap](src/bridgeway-web/public/share.png)](https://bridgewayrefer.com/)
 
 BridgeWay Refer helps businesses collect referrals in person and track what happens next. A customer taps an NFC referral card to open a short form on their phone. The referral goes straight to the receiving team’s inbox. No app download is required.
 

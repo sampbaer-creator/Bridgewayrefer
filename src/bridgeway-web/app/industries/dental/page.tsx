@@ -1,21 +1,22 @@
 import BridgeHero from "../../../components/BridgeHero";
 
-export const metadata = { title: "Dental Referral Software for Patient Follow-up", description: "Dental referral software for patient contact intake, referring office attribution and follow-up status in a shared practice inbox.", alternates: { canonical: "/industries/dental" } };
+export const metadata = { title: "Dental Referral Management Software for Practices", description: "Track dental and orthodontic referrals from referring offices. Use digital referral cards, see who sent each patient request, and assign follow-up.", alternates: { canonical: "/industries/dental" } };
 
 export default function Page() {
   return <main className="bw-page" id="main-content">
     <BridgeHero
       title="Dental referral software for patient follow-up"
-      description="Dental referral software can connect patient contact intake with referring office attribution and follow-up. BridgeWay gives your team a record of who sent a request, which practice receives it and its next status."
+      description="BridgeWay helps dental and orthodontic practices track patient introductions from referring dentists. See which office sent each request, route it to the right location, and give your treatment coordinator a clear next step."
       photo="bridge-dental"
     />
     <article className="bw-doc">
-    <h2>Track patient referrals from referring dentists</h2>
-    <p>Assign a card to a referring office and receiving location. Patients can tap the NFC card to open your branded form.</p>
-    <h2>Work from a single referral inbox</h2>
-    <p>Review patient requests for contact, assign follow-up and update status. Keep clinical records in the practice system your team uses for care. BridgeWay is an intake and follow-up workflow, not clinical referral interoperability or an EHR replacement.</p>
+    <h2>Digital dental referral cards for referring offices</h2>
+    <p>Give each referring office its own NFC referral card or link. Patients open your branded dental referral form in their browser, and their request arrives with the referring office and receiving location already attached.</p>
+    <h2>Orthodontic referral tracking from request to follow-up</h2>
+    <p>Review new requests in a shared inbox, assign the first call, and update the status after each contact. BridgeWay handles contact intake and follow-up. Keep clinical records and care coordination in your practice system.</p>
+    <p>For example, when a general dentist refers a patient for an orthodontic consultation, the patient can use that office’s card to request a call. Your treatment coordinator sees the referring dentist in the inbox and can record the next step after reaching the patient.</p>
     <h2>Start with five referring offices</h2>
-    <p>Choose the offices you want to pilot with, test each route and review attributed requests together after the first month.</p>
-    <p><a href="#walkthrough">Request a walkthrough</a> or <a href="/">see how BridgeWay works</a>.</p>
+    <p>Choose five referring offices, test one card or link for each, and agree who will call new patients. At the end of the first month, compare requests by referring office and review which ones reached a scheduled next step.</p>
+    <p><a href="/blog/nfc-referral-cards">See how to test a referral card</a> or <a href="/tools/referral-tracker">download the referring-office tracker</a>.</p>
   </article></main>;
 }
