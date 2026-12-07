@@ -253,3 +253,33 @@
 .bw-slab .bw-signup-body h2 { margin: 0; color: var(--slab-ink); font: 700 16px/1.3 var(--font-body); text-align: center; }
 .bw-slab .bw-signup-body > p { text-align: center; }
 .bw-slab .bw-form-skeleton { display: grid; gap: 8px; }
+
+/* Session check: the first-open and refresh state before sign-in or the
+   workspace. Same slab, so the hand-off is a settle rather than a swap. The
+   slab appears after a short pause, so fast checks never flash it. */
+@media (prefers-reduced-motion: no-preference) {
+  .bw-session-stage .bw-slab-loading { animation: bw-session-in 280ms cubic-bezier(.22, 1, .36, 1) 160ms both; }
+  .bw-dial-busy .bw-detent { animation: bw-detent-chase 1.2s linear infinite; animation-delay: calc(var(--i) * 150ms - 1.2s); }
+  .bw-dial-busy .bw-dial-cap span { animation: bw-cap-breathe 1.2s ease-in-out infinite; }
+  .bw-session-ghosts span { animation: bw-ghost-sheen 1.6s ease-in-out infinite; }
+  .bw-session-ghosts span + span { animation-delay: 200ms; }
+}
+@keyframes bw-session-in { from { opacity: 0; transform: translateY(6px) scale(.99); } to { opacity: 1; transform: none; } }
+@keyframes bw-detent-chase {
+  0%, 30% { background: #2f5868; box-shadow: 0 0 0 1px rgb(90 117 129 / 30%), 0 0 8px rgb(90 117 129 / 65%); }
+  60%, 100% { background: rgb(31 38 49 / 16%); box-shadow: none; }
+}
+@keyframes bw-cap-breathe { 50% { transform: scale(1.5); opacity: .55; } }
+@keyframes bw-ghost-sheen { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) {
+  .bw-dial-busy .bw-detent:nth-child(odd) { background: #2f5868; }
+}
+.bw-session-ghosts { display: grid; gap: 12px; }
+.bw-session-ghosts span {
+  display: block;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--slab-well);
+  box-shadow: inset 2px 3px 6px rgb(var(--slab-shade) / 32%), inset -2px -2px 5px rgb(var(--slab-light) / 90%);
+}
+.bw-slab-loading .bw-slab-mark { cursor: default; }

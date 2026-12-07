@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useMotionValue, useTransform, animate } from "motion/react";
 import { CircleHelp } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Report } from "../lib/api";
 import { motionPreset, motionTiming } from "../lib/motion";
 import { useReducedMotionPreference } from "./MotionProvider";
@@ -114,23 +114,6 @@ export function DashboardIndicator({ group }: { group: string }) {
     initial={false} transition={reduced ? motionPreset.instant : motionPreset.snappy} />;
 }
 
-export function DashboardSkeleton() {
-  return <div className="bw-dashboard-skeleton" aria-hidden="true"><span /><span /><span /></div>;
-}
-
-export function WorkspaceSessionLoading({ children }: { children?: ReactNode }) {
-  return (
-    <main className="dashboard" id="main-content" aria-busy="true">
-      <section className="card session-check">
-        <p className="eyebrow">WORKSPACE ACCESS</p>
-        <h1>Checking your workspace…</h1>
-        <DashboardSkeleton />
-        <p role="status">Your session is being verified before referral data loads.</p>
-        {children}
-      </section>
-    </main>
-  );
-}
 
 type ChartMetric = "Submissions" | "Referral link opens" | "Completed referrals";
 const chartMetrics = ["Submissions", "Referral link opens", "Completed referrals"] as const;

@@ -1,5 +1,6 @@
 "use client";
-import { DashboardIndicator, ReferralActivityChart, WorkspaceSessionLoading } from "./DashboardMotion";
+import { DashboardIndicator, ReferralActivityChart } from "./DashboardMotion";
+import { SessionLoader } from "./SessionLoader";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { motionPreset } from "../lib/motion";
 import { motion, AnimatePresence } from "motion/react";
@@ -474,9 +475,9 @@ function StaffDashboard() {
     progress: { value: 0, label: session === "expired" ? "Signed out. Choose your account to continue." : "Choose an account with access to this workspace." },
   }} />;
   if (session === "loading") return (
-    <WorkspaceSessionLoading>
+    <SessionLoader badge="Staff access">
       {error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { stopped.current = false; setError(""); void refresh(); }}>Retry</button></>}
-    </WorkspaceSessionLoading>
+    </SessionLoader>
   );
   if (session === "active" && !businesses.length) return <AuthSlab label="Invitation required" badge="Staff access" pane={{
     title: "Invitation required",
