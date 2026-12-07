@@ -6,6 +6,7 @@ import SupportInspection from "./SupportInspection";
 import { CountSync, DashboardIndicator, DashboardCount, useCountSync } from "./DashboardMotion";
 import { SessionLoader } from "./SessionLoader";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, Check, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
 import AdminOnboarding from "./AdminOnboarding";
 import { planCopy } from "../lib/plan-copy";
@@ -667,11 +668,12 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       </form>
     </dialog>}
     {confirmDialog}
-    {preview?.workspace === selected && <dialog className="admin-patient-preview" aria-label="Patient form preview"
+    {/* Rendered outside the workspace shell so the customer page keeps its own look. */}
+    {preview?.workspace === selected && createPortal(<dialog className="admin-patient-preview" aria-label="Patient form preview"
       ref={node => { if (node && !node.open) node.showModal(); }} onClose={() => setPreview(null)}>
       <form method="dialog" className="admin-preview-bar"><strong>Preview only</strong><button className="secondary">Close preview</button></form>
       <PatientForm config={preview.config} preview />
-    </dialog>}
+    </dialog>, document.body)}
     <header className="admin-page-heading">
       <div>
         {b && tab === "cards"

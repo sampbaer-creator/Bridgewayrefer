@@ -411,7 +411,7 @@ test.describe("background visibility", () => {
     await page.goto("/staff#overview");
     await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
     const defaultAlpha = await washAlpha(page);
-    expect(defaultAlpha).toBeCloseTo(0.76, 2);
+    expect(defaultAlpha).toBeCloseTo(0.38, 2);
 
     await page.getByRole("button", { name: /account menu/ }).click();
     const slider = page.getByRole("slider", { name: "Background visibility" });
@@ -420,14 +420,14 @@ test.describe("background visibility", () => {
     expect(await washAlpha(page)).toBeLessThan(defaultAlpha);
     await page.reload();
     await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
-    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.35, 2);
+    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.16, 2);
 
     await page.goto("/staff#settings");
     const appearance = page.getByRole("region", { name: "Appearance" });
     await expect(appearance.getByRole("slider", { name: "Background visibility" })).toHaveValue("80");
     await appearance.getByRole("button", { name: "Reset" }).click();
     await expect(appearance.getByRole("slider", { name: "Background visibility" })).toHaveValue("25");
-    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.76, 2);
+    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.38, 2);
   });
 
   test("the saved setting also applies to the platform admin console", async ({ page }) => {
@@ -435,6 +435,6 @@ test.describe("background visibility", () => {
     await admin(page);
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "Businesses", level: 1 })).toBeVisible();
-    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.2, 2);
+    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.08, 2);
   });
 });

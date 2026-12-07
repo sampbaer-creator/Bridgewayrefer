@@ -1226,7 +1226,7 @@ main.admin-console {
 .admin-logo-drop[data-dragging="true"] { background: #FDFDFE; border-color: #5A7581; }
 .admin-logo-drop input, .admin-field-stack textarea { width: 100%; min-width: 0; margin: 0; }
 .admin-logo-drop label { font-weight: 650; }
-.admin-patient-preview { width: min(1160px, calc(100% - 20px)); max-height: 90dvh; border: 1px solid var(--admin-line); border-radius: 12px; padding: 12px; }
+.admin-patient-preview { width: min(1160px, calc(100% - 20px)); max-height: 90dvh; border: 1px solid var(--admin-line, rgb(31 38 49 / 14%)); border-radius: 12px; padding: 12px; }
 .admin-preview-bar {
   display: flex;
   justify-content: space-between;
@@ -1257,7 +1257,7 @@ main.admin-console {
   .admin-console .admin-page-heading h1 { overflow-wrap: anywhere; }
   .admin-console :is(button, input:not([type="checkbox"], [type="radio"]), select) { min-height: 44px; }
   .admin-console :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { font-size: 16px; max-width: 100%; }
-  .admin-console .admin-preview-bar { position: sticky; top: 0; z-index: 1; }
+  .admin-patient-preview .admin-preview-bar { position: sticky; top: 0; z-index: 1; }
 }
 @media (max-width: 640px) {
   .admin-console .admin-navigation { display: none; }
