@@ -176,8 +176,6 @@ body [data-workspace-material="glass"].phase-one:is(.workspace-v3, .platform-v3)
   .workspace-v3 .workbench-queues .workbench-recent { grid-row: span 2; }
 }
 
-/* The lab overlays can use the already-blurred canvas as well. */
-body:has([data-workspace-material="glass"]) .bw-ui-lab-root > header,
 body [data-workspace-material="glass"] :is([data-bw-surface="structure"], [data-bw-surface="dock"]) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;

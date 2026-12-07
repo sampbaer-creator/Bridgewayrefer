@@ -854,6 +854,16 @@ body > .site-header, body > footer.site-footer { flex-shrink: 0; }
 .staff-shell { flex: 1 0 auto; width: 100%; }
 
 /* ============ Global chrome: header ============ */
+.local-preview-banner {
+  position: relative; z-index: 101;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem 1rem;
+  padding: 0.6rem clamp(1rem, 3vw, 2rem);
+  border-bottom: 1px solid #d5a246;
+  background: #fff3d4; color: #382d17;
+  font-size: 0.9rem; line-height: 1.4;
+}
+.local-preview-banner p { margin: 0; }
+.local-preview-banner a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 .site-header {
   position: sticky; top: 0; z-index: 100;
   background: rgba(238, 247, 250, 0.92);
@@ -914,6 +924,9 @@ html:has(.public-header) { scrollbar-gutter: stable; }
   .public-header-actions { gap: 0.5rem; }
   .public-header .public-nav-cta { padding: 10px 12px; }
   body .site-header.public-header .public-nav-cta { display: none; }
+}
+@media (max-width: 540px) {
+  .local-preview-banner { align-items: flex-start; flex-direction: column; }
 }
 .staff-header-actions { display: flex; align-items: center; gap: 1.2rem; }
 .portal-label { color: var(--ink-blue); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; }
