@@ -143,47 +143,29 @@ export default function HomepageExperience() {
         </div>
         <div className={styles.heroShade} />
         <div className={`${styles.heroCopy} cover-copy`}>
+          {/* CSS animations (not JS) so the hero is visible as soon as the HTML paints, even before scripts load. */}
           <h1 id="hero-title">
             <span className={styles.heroLine}>
-              <motion.span
-                initial={reducedMotion ? false : { opacity: 0, y: "72%" }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.27, ease: [0.2, 0.75, 0.25, 1] }}
-              >
+              <span className={styles.heroRise} style={{ animationDelay: "270ms" }}>
                 Bridge the
-              </motion.span>
+              </span>
             </span>
             {" "}
             <span className={styles.heroLine}>
-              <motion.span
-                className={styles.heroItalic}
-                initial={reducedMotion ? false : { opacity: 0, y: "72%" }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.4, ease: [0.2, 0.75, 0.25, 1] }}
-              >
+              <span className={`${styles.heroItalic} ${styles.heroRise}`} style={{ animationDelay: "400ms" }}>
                 referral gap
-              </motion.span>
+              </span>
             </span>
             {" "}
           </h1>
-          <motion.p
-            className={styles.heroDescription}
-            initial={reducedMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.68 }}
-          >
+          <p className={`${styles.heroDescription} ${styles.heroFade}`} style={{ animationDelay: "680ms" }}>
             Customers tap your NFC referral card to share their details. Your team sees who sent them and who owns the next call.
-          </motion.p>
-          <motion.div
-            className={styles.heroActions}
-            initial={reducedMotion ? false : { opacity: 0, y: 13 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.82 }}
-          >
+          </p>
+          <div className={`${styles.heroActions} ${styles.heroFade} ${styles.heroFadeActions}`} style={{ animationDelay: "820ms" }}>
             <WalkthroughLink className="editorial-button public-nav-cta" showArrow={false}>
               Request a walkthrough
             </WalkthroughLink>
-          </motion.div>
+          </div>
         </div>
       </section>
 

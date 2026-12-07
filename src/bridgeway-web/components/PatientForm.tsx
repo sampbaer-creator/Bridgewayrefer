@@ -112,8 +112,8 @@ export default function PatientForm({ config, code = "", preview = false }: { co
             <input id="email" name="email" type="email" autoComplete={preview ? "off" : "email"} maxLength={254} placeholder="you@example.com" required />
             <label htmlFor="phone">Phone number<span className="hint">Required</span></label>
             <input id="phone" name="phone" type="tel" autoComplete={preview ? "off" : "tel"} maxLength={40} placeholder="(801) 555-0100" required />
-            <label htmlFor="serviceType">What can we help with?<span className="hint">Optional. Please don&apos;t include medical details.</span></label>
-            <input id="serviceType" name="serviceType" maxLength={80} placeholder="For example: new patient visit, estimate, consultation" />
+            <label htmlFor="serviceType">Request type<span className="hint">Optional</span></label>
+            <input id="serviceType" name="serviceType" maxLength={80} placeholder="What kind of help do you need?" />
             <label htmlFor="postalCode">ZIP or postal code<span className="hint">Optional</span></label>
             <input id="postalCode" name="postalCode" autoComplete={preview ? "off" : "postal-code"} maxLength={20} placeholder="ZIP or postal code" />
             <label htmlFor="notes">Anything you’d like us to know?<span className="hint">Optional</span></label>
@@ -126,7 +126,7 @@ export default function PatientForm({ config, code = "", preview = false }: { co
             {callback && <p className="hint">For urgent help, call the office directly at {callback}.</p>}
           </form>}
         </section>}
-      {!preview && <p className="hint">Secure referral by BridgeWay</p>}
+      {!preview && <p className="hint">Powered by BridgeWay referral tracking</p>}
     </IntakeContainer>
   </>;
 }

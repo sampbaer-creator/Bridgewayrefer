@@ -1,3 +1,6 @@
+"use client";
+// Client component on purpose: server-rendered <img> elements become preload hints in every
+// prefetched route payload, which made each page download the other pages' hero photos.
 const widths = [480, 800, 1440, 1920] as const;
 
 export default function BridgePhoto({ photo, alt = "", className }: {

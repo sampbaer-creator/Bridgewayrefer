@@ -9,7 +9,7 @@ export default function Page() {
   return <main className="bw-page" id="main-content"><article className="bw-doc">
     <JsonLd data={articleJsonLd(title, description, "/blog/track-dental-referring-offices", "2026-12-07")} />
     <h1>How to track referrals from referring dental offices</h1>
-    <a href="/blog">← All guides</a>
+    <a href="/blog">← All field notes</a>
     <p>For specialists and orthodontists, referring offices are the growth engine. Most practices still track them from memory, on intake forms, or in a spreadsheet updated once a quarter. Here&apos;s a simple system that works.</p>
     <h2>1. Give every referring office its own source</h2>
     <p>&quot;How did you hear about us?&quot; gets unreliable answers. Give each referring office its own referral card or link, so the source is recorded when the patient reaches out rather than typed in later.</p>
