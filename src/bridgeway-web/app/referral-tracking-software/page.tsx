@@ -24,7 +24,7 @@ export default function Page() {
       <p>A spreadsheet records what someone remembers to type. BridgeWay records the referral when it happens, with the partner attached, and keeps the follow-up visible to the whole team. <a href="/compare/spreadsheet">See the full comparison</a>.</p>
       <h2>Who uses BridgeWay</h2>
       <ul>
-        <li><a href="/industries/dental">Dental and orthodontic practices</a> tracking referring dentists</li>
+        <li><a href="/industries/healthcare">Dental, orthodontic and specialty practices</a> tracking referring dentists</li>
         <li><a href="/industries/healthcare">Healthcare offices</a> receiving patient introductions from partner clinics</li>
         <li><a href="/industries/trades">Contractors and home-service teams</a> tracking jobs from local partners</li>
       </ul>

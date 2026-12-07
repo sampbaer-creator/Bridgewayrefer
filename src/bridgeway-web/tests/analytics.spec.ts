@@ -25,7 +25,7 @@ test("declining keeps tags off and hides the banner on later visits", async ({ p
   const hits = await watch(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Decline" }).click();
-  await page.goto("/industries/dental");
+  await page.goto("/industries/healthcare");
   await expect(page.getByRole("region", { name: "Cookie choices" })).toHaveCount(0);
   expect(hits).toHaveLength(0);
 });
