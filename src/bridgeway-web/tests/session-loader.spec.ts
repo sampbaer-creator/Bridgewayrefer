@@ -44,6 +44,7 @@ test("a slow check offers a refresh", async ({ page }) => {
   await page.clock.runFor(8500);
   await expect(loader(page).getByRole("status")).toHaveText("Still checking. This is taking longer than usual.");
   await expect(loader(page).getByRole("button", { name: "Refresh the page" })).toBeVisible();
+  await expect(loader(page).getByRole("link", { name: "Sign in again instead" })).toHaveAttribute("href", "/sign-in");
 });
 
 test("the admin check keeps its error and Retry in the slab", async ({ page }) => {
@@ -59,6 +60,25 @@ test("the admin check keeps its error and Retry in the slab", async ({ page }) =
   down = false;
   await loader(page).getByRole("button", { name: "Retry" }).click();
   await expect(loader(page)).toHaveCount(0);
+});
+
+test.describe("without a session cookie", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("staff opens straight on sign-in with no session check in between", async ({ page }) => {
+    await holdStaffSession(page);
+    await page.goto("/staff");
+    // The API is held, so only the server's cookie hint can have chosen this screen.
+    await expect(page.getByRole("alert", { name: "Session ended" }).getByRole("link", { name: "Sign in with Microsoft" })).toBeVisible();
+    await expect(loader(page)).toHaveCount(0);
+  });
+
+  test("admin opens straight on admin sign-in", async ({ page }) => {
+    await page.route("**/api/admin/**", () => new Promise(() => {}));
+    await page.goto("/admin");
+    await expect(page.getByRole("region", { name: "Platform admin sign-in" })).toBeVisible();
+    await expect(loader(page)).toHaveCount(0);
+  });
 });
 
 test.describe("with reduced motion", () => {

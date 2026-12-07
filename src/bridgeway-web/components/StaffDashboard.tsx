@@ -64,11 +64,12 @@ function NavIcon({ name }: { name: string }) {
   return Icon ? <Icon className="staff-nav-icon" size={20} strokeWidth={1.65} aria-hidden="true" /> : null;
 }
 
-export default function StaffPage() {
-  return <StaffInvitation><StaffDashboard /></StaffInvitation>;
+export default function StaffPage({ signedOut = false }: { signedOut?: boolean }) {
+  return <StaffInvitation><StaffDashboard signedOut={signedOut} /></StaffInvitation>;
 }
 
-function StaffDashboard() {
+/** signedOut: the server saw no session cookie, so open on sign-in instead of the session check. */
+function StaffDashboard({ signedOut }: { signedOut: boolean }) {
   const [preview, setPreview] = useState<{ workspace: string; config: PublicConfig } | null>(null);
   useBackgroundVisibility(); // applies the saved background setting even before a control is opened
   const [referrals, setReferrals] = useState<Referral[]>([]), [partners, setPartners] = useState<Partner[]>([]), [cards, setCards] = useState<CardLink[]>([]), [members, setMembers] = useState<Member[]>([]);
@@ -96,7 +97,7 @@ function StaffDashboard() {
   const [sandboxMode, setSandboxMode] = useState(false);
   const [platformAdmin, setPlatformAdmin] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
-  const [error, setError] = useState(""), [notice, setNotice] = useState(""), [session, setSession] = useState<"loading" | "active" | "expired" | "denied">("loading"), [busy, setBusy] = useState(""), [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(""), [notice, setNotice] = useState(""), [session, setSession] = useState<"loading" | "active" | "expired" | "denied">(signedOut ? "expired" : "loading"), [busy, setBusy] = useState(""), [refreshing, setRefreshing] = useState(false);
   const reducedMotion = useReducedMotionPreference();
   const [detailId, setDetailId] = useState(""), [history, setHistory] = useState<Record<string, ReferralHistory[]>>({}), [inviteLink, setInviteLink] = useState("");
   const [nextCursor, setNextCursor] = useState<string | null>(null), [unresolvedOnly, setUnresolvedOnly] = useState(false);

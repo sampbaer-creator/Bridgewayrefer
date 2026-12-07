@@ -55,7 +55,10 @@ export function SessionLoader({ badge, title = "Checking your session…", descr
       </div>
       <div className="bw-slab-body">
         {failed ? children : <div className="bw-session-ghosts" aria-hidden="true"><span /><span /></div>}
-        {slow && !failed && <button type="button" className="bw-slab-button bw-session-refresh" onClick={() => window.location.reload()}>Refresh the page</button>}
+        {slow && !failed && <>
+          <button type="button" className="bw-slab-button bw-session-refresh" onClick={() => window.location.reload()}>Refresh the page</button>
+          <a className="bw-slab-note" href="/sign-in">Sign in again instead</a>
+        </>}
       </div>
       <p className="bw-slab-status" role="status" aria-live="polite">{status}</p>
     </section>

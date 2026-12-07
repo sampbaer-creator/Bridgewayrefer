@@ -110,7 +110,7 @@ function formatAdminRoute(tab: AdminTab, selected: string, view: WorkspaceView) 
   return tab === "businesses" ? "" : `#${tab}`;
 }
 
-export default function AdminConsole({ signInFailed = false }: { signInFailed?: boolean }) {
+export default function AdminConsole({ signInFailed = false, signedOut = false }: { signInFailed?: boolean; signedOut?: boolean }) {
   const [tab, setTab] = useState<AdminTab>("businesses");
   const [routeLoaded, setRouteLoaded] = useState(false);
   const [patientDirty, setPatientDirty] = useState(false);
@@ -126,7 +126,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   const [requestStatus, setRequestStatus] = useState("");
   const [requests, setRequests] = useState<WalkthroughRequest[] | null>(null);
   const [workspaceView, setWorkspaceView] = useState<WorkspaceView>("cards");
-  const [state, setState] = useState<"loading" | "ready" | "signin" | "denied">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "signin" | "denied">(signedOut ? "signin" : "loading");
   const [session, setSession] = useState<AdminSession | null>(null), [businesses, setBusinesses] = useState<BusinessSummary[]>([]), [totals, setTotals] = useState<Totals | null>(null), [stripeFinance, setStripeFinance] = useState<StripeFinance | null>(null);
   const [selected, setSelected] = useState(""), [detail, setDetail] = useState<Detail | null>(null);
   const [search, setSearch] = useState(""), [liveFilter, setLiveFilter] = useState("");

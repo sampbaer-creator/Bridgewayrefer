@@ -283,3 +283,4 @@
   box-shadow: inset 2px 3px 6px rgb(var(--slab-shade) / 32%), inset -2px -2px 5px rgb(var(--slab-light) / 90%);
 }
 .bw-slab-loading .bw-slab-mark { cursor: default; }
+.bw-slab-loading a.bw-slab-note { display: grid; place-items: center; min-height: 44px; }
