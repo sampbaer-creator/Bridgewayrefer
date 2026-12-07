@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+// Local preview only exists on a development server. CI tests a production build, where it is switched off.
+test.skip(!!process.env.CI, "local preview runs only under next dev");
+
 test("staff dashboard local preview uses synthetic data and blocks writes", async ({ page }) => {
   await page.goto("/staff?local-preview=staff");
 
