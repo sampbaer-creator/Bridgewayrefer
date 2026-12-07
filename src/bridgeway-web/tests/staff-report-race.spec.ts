@@ -215,19 +215,14 @@ test("Analytics activity chart changes views without changing the report and hon
 });
 
 
-test("overview activity opens the referral in place and restores focus", async ({ page }, testInfo) => {
+test("overview follow-up opens the referral in place and restores focus", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await dashboard(page, true);
   await page.evaluate(() => { location.hash = "overview"; });
   const activity = page.getByRole("region", { name: "Monthly workspace metrics", exact: true });
   await expect(activity.getByRole("heading", { name: "Submissions", exact: true })).toBeVisible();
-  const row = page.getByRole("region", { name: "Recent activity" }).getByRole("button", { name: /Jordan Lee/ });
-  await expect(row).toBeVisible();
-  const search = page.getByRole("searchbox", { name: "Search recent referrals" });
-  await search.fill("no matching referral");
-  await expect(page.getByText("No recent referrals match your filters.")).toBeVisible();
-  await expect(row).toHaveCount(0);
-  await search.fill("Jordan");
+  await expect(page.getByRole("region", { name: "Recent activity" })).toHaveCount(0);
+  const row = page.getByRole("region", { name: "Needs attention" }).getByRole("button").first();
   await expect(row).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Workspace sections", exact: true })).toBeVisible();
   await expect(activity.locator(".workbench-headline .bw-exact-count")).toHaveText("11");
@@ -314,13 +309,14 @@ test("overview numbers count up together and land on their exact totals", async 
   await expect(metrics.getByRole("heading", { name: "Referral link opens" }).locator("..").locator(".bw-exact-count")).toHaveText("22");
 });
 
-test("overview links to analytics, where the activity chart lives", async ({ page }) => {
+test("overview shows the activity chart and links to analytics", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await dashboard(page);
   await page.evaluate(() => { location.hash = "overview"; });
   await expect(page.getByRole("region", { name: "Monthly workspace metrics", exact: true })).toContainText("11");
-  await expect(page.getByRole("region", { name: "Referral activity", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Referral activity", exact: true }).getByText("11 submissions")).toBeVisible();
   await page.getByRole("link", { name: "See analytics" }).click();
   await expect(page.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Referral activity", exact: true }).getByText("11 submissions")).toBeVisible();
 });
+
