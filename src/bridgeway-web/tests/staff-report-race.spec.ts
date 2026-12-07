@@ -169,6 +169,8 @@ test("refreshed dashboard metrics highlight changed values and preserve their re
   const submissions = metrics.getByRole("heading", { name: "Submissions", exact: true }).locator("..");
   const updateCue = page.locator(".bw-count-update");
   await expect(submissions).toContainText("11");
+  // The opening count-up has finished before the later refresh arrives.
+  await expect(submissions.locator(".bw-exact-count")).toHaveText("11");
   await expect(updateCue).toHaveCount(0);
 
   const response = page.waitForResponse(request => new URL(request.url()).pathname.endsWith("/analytics"));
@@ -182,7 +184,7 @@ test("refreshed dashboard metrics highlight changed values and preserve their re
   await expect(submissions).toContainText("14");
   await expect(updateCue).toHaveCount(1);
   await expect(submissions.locator(".bw-exact-count")).toHaveText("14");
-  await expect(submissions.locator(".bw-lab-ticker")).toHaveCount(0);
+  await expect(submissions.locator(".bw-count-ticker")).toHaveCount(0);
 });
 
 test("activity chart changes views without changing the report and honors reduced motion", async ({ page }) => {
@@ -288,4 +290,26 @@ test("switching workspaces removes the previous report and discards a late resul
 
   await newReport!.fulfill({ json: { ...report("2026-11"), total: 27 } });
   await expect(total).toHaveText("27");
+});
+
+test("overview numbers count up together and land on their exact totals", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await dashboard(page);
+  await page.evaluate(() => { location.hash = "overview"; });
+  const metrics = page.getByRole("region", { name: "Monthly workspace metrics", exact: true });
+  await expect(metrics.locator(".bw-count-ticker").first()).toBeAttached();
+
+  // Read every ticker in one frame: each shown value must fit one shared progress through the count.
+  const samples = await metrics.evaluate(root => [...root.querySelectorAll(".bw-count-value")].map(count => ({
+    shown: Number(count.querySelector(".bw-count-ticker")?.textContent?.replace(/\D/g, "") ?? NaN),
+    final: Number(count.querySelector(".sr-only")?.textContent?.replace(/\D/g, "") ?? NaN),
+  })).filter(sample => sample.final > 0 && !Number.isNaN(sample.shown)));
+  expect(samples.length).toBeGreaterThan(1);
+  const low = Math.max(...samples.map(({ shown, final }) => (shown - .5) / final));
+  const high = Math.min(...samples.map(({ shown, final }) => (shown + .5) / final));
+  expect(low).toBeLessThanOrEqual(high);
+
+  await expect(metrics.locator(".bw-count-ticker")).toHaveCount(0);
+  await expect(metrics.getByRole("heading", { name: "Submissions", exact: true }).locator("..").locator(".bw-exact-count")).toHaveText("11");
+  await expect(metrics.getByRole("heading", { name: "Referral link opens" }).locator("..").locator(".bw-exact-count")).toHaveText("22");
 });

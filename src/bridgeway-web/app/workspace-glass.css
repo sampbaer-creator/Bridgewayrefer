@@ -194,3 +194,53 @@ body [data-workspace-material="glass"] :is([data-bw-surface="structure"], [data-
   }
   [data-workspace-material="glass"]::before { content: none; background: none; }
 }
+
+/* Top bars and the admin page heading sit on the photo as rounded panels, like the cards below them. */
+body [data-workspace-material="glass"].phase-one.platform-v3 :is(.platform-topbar, .admin-page-heading),
+body [data-workspace-material="glass"].phase-one.workspace-v3 .staff-topbar {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  background: var(--glass-operation);
+  box-shadow: var(--glass-depth);
+}
+body [data-workspace-material="glass"].phase-one.platform-v3 .platform-topbar { margin: 12px 12px 0; }
+body [data-workspace-material="glass"].phase-one.platform-v3 .admin-page-heading { margin: 20px 0; padding-inline: 24px; }
+body [data-workspace-material="glass"].phase-one.workspace-v3 .staff-topbar { --topbar-inset: 12px; top: var(--topbar-inset); margin: var(--topbar-inset) var(--v3-gutter) 0; }
+
+@media (min-width: 861px) {
+  /* The workspace picker hangs from the top bar into the rail, so it follows the bar's inset. */
+  body [data-workspace-material="glass"].phase-one.workspace-v3 .staff-topbar .staff-workspace-label {
+    left: calc(27px - var(--v3-rail) - var(--v3-gutter) - 1px);
+    top: calc(96px - var(--topbar-inset) - 1px);
+    width: calc(var(--v3-rail) - 42px);
+  }
+  body [data-workspace-material="glass"].phase-one.workspace-v3:not(.v3-rail-collapsed) .staff-sidebar-nav { padding-top: 48px; }
+}
+
+@media (max-width: 860px) {
+  body [data-workspace-material="glass"].phase-one.workspace-v3 .staff-topbar {
+    --topbar-inset: max(10px, env(safe-area-inset-top));
+    height: 58px;
+    min-height: 58px;
+    margin-inline: 12px;
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  /* One rounded bar holds the logo and the way back, instead of two flat bands. */
+  body main[data-workspace-material="glass"].admin-console.phase-one.platform-v3 { grid-template-rows: auto 0 minmax(0, 1fr); }
+  body [data-workspace-material="glass"].phase-one.platform-v3 .platform-topbar { height: 58px; margin: 10px 12px 0; padding-inline: 12px 8px; }
+  body [data-workspace-material="glass"].phase-one.platform-v3 .platform-topbar > span { display: none; }
+  body [data-workspace-material="glass"].phase-one.platform-v3 .platform-mobile-brand {
+    position: static;
+    order: -1;
+    width: 112px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  body [data-workspace-material="glass"].phase-one.platform-v3 .admin-page-heading { margin: 14px 0; padding: 12px 16px; }
+}
+body [data-workspace-material="glass"].phase-one :is(h1, h2)[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }

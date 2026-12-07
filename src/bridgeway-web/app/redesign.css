@@ -215,7 +215,7 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
   color: var(--dark-teal);
 }
 
-.phase-one .bw-count-value { position: relative; display: inline-block; }
+.phase-one .bw-count-value { position: relative; display: inline-block; font-variant-numeric: tabular-nums; }
 .phase-one .bw-count-update {
   position: absolute;
   inset-inline: 0;

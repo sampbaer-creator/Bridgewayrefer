@@ -1,11 +1,11 @@
 "use client";
 
-import { AnimatePresence, motion, useMotionValue, useTransform, animate } from "motion/react";
+import { AnimatePresence, motion, useMotionValue, animate, type MotionValue } from "motion/react";
 import { CircleHelp } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import type { Report } from "../lib/api";
 import { motionPreset, motionTiming } from "../lib/motion";
-import { useReducedMotionPreference } from "./MotionProvider";
+import { useReducedMotionPreference } from "../lib/reduced-motion";
 
 const countFormat = new Intl.NumberFormat("en-US");
 const monthAxisFormat = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
@@ -17,55 +17,87 @@ function formatCount(value: number, currency = false) {
     : countFormat.format(Math.round(value));
 }
 
-function InformationalTicker({ value }: { value: number }) {
+type CountSyncState = { progress: MotionValue<number>; settled: boolean };
+const CountSyncContext = createContext<CountSyncState | null>(null);
+const countEase = [0.16, 1, 0.3, 1] as const;
+
+/**
+ * One clock for every number on a screen. All counts read the same progress value, so they start
+ * together once the screen's data has loaded and land on their totals at the same moment.
+ * A new playKey (another section or month) plays it again; values that change later update in place.
+ */
+export function useCountSync(ready: boolean, playKey: string): CountSyncState {
   const reduced = useReducedMotionPreference();
-  const initial = useRef(value);
-  const counter = useMotionValue(value);
-  const displayed = useTransform(counter, number => formatCount(number));
+  const progress = useMotionValue(0);
+  const [playedKey, setPlayedKey] = useState<string | null>(null);
+  const settled = reduced || playedKey === playKey;
+  // Rewind as soon as a new screen is shown, so the old totals don't flash before the count starts.
+  const shownKey = useRef(playKey);
+  if (shownKey.current !== playKey) {
+    shownKey.current = playKey;
+    if (!settled) progress.jump(0);
+  }
 
   useEffect(() => {
-    if (reduced || document.hidden || value !== initial.current) return;
-    counter.set(0);
-    const animation = animate(counter, value, { ...motionPreset.data, delay: motionTiming.dataDelay / 1000 });
-    const finishWhenHidden = () => {
-      if (!document.hidden) return;
-      animation.stop();
-      counter.set(value);
+    if (settled) return;
+    progress.set(0);
+    let animation: ReturnType<typeof animate> | undefined;
+    const finish = () => { progress.set(1); setPlayedKey(playKey); };
+    const start = () => {
+      if (document.hidden) return finish();
+      animation = animate(progress, 1, { duration: motionTiming.count / 1000, ease: countEase, onComplete: finish });
     };
+    // If part of the data never arrives, play with what is there rather than leave zeros on screen.
+    const timer = window.setTimeout(start, ready ? motionTiming.dataDelay : 2500);
+    const finishWhenHidden = () => { if (document.hidden) { animation?.stop(); finish(); } };
     document.addEventListener("visibilitychange", finishWhenHidden);
     return () => {
-      animation.stop();
+      window.clearTimeout(timer);
+      animation?.stop();
       document.removeEventListener("visibilitychange", finishWhenHidden);
     };
-  }, [counter, reduced, value]);
+  }, [progress, ready, playKey, settled]);
 
-  if (reduced || value !== initial.current) return <>{formatCount(value)}</>;
-  return <>
-    <span className="sr-only">{formatCount(value)}</span>
-    <motion.span aria-hidden="true" className="bw-lab-ticker">{displayed}</motion.span>
-  </>;
+  return useMemo(() => ({ progress, settled }), [progress, settled]);
 }
 
-export function DashboardCount({ value, currency = false, animateOnMount = false }: {
+export function CountSync({ value, children }: { value: CountSyncState; children: ReactNode }) {
+  return <CountSyncContext.Provider value={value}>{children}</CountSyncContext.Provider>;
+}
+
+function TickingCount({ value, currency, progress }: { value: number; currency: boolean; progress: MotionValue<number> }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const text = (step: number) => step >= 1 ? formatCount(value, currency) : (currency ? "$" : "") + countFormat.format(Math.round(value * step));
+  useEffect(() => {
+    if (ref.current) ref.current.textContent = text(progress.get());
+    return progress.on("change", step => { if (ref.current) ref.current.textContent = text(step); });
+  });
+  return <span ref={ref} aria-hidden="true" className="bw-count-ticker">{text(progress.get())}</span>;
+}
+
+export function DashboardCount({ value, currency = false }: {
   value?: number | null;
   currency?: boolean;
-  animateOnMount?: boolean;
 }) {
   const reduced = useReducedMotionPreference();
+  const sync = useContext(CountSyncContext);
+  const ticking = !!sync && !sync.settled;
   const previousValue = useRef<number | null>(null);
   const [updateVersion, setUpdateVersion] = useState(0);
 
   useEffect(() => {
-    if (value != null && previousValue.current !== null && previousValue.current !== value) {
+    if (value != null && previousValue.current !== null && previousValue.current !== value && !ticking) {
       setUpdateVersion(version => version + 1);
     }
     previousValue.current = value ?? null;
-  }, [value]);
+  }, [value, ticking]);
 
   if (value == null) return <>?</>;
   return <span className="bw-count-value">
-    {animateOnMount && !currency ? <InformationalTicker value={value} /> : <span className="bw-exact-count">{formatCount(value, currency)}</span>}
-    {!reduced && updateVersion > 0 && <span key={updateVersion} className="bw-count-update" aria-hidden="true" />}
+    {ticking
+      ? <><span className="sr-only">{formatCount(value, currency)}</span><TickingCount value={value} currency={currency} progress={sync.progress} /></>
+      : <span className="bw-exact-count">{formatCount(value, currency)}</span>}
+    {!reduced && !ticking && updateVersion > 0 && <span key={updateVersion} className="bw-count-update" aria-hidden="true" />}
   </span>;
 }
 

@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { useReducedMotionPreference } from "./MotionProvider";
-import { DashboardIndicator } from "./DashboardMotion";
+import { useReducedMotionPreference } from "../lib/reduced-motion";
+import { DashboardCount, DashboardIndicator } from "./DashboardMotion";
 import { motionPreset } from "../lib/motion";
 import type { OfficeCounts, PeriodPoint, Report } from "../lib/api";
 
@@ -98,7 +98,7 @@ export default function OfficeReport({ report, month, onMonth, refreshing, onRef
     </> : <>
     <section className="v3-screen-panel v3-outcomes" aria-labelledby="v3-outcome-title">
       <header><div><h2 id="v3-outcome-title">Referral outcomes over time</h2><p>Submissions and first completions by month</p></div>
-        {typeof report?.outcomes === "number" && <strong className="v3-outcome-total">{report.outcomes?.toLocaleString()}<small>completed</small></strong>}
+        {typeof report?.outcomes === "number" && <strong className="v3-outcome-total"><DashboardCount value={report.outcomes} /><small>completed</small></strong>}
       </header>
       {report?.trend?.length ? <OutcomeChart key={report.month} trend={report.trend} compact={compact} /> :
         <p className="staff-chart-empty" role="status">{refreshing ? "Loading referral outcomes…" : "No monthly outcome series is available."}</p>}
@@ -114,7 +114,7 @@ export default function OfficeReport({ report, month, onMonth, refreshing, onRef
       <section className="v3-screen-panel" aria-labelledby="v3-open-ranks">
         <h2 id="v3-open-ranks">Link opens by partner</h2><p>Card referral link visits during the period</p>
         {openRanks.length ? <ul className="v3-partner-ranks">{openRanks.map(row => <li key={row.officeId}>
-          <div><span>{row.name}</span><b>{row.opens.toLocaleString()}</b></div>
+          <div><span>{row.name}</span><b><DashboardCount value={row.opens} /></b></div>
           <div className="v3-rank-track" aria-hidden="true"><span style={{width: `${row.opens / openRanks[0].opens * 100}%`}} /></div>
         </li>)}</ul> : <p className="staff-chart-empty">{refreshing ? "Loading link opens…" : "No partner link opens in this period."}</p>}
       </section>
@@ -123,10 +123,10 @@ export default function OfficeReport({ report, month, onMonth, refreshing, onRef
     <button className="secondary v3-report-refresh" type="button" onClick={onRefresh} disabled={refreshing} aria-label="Refresh analytics">{refreshing ? "Refreshing…" : "Refresh analytics"}</button>
     <p className="hint">Link opens include visits from NFC cards and shared referral links. First completions count toward the month they were recorded. Older records without status history use their last recorded update.</p>
     <div className="report-summary" aria-live="polite">
-      <div className="summary-card summary-primary"><p>Submitted referrals</p><strong>{report?.total ?? "—"}</strong><small>{report ? report.hasSubmissions ? `${report.previousTotal} in the previous month` : "No submissions this month" : "Loading monthly totals"}</small></div>
-      <div className="summary-card"><p>{report?.outcomeLabel || "Reached outcome"}</p><strong>{report?.outcomes ?? "—"}</strong><small>Counted by the date the outcome was recorded</small></div>
-      <div className="summary-card"><p>Referral link opens</p><strong>{report?.linkOpens ?? "—"}</strong><small>Opens counted separately from requests</small></div>
-      <div className="summary-card"><p>Referring partners</p><strong>{report?.referringOffices ?? "—"}</strong><small>Partners with submissions</small></div>
+      <div className="summary-card summary-primary"><p>Submitted referrals</p><strong>{report ? <DashboardCount value={report.total} /> : "—"}</strong><small>{report ? report.hasSubmissions ? `${report.previousTotal} in the previous month` : "No submissions this month" : "Loading monthly totals"}</small></div>
+      <div className="summary-card"><p>{report?.outcomeLabel || "Reached outcome"}</p><strong>{report ? <DashboardCount value={report.outcomes} /> : "—"}</strong><small>Counted by the date the outcome was recorded</small></div>
+      <div className="summary-card"><p>Referral link opens</p><strong>{report ? <DashboardCount value={report.linkOpens} /> : "—"}</strong><small>Opens counted separately from requests</small></div>
+      <div className="summary-card"><p>Referring partners</p><strong>{report ? <DashboardCount value={report.referringOffices} /> : "—"}</strong><small>Partners with submissions</small></div>
     </div>
     <div className="report-grid"><section className="v3-screen-panel chart-card" aria-labelledby="chart-title">
       <div className="chart-toolbar"><div><h3 id="chart-title">{view === "partners" ? "Submissions by partner" : "Monthly trend"}</h3><p className="muted">{report?.monthLabel || "Updating as requests arrive"}</p></div><div className="chart-switch" role="group" aria-label="Chart view"><button aria-pressed={view === "partners"} onClick={() => setView("partners")}>By partner</button><button aria-pressed={view === "trend"} onClick={() => setView("trend")}>Monthly trend</button></div></div>

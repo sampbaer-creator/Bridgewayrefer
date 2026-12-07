@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUp, Mail, MessageCircle, Sparkles } from "lucide-react";
-import { useReducedMotion } from "motion/react";
+import { useReducedMotionPreference } from "../lib/reduced-motion";
 import DemoRequestForm from "./DemoRequestForm";
 import experienceStyles from "./HomepageExperience.module.css";
 import { trackWalkthrough } from "../lib/analytics";
@@ -10,7 +10,7 @@ import { publicPaths } from "../lib/site";
 
 export default function Walkthrough() {
   const path = usePathname();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotionPreference();
   useEffect(() => {
     if (path === "/" && window.location.hash === "#faq") window.location.replace("/faq");
     function onClick(event: MouseEvent) {

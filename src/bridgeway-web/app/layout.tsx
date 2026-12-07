@@ -3,7 +3,6 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { siteDescription, siteOrigin } from "../lib/site";
 import type { CSSProperties, ReactNode } from "react";
-import MotionProvider from "../components/MotionProvider";
 import { motionCssVariables } from "../lib/motion";
 import Header from "../components/Header";
 import Analytics from "../components/Analytics";
@@ -30,30 +29,28 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body style={motionCssVariables as CSSProperties}>
-        <MotionProvider>
-          <a className="skip-link" href="#main-content">Skip to content</a>
-          <Header />
-          <Analytics />
-          <ScrollReveal />
-          {children}
-          <footer className="site-footer">
-            <Walkthrough />
-            <div className="footer-inner">
-              <Link className="footer-brand" href="/" aria-label="BridgeWayRefer home">
-                <img className="footer-brand-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={105} height={36} />
-              </Link>
-              <p className="footer-tag">Bridge the Referral Gap.</p>
-              <nav aria-label="Footer">
-                <a href="/contact">Contact</a>
-                <a href="/security">Security</a>
-                <a href="/privacy">Privacy</a>
-                <a href="/terms">Terms</a>
-                <button type="button" className="footer-cookie-settings" data-cookie-settings>Cookie settings</button>
-              </nav>
-              <p className="footer-fine">© {new Date().getFullYear()} BridgeWay · Built for healthcare and home service teams.</p>
-            </div>
-          </footer>
-        </MotionProvider>
+        <a className="skip-link" href="#main-content">Skip to content</a>
+        <Header />
+        <Analytics />
+        <ScrollReveal />
+        {children}
+        <footer className="site-footer">
+          <Walkthrough />
+          <div className="footer-inner">
+            <Link className="footer-brand" href="/" aria-label="BridgeWayRefer home">
+              <img className="footer-brand-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={105} height={36} />
+            </Link>
+            <p className="footer-tag">Bridge the Referral Gap.</p>
+            <nav aria-label="Footer">
+              <a href="/contact">Contact</a>
+              <a href="/security">Security</a>
+              <a href="/privacy">Privacy</a>
+              <a href="/terms">Terms</a>
+              <button type="button" className="footer-cookie-settings" data-cookie-settings>Cookie settings</button>
+            </nav>
+            <p className="footer-fine">© {new Date().getFullYear()} BridgeWay · Built for healthcare and home service teams.</p>
+          </div>
+        </footer>
       </body>
     </html>
   );

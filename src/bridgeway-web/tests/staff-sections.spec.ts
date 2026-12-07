@@ -181,3 +181,33 @@ test("collapsed desktop navigation keeps the rail icon-only and avoids horizonta
   expect(await rail.evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(await rail.evaluate(element => element.clientWidth));
   await expect(rail.getByRole("link", { name: "Referral inbox", exact: true })).toBeVisible();
 });
+
+test("staff see a lean overview and cannot open the owner-only network", async ({ page }) => {
+  await workspace(page, "Staff");
+  await page.goto("/staff#overview");
+  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recent referrals" })).toBeVisible();
+  await expect(page.getByText("You're all caught up.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Referral activity" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Set up your referral network" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Referral network" })).toHaveCount(0);
+  await page.goto("/staff#network");
+  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Referring partners" })).toHaveCount(0);
+});
+
+test("the workspace rail shows the business's own logo and falls back to BridgeWay's", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await workspace(page, "Staff");
+  let logoUrl = "/brand-mark.png";
+  await page.route("**/api/staff/business/profile", route => route.fulfill({ json: { name: "Fictional Practice", logoUrl, etag: "profile-v1" } }));
+  await page.goto("/staff#overview");
+  const brand = page.locator(".staff-sidebar-brand img");
+  await expect(brand).toHaveAttribute("src", "/brand-mark.png");
+  await expect(brand).toHaveAttribute("alt", "Fictional Practice");
+
+  logoUrl = "/missing-logo.png";
+  await page.reload();
+  await expect(brand).toHaveAttribute("src", "/brand-logo.png");
+  await expect(brand).toHaveAttribute("alt", "BridgeWayRefer");
+});
