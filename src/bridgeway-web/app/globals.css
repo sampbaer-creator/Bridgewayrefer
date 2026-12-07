@@ -1,6 +1,5 @@
 /* BridgeWay design tokens and base styles */
 .about-menu[open] > div { border-radius: 16px; box-shadow: 0 12px 32px rgb(31 38 49 / 12%); }
-main.editorial > .industry-section { border-radius: 0; }
 .workbench-queues header a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 12px; border-radius: 10px; background: var(--workbench-tint); text-decoration: none; font-weight: 600; }
 .workbench-queues header a:hover { background: var(--line); }
 @media (prefers-reduced-motion: no-preference) {
@@ -323,7 +322,7 @@ body:has(.staff-shell)>.site-header,body:has(.staff-shell)>.site-footer{display:
 
 /* Dense staff and admin views retain the same colors with readable type. */
 .staff-shell :is(p, label, small, a, button, select, input, td, th, li, span, summary, .muted, .hint) { font-family: var(--font-body); }
-.staff-shell :is(.chart-footnote, .chart-legend, .table-heading span, .office-table, .office-table th, .office-table small, .section-heading p.muted, .metric, .toolbar label, .toolbar > span, .referral label, .referral p, .details, .notes, .management-grid .eyebrow, .management-grid p.muted, .doctor > b, .doctor input, .doctor button, .email-settings > p:not(.eyebrow), .email-settings .secondary, .email-settings .hint, .card-url, .office-bar-row small, .business-switcher, .business-switcher-light, .followup-toolbar label, .followup-toolbar > span, .referral-priority, .referral-action .next-action, .detail-toggle, .referral-history, .card-row strong, .card-row small, .workspace-empty, .new-business-row label, .new-business-row button, .management-stack .check span, .invite-link, .billing-price span, .billing-actions button, .referral-action label, .attention-tile, .facts) { font-size: 14px; color: var(--ink-blue); }
+.staff-shell :is(.chart-footnote, .table-heading span, .office-table, .office-table th, .office-table small, .section-heading p.muted, .metric, .referral label, .referral p, .details, .notes, .email-settings > p:not(.eyebrow), .email-settings .secondary, .email-settings .hint, .card-url, .office-bar-row small, .business-switcher-light, .followup-toolbar label, .followup-toolbar > span, .referral-priority, .referral-history, .card-row strong, .card-row small, .workspace-empty, .invite-link, .billing-price span, .billing-actions button, .facts) { font-size: 14px; color: var(--ink-blue); }
 .staff-shell .summary-card.summary-primary { background: var(--pale); color: var(--ink); border-color: var(--line); }
 .staff-shell .summary-card.summary-primary :is(p, small) { color: var(--ink-blue); }
 .staff-shell .section-nav > a:first-child, .staff-shell .chart-switch button[aria-pressed="true"], .staff-shell .metrics .metric[aria-pressed="true"] { background: var(--sky); color: var(--navy); }
@@ -352,8 +351,6 @@ body:has(.staff-shell)>.site-header,body:has(.staff-shell)>.site-footer{display:
 @media(max-width:1050px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .header-signout{background:transparent;border:0;color:var(--pale);padding:0;font-size:12px}
 .card-url{display:block;font-size:12px;overflow-wrap:anywhere;margin-top:8px}
-.badge{display:inline-block;font-size:12px;padding:2px 8px;background:var(--pale);border-radius:10px;margin-left:10px}
-.badge.inactive{background:#FDFDFE}
 .office-bars{display:grid;gap:18px;margin:24px 0}
 .office-bar-label{font-size:12px;font-weight:600;margin-bottom:5px}
 .bar-track{display:grid;gap:3px;min-height:24px}
@@ -453,7 +450,7 @@ button.primary:hover{border-color:var(--ink-blue);background:var(--ink-blue);col
 :is(.staff-shell, .dashboard) :is(p, label, small, a, button, select, input, td, th, li, summary, .muted, .hint) {
   font-size: max(13px, 1em) !important;
 }
-:is(.staff-shell, .dashboard) :is(.muted, .hint, .chart-footnote, .chart-legend, .office-table th, .office-table small, .business-switcher, .business-switcher-light, .attention-tile, .facts) {
+:is(.staff-shell, .dashboard) :is(.muted, .hint, .chart-footnote, .office-table th, .office-table small, .business-switcher-light, .facts) {
   color: var(--ink-blue) !important;
 }
 :is(.staff-shell, .dashboard) .summary-card.summary-primary { background: var(--pale); color: var(--ink); border-color: var(--line); }
@@ -466,7 +463,6 @@ button.primary:hover{border-color:var(--ink-blue);background:var(--ink-blue);col
 :is(.staff-shell, .dashboard) .staff-referral-contact a,
 :is(.staff-shell, .dashboard) .staff-referral-actions label { color: var(--ink-blue); }
 @media(max-width:700px){.dashboard{padding:28px 18px 18px}.admin-workspace .report-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-workspace .admin-tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}.admin-workspace .admin-tabs>button{flex:1 0 auto}}
-
 
 /* ============ Slim staff rail (icon sidebar) ============ */
 .staff-shell .staff-sidebar{width:64px;min-height:0;padding:14px 8px;align-items:center;gap:6px;background:#FDFDFE;border-right:1px solid var(--line)}
@@ -553,7 +549,7 @@ button.primary:hover{border-color:var(--ink-blue);background:var(--ink-blue);col
 .admin-workspace { display: grid; gap: 24px; align-items: start; }
 .admin-workspace-content { min-width: 0; }
 .admin-workspace .admin-tabs { margin: 0; }
-:is(.staff-shell, .admin-workspace) :is(.staff-overview-metric, .summary-card, .card) {
+:is(.staff-shell, .admin-workspace) :is(.summary-card, .card) {
   border-radius: 12px;
   box-shadow: 0 2px 8px rgb(23 45 69 / 5%);
 }
@@ -681,7 +677,7 @@ button.primary:hover{border-color:var(--ink-blue);background:var(--ink-blue);col
 @media(max-width:760px){.staff-shell .staff-content{padding:20px 16px;gap:18px}.staff-shell #inbox, .staff-shell .staff-attention{padding:18px}.staff-shell .staff-topbar{height:64px}.staff-shell .staff-referral-table th,.staff-shell .staff-referral-table td{padding:8px 0}}
 
 /* Shared workspace surfaces */
-.staff-shell :is(.staff-overview-metric, .staff-activity-panel, .card, #inbox) {
+.staff-shell :is(.card, #inbox) {
   background: var(--paper);
   border: 1px solid var(--dashboard-border);
   border-radius: var(--dashboard-panel-radius);
@@ -1117,7 +1113,7 @@ body:has(.staff-shell) > .site-footer { display: none; }
 .bw-referrer-chip strong { color: var(--bw-navy); }
 
 /* Dark ink keeps labels and helper copy legible on the blue palette. */
-.bw-page :is(.bw-flow-step .bw-flow-num, .bw-intake-steps span, .bw-referrer-chip) { color: var(--ink-blue); }
+.bw-page :is(.bw-intake-steps span, .bw-referrer-chip) { color: var(--ink-blue); }
 .bw-page :is(p, li, small, label) { font-size: max(0.9rem, 1em); }
 .bw-intake-form h2, #form-panel h2 { font-size: 1.6rem; margin-top: 1rem; }
 .bw-intake-form .bw-page-sub, #form-panel > p.muted { color: var(--bw-muted); margin-top: 0.7rem; font-size: 0.95rem; }
@@ -1470,7 +1466,6 @@ main.admin-console {
 .cookie-banner button:focus-visible{outline:2px solid #698B98;outline-offset:2px}
 .footer-cookie-settings{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:inherit}
 
-
 /* Editorial marketing pages */
 :root {
   --linen: #FDFDFE;
@@ -1495,7 +1490,7 @@ body { background: var(--linen); color: var(--navy); }
 .cover > img { width:100%; height:100%; min-height:30rem; max-height:46rem; object-fit:cover; }
 .editorial-button,.public-header .public-nav-cta,.walkthrough button { display:inline-block; background:var(--charcoal); color:var(--linen); padding:.75rem 1.2rem; border:1px solid var(--linen); border-radius:2px; text-decoration:none; font-weight:600; }
 .editorial-button { margin-top:1rem; }
-.industry-section,.handoff,.walkthrough { padding:clamp(3rem,7vw,7rem) max(6vw,calc((100vw - 1220px)/2)); }
+.handoff,.walkthrough { padding:clamp(3rem,7vw,7rem) max(6vw,calc((100vw - 1220px)/2)); }
 .editorial h2,.walkthrough h2 { font-size:clamp(2.4rem,4vw,4.25rem); }
 .industry-grid,.handoff,.walkthrough { display:grid; grid-template-columns:1fr 1fr; gap:clamp(1.5rem,4vw,5rem); }
 .industry-grid { margin-top:2rem; }
@@ -1536,7 +1531,6 @@ body { background: var(--linen); color: var(--navy); }
   .editorial:not(.homepage-experience) .cover > img { max-height: none; }
   .editorial:not(.homepage-experience) > section:not(.cover),
   .walkthrough:not(.home-walkthrough) { position: relative; z-index: 1; background-color: var(--paper); box-shadow: 0 -24px 48px rgb(15 23 32 / 18%); }
-  .editorial:not(.homepage-experience) > section.industry-section { border-radius: 28px 28px 0 0; }
   .walkthrough:not(.home-walkthrough) { background-color: var(--navy); }
 }
 
@@ -1762,21 +1756,11 @@ body { background: var(--linen); color: var(--navy); }
 
 @media (max-width: 720px) {
   .editorial .referral-story { grid-template-columns: minmax(0, 1fr); }
-  .cover-copy, .industry-section, .handoff, .walkthrough {
+  .cover-copy, .handoff, .walkthrough {
     padding-inline: max(6vw, env(safe-area-inset-left)) max(6vw, env(safe-area-inset-right));
   }
   .cover h1 { font-size: clamp(2.6rem, 11vw, 4.8rem); }
   .home-cover-image > img { object-position: center; }
-  .industry-section .industry-grid {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 84%;
-    gap: 12px;
-    scroll-snap-type: x mandatory;
-    overflow-x: auto;
-    padding: 4px 4px 12px;
-    scroll-padding-inline: 4px;
-  }
   .industry-grid > a { min-width: 0; scroll-snap-align: start; }
   .industry-grid img { border-radius: 12px; }
   .industry-grid h3 { font-size: 2rem; }
@@ -1831,7 +1815,6 @@ body { background: var(--linen); color: var(--navy); }
   height: auto;
   width: 2px;
 }
-.bw-rolling-count { font-variant-numeric: tabular-nums; }
 .bw-dashboard-skeleton { display: grid; gap: 8px; width: min(100%, 18rem); margin: .75rem auto; }
 .bw-dashboard-skeleton span { height: .65rem; border-radius: 999px; background: var(--sky); }
 .bw-dashboard-skeleton span:nth-child(2) { width: 84%; }
@@ -1881,9 +1864,9 @@ body { background: var(--linen); color: var(--navy); }
   .admin-finance-metrics > div {
     animation: bw-dashboard-enter 440ms cubic-bezier(.22, 1, .36, 1) backwards;
   }
-  :is(.staff-overview-metric, .admin-metrics > div, .admin-finance-metrics > div):nth-child(2) { animation-delay: 64ms; }
-  :is(.staff-overview-metric, .admin-metrics > div, .admin-finance-metrics > div):nth-child(3) { animation-delay: 115ms; }
-  :is(.staff-overview-metric, .admin-finance-metrics > div):nth-child(4) { animation-delay: 151ms; }
+  :is(.admin-finance-metrics > div):nth-child(2) { animation-delay: 64ms; }
+  :is(.admin-finance-metrics > div):nth-child(3) { animation-delay: 115ms; }
+  :is(.admin-finance-metrics > div):nth-child(4) { animation-delay: 151ms; }
   .referral-detail-panel[open] { animation: bw-dashboard-drawer 380ms cubic-bezier(.22, 1, .36, 1) both; }
   .admin-more-sheet[open] { animation: bw-dashboard-sheet 380ms cubic-bezier(.22, 1, .36, 1) both; }
   .admin-bar-track span { transition: transform 620ms cubic-bezier(.22, 1, .36, 1); animation: bw-dashboard-bar 620ms cubic-bezier(.22, 1, .36, 1) backwards; }
@@ -1957,7 +1940,6 @@ body { background: var(--linen); color: var(--navy); }
 .workbench-headline { min-width: 0; padding-right: 20px; border-right: 1px solid var(--dashboard-border); }
 .workbench-headline h2 { margin: 0; color: var(--ink-blue); font-size: 1rem; }
 .workbench-headline > strong { display: block; margin-top: .15em; color: var(--navy); font-size: clamp(3rem, 6.7vw, 6.25rem) !important; font-weight: 700; line-height: .98; letter-spacing: -.065em; }
-.workbench-headline .bw-rolling-count { font: inherit; }
 .bw-chart-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 12px; }
 .workbench-queues { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
 .staff-shell .workbench-queues > .card { min-width: 0; margin: 0; padding: 18px 20px; }
@@ -2046,7 +2028,7 @@ body { background: var(--linen); color: var(--navy); }
     background: transparent; color: var(--ink-blue); font: inherit; text-decoration: none;
   }
   .staff-mobile-tabs :is(a, button)[aria-current] { background: var(--workbench-tint); color: var(--navy); }
-  .staff-mobile-tabs span:not(.staff-mobile-more-icon, .bw-dashboard-indicator) { font-size: .75rem; line-height: 1.2; }
+  .staff-mobile-tabs span:not(.bw-dashboard-indicator) { font-size: .75rem; line-height: 1.2; }
   .staff-shell .staff-topbar { padding-top: env(safe-area-inset-top); height: calc(64px + env(safe-area-inset-top)); }
   .staff-shell .staff-content { padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
   .workbench-queues .workbench-attention { order: -1; }
@@ -2065,13 +2047,12 @@ body { background: var(--linen); color: var(--navy); }
   .staff-shell .referral-detail-panel[open] { animation-name: bw-dashboard-sheet; }
   .staff-shell .referral-detail-panel.is-closing { animation-name: workbench-phone-sheet-close; }
   :is(.staff-mobile-tabs, .admin-mobile-tabs) :is(a, button):active,
-  :is(.workbench-primary, .workbench-referral):active { scale: .97; }
+  :is(.workbench-referral):active { scale: .97; }
 }
 @keyframes workbench-phone-sheet-close { to { transform: translateY(42px); opacity: 0; } }
 
 /* Consistent public surfaces and deliberate entrances. */
 .editorial > section:not(.cover), .walkthrough { box-shadow: none; }
-.editorial > section.industry-section { border-radius: 0; }
 .editorial .cover { min-height: min(760px, 82svh); }
 .editorial.referral-landing .cover { display: grid; grid-template-columns: 1fr 1fr; }
 .editorial.referral-landing .cover > img { display: block; width: 100%; height: 100%; object-fit: cover; }
