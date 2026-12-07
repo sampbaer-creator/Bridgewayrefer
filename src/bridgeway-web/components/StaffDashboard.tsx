@@ -1,5 +1,5 @@
 "use client";
-import { CountSync, DashboardIndicator, useCountSync } from "./DashboardMotion";
+import { CountSync, DashboardIndicator, ReferralActivityChart, useCountSync } from "./DashboardMotion";
 import { SessionLoader } from "./SessionLoader";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { motionPreset } from "../lib/motion";
@@ -90,8 +90,6 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavigation, setMobileNavigation] = useState(false);
   const [setupStep, setSetupStep] = useState(0);
-  const [recentQuery, setRecentQuery] = useState("");
-  const [recentStatus, setRecentStatus] = useState("");
   const [pendingRows, setPendingRows] = useState<Set<string>>(() => new Set());
   const [confirm, confirmDialog] = useConfirm();
   useEffect(() => {
@@ -142,7 +140,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
     setCards([]); setMembers([]); setProfile(null); setBilling(null); setCheckoutPlan("workspace");
     setAlerts(null); setInvitations([]); setNextCursor(null); setHistory({}); setDetailId("");
     setPreview(null); setInviteLink(""); setSavedReferral(undefined); setPendingRows(new Set());
-    setHistoryError(""); setNotice(""); setRecentQuery(""); setRecentStatus(""); setSetupStep(0);
+    setHistoryError(""); setNotice(""); setSetupStep(0);
     setReadView("All");
     detailTrigger.current = null;
     historyController.current?.abort();
@@ -456,12 +454,6 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
 
 
   const recentReferrals = referrals.slice().sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 5);
-  const recentStatuses = [...new Set([...recentReferrals.map(referral => referral.status), recentStatus].filter(Boolean))];
-  const recentSearch = recentQuery.trim().toLowerCase();
-  const visibleRecentReferrals = recentReferrals.filter(referral =>
-    (!recentStatus || referral.status === recentStatus) &&
-    [referral.name, referral.partnerName, referral.serviceType].some(value => value?.toLowerCase().includes(recentSearch))
-  );
   const activeReferral = referrals.find(referral => referral.id === detailId);
   const selectedReport = report && (report.month === month || !month) ? report : null;
   const reportStatus = selectedReport ? "ready" as const : refreshing || session === "loading" ? "loading" as const : "unavailable" as const;
@@ -697,26 +689,16 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
         </div>
         <a className="bw-partner-link v3-overview-analytics-link" href="#office-report">See analytics <span aria-hidden="true">→</span></a>
       </section>
-      <section className="v3-overview-queues" aria-label="Recent referrals and follow-up">
+      <section className="v3-screen-panel v3-activity-panel" aria-labelledby="overview-activity-title">
+        <h2 id="overview-activity-title">Referral activity</h2><p>By event month</p>
+        {!selectedReport
+          ? <p className="staff-chart-empty" role="status">{refreshing ? "Loading monthly activity…" : "Monthly activity is not available."}</p>
+          : !selectedReport.trend?.length
+            ? <p className="staff-chart-empty">No monthly activity to display.</p>
+            : <ReferralActivityChart key={selectedReport.month} trend={selectedReport.trend} reportMonth={selectedReport.month} />}
+      </section>
+      <section className="v3-overview-queues" aria-label="Follow-up">
         <div className="workbench-queues">
-        <section className="card workbench-recent" aria-labelledby="staff-recent-title">
-          <header><h2 id="staff-recent-title">Recent activity</h2><a href="#inbox" onClick={clearFilters}>Open inbox →</a></header>
-          {recentReferrals.length > 0 && <div className="bw-recent-controls">
-            <input type="search" aria-label="Search recent referrals" placeholder="Search recent referrals" value={recentQuery} onChange={event => setRecentQuery(event.target.value)} />
-            <select aria-label="Recent referral status" value={recentStatus} onChange={event => setRecentStatus(event.target.value)}>
-              <option value="">All statuses</option>
-              {recentStatuses.map(status => <option key={status}>{status}</option>)}
-            </select>
-          </div>}
-          <ul>
-          {visibleRecentReferrals.map(referral => <li key={referral.id}>
-            <button className="workbench-referral" type="button" aria-haspopup="dialog" onClick={event => showHistory(referral.id, event.currentTarget)}>
-              <span><strong>{referral.name}</strong><small>{referral.partnerName || "Direct request"}{referral.serviceType && ` · ${referral.serviceType}`}</small></span>
-              <span className="staff-badge" data-referral-status={referral.status}>{referral.status}</span>
-            </button>
-          </li>)}</ul>
-          {visibleRecentReferrals.length === 0 && <p className="muted" role="status">{recentReferrals.length ? "No recent referrals match your filters." : "No recent referrals."}</p>}
-        </section>
         <section className="card staff-attention workbench-attention" aria-labelledby="staff-attention-title">
           <header><h2 id="staff-attention-title">Needs attention</h2>
             <a href="#inbox" onClick={() => { clearFilters(); setAttentionOnly(true); }}>Review queue →</a>
