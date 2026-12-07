@@ -1,12 +1,13 @@
+import { pageMetadata } from "../../../lib/seo";
 import BridgeHero from "../../../components/BridgeHero";
 import ProductJourney from "../../../components/ProductJourney";
 import ReferralMotion from "../../../components/ReferralMotion";
-export const metadata = { title: "Healthcare Referral Tracking for Patient Follow-Up", description: "Give referring offices a direct way to introduce patients. Route contact requests to the right location and assign follow-up in BridgeWay.", alternates: { canonical: "/industries/healthcare" } };
+export const metadata = pageMetadata("Healthcare Referral Tracking for Patient Follow-Up", "Give referring offices a direct way to introduce patients. Route contact requests to the right location and assign follow-up in BridgeWay.", "/industries/healthcare");
 export default function Page() {
   return (
     <main id="main-content" className="editorial referral-landing">
       <BridgeHero
-        title="A simpler office-to-office handoff"
+        title="Patient referral tracking between offices, without fax or phone tag"
         description="Give referring offices a card or link to your patient contact form. Your front desk sees which office sent each request, which location should receive it, and who owns the follow-up."
         photo="bridge-healthcare"
       />

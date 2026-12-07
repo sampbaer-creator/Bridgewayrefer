@@ -1,6 +1,7 @@
+import { pageMetadata } from "../../../lib/seo";
 import BridgeHero from "../../../components/BridgeHero";
 
-export const metadata = { title: "Dental Referral Management Software for Practices", description: "Track dental and orthodontic referrals from referring offices. Use digital referral cards, see who sent each patient request, and assign follow-up.", alternates: { canonical: "/industries/dental" } };
+export const metadata = pageMetadata("Dental Referral Management Software for Practices", "Track dental and orthodontic referrals from referring offices. Use digital referral cards, see who sent each patient request, and assign follow-up.", "/industries/dental");
 
 export default function Page() {
   return <main className="bw-page" id="main-content">
