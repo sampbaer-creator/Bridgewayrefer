@@ -72,6 +72,10 @@ test("About opens on click even when the pointer was already resting on it", asy
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const toggle = page.locator(".public-nav").getByRole("button", { name: "About" });
+  // A cold dev server can paint the header before React hydrates it, and may still be compiling
+  // and reloading; let the page settle and the button be wired up first.
+  await page.waitForLoadState("networkidle");
+  await expect.poll(() => toggle.evaluate(el => Object.keys(el).some(key => key.startsWith("__reactProps")))).toBe(true);
   // No hover first: a click alone must open it.
   await toggle.dispatchEvent("click");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");

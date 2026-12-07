@@ -40,9 +40,10 @@ for (const width of [320, 390, 768]) {
     await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Billing status" })).toBeVisible();
     await expect(page.locator(".admin-console")).toHaveAttribute("data-workspace-material", "glass");
-    await expect(navigation).toHaveCSS("background-color", "rgba(253, 253, 254, 0.94)");
-    await expect(navigation).toHaveCSS("backdrop-filter", "none");
-    await expect(navigation.getByRole("button", { name: "Business", exact: true })).toHaveCSS("color", "rgb(36, 59, 90)");
+    // Dark frosted glass dock; the current section is a white pill with navy text.
+    await expect(navigation).toHaveCSS("background-color", /rgba\(31, 38, 49, 0\.\d+\)/);
+    await expect(navigation).toHaveCSS("backdrop-filter", /blur/);
+    await expect(navigation.getByRole("button", { name: "Business", exact: true })).toHaveCSS("color", "rgb(31, 38, 49)");
     expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await expect(page.locator(".admin-page-heading")).toHaveCSS("animation-name", "none");
     if (width === 320) {

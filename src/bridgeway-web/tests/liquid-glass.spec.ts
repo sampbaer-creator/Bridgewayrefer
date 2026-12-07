@@ -74,7 +74,8 @@ test("platform dock keeps its selection marker and keeps records outside its mat
   await expect(finance.locator(".bw-dashboard-indicator")).toHaveCount(1);
   await expect(businesses.locator(".bw-dashboard-indicator")).toHaveCount(0);
   const chrome = await dock.evaluate(element => getComputedStyle(element).backdropFilter);
-  expect(chrome).toBe("none");
+  // The dock is frosted dark glass over the photo.
+  expect(chrome).toMatch(/blur/);
   await expect(page.locator("main canvas")).toHaveCount(0);
 });
 
