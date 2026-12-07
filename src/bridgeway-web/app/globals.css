@@ -1,5 +1,5 @@
 /* BridgeWay design tokens and base styles */
-.about-menu[open] > div { border-radius: 16px; box-shadow: 0 12px 32px rgb(31 38 49 / 12%); }
+.about-menu[data-open] > .about-menu-panel { border-radius: 16px; box-shadow: 0 12px 32px rgb(31 38 49 / 12%); }
 .workbench-queues header a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 12px; border-radius: 10px; background: var(--workbench-tint); text-decoration: none; font-weight: 600; }
 .workbench-queues header a:hover { background: var(--line); }
 @media (prefers-reduced-motion: no-preference) {
@@ -1417,8 +1417,8 @@ main.admin-console {
 body { background: var(--linen); color: var(--navy); }
 .public-header, .mobile-menu { background: var(--linen); color: var(--navy); }
 .about-menu { position: relative; }
-.about-menu summary { cursor:pointer; font-weight:600; }
-.about-menu[open] > div { position:absolute; z-index:10; min-width:9rem; background:var(--linen); padding:1rem; border:1px solid var(--charcoal); display:grid; gap:.5rem; }
+.about-menu-toggle { cursor:pointer; font:inherit; font-weight:600; color:inherit; background:none; border:0; padding:0; min-height:44px; }
+.about-menu[data-open] > .about-menu-panel { position:absolute; z-index:10; min-width:9rem; background:var(--linen); padding:1rem; border:1px solid var(--charcoal); display:grid; gap:.5rem; }
 .editorial h1,.cover h1,.editorial h2,.editorial h3,.walkthrough h2,.editorial-article h1,.editorial-article h2 { font-family:Georgia,serif; font-weight:400; line-height:1.06; letter-spacing:-.045em; margin:0; }
 .cover { display:grid; grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr); background:var(--navy); color:var(--linen); }
 .cover-copy { align-self:center; padding:clamp(2rem,6vw,7rem); }
@@ -1447,7 +1447,7 @@ body { background: var(--linen); color: var(--navy); }
 @media(max-width:720px) {
   .cover,.industry-grid,.handoff,.walkthrough {grid-template-columns:1fr;}
   .cover > img {min-height:0;height:17rem;}
-  .about-menu[open] > div {position:static;}
+  .about-menu[data-open] > .about-menu-panel {position:static;}
 }
 .bw-btn-primary,.bw-btn-primary:hover {background:var(--charcoal);color:var(--linen);}
 .walkthrough .bw-name-row {display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
@@ -1681,7 +1681,7 @@ body { background: var(--linen); color: var(--navy); }
   .mobile-menu :is(a, summary) { display: flex; min-height: 44px; align-items: center; }
   .mobile-menu summary::after { content: "+"; margin-inline-start: auto; }
   .mobile-menu details[open] summary::after { content: "−"; }
-  .mobile-menu .about-menu[open] > div { position: static; padding: 0 0 0 12px; border: 0; }
+  .mobile-menu .about-menu[data-open] > .about-menu-panel { position: static; padding: 0 0 0 12px; border: 0; }
   .mobile-menu .mobile-walkthrough {
     justify-content: center;
     margin-top: 8px;
@@ -2012,9 +2012,9 @@ body { background: var(--linen); color: var(--navy); }
 .faq-page details { padding: 18px 0; }
 .faq-page summary { cursor: pointer; min-height: 32px; }
 .editorial-article, .bw-doc { max-width: 850px; }
-.about-menu[open] > div { border-radius: 16px; }
-.about-menu[open] > div a { padding: 8px 10px; border-radius: 8px; text-decoration: none; }
-.about-menu[open] > div a:hover { background: var(--line); }
+.about-menu[data-open] > .about-menu-panel { border-radius: 16px; }
+.about-menu[data-open] > .about-menu-panel a { padding: 8px 10px; border-radius: 8px; text-decoration: none; }
+.about-menu[data-open] > .about-menu-panel a:hover { background: var(--line); }
 .demo-caption { flex-wrap: wrap; gap: 8px; }
 .document-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 36px; }
 .document-nav a { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: .85rem; text-decoration: none; }
@@ -2280,3 +2280,5 @@ body:not([data-bw-session="signed-in"]) .header-signout { display: none; }
 @media (max-width: 540px) {
   .local-preview-banner { align-items: flex-start; flex-direction: column; }
 }
+.mobile-menu .about-menu-toggle { display: flex; align-items: center; width: 100%; padding: 0.9rem 0.2rem; border-bottom: 1px solid var(--line); color: var(--ink); text-align: left; }
+.about-menu-toggle:focus-visible { outline: 2px solid var(--ink-blue, #34638e); outline-offset: 3px; border-radius: 6px; }
