@@ -246,6 +246,7 @@ html:has(.workspace-v3) { scrollbar-gutter: auto; }
   gap: 0;
 }
 .workspace-v3 .phase-metric-detail a { min-height: 26px; width: fit-content; }
+@media (pointer: coarse), (max-width: 600px) { .workspace-v3 .phase-metric-detail a { display: inline-flex; align-items: center; min-height: 44px; } }
 .workspace-v3 .v3-overview-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.9fr) minmax(240px, 1fr);

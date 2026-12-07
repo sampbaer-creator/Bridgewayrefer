@@ -31,12 +31,12 @@ test("platform admin creates a customer, sees email delivery and copies the paym
   await section.getByLabel("Plan").selectOption("managed-calling");
   await section.getByRole("button", { name: "Send payment and signup link" }).click();
   await expect(section.getByRole("status")).toContainText("Email delivery failed");
-  await expect(section.getByLabel("Payment link")).toHaveValue(/onboard#token=abc/);
+  await expect(section.getByRole("textbox", { name: "Payment link" })).toHaveValue(/onboard#token=abc/);
   await expect(section.getByRole("cell", { name: "Awaiting payment" })).toBeVisible();
   await expect(section.getByRole("cell", { name: /Pat Owner/ })).toBeVisible();
   await section.getByRole("button", { name: "Resend link" }).click();
   await expect(section.getByRole("status")).toContainText("Email sent to the owner");
-  await expect(section.getByLabel("Payment link")).toHaveValue(/token=new/);
+  await expect(section.getByRole("textbox", { name: "Payment link" })).toHaveValue(/token=new/);
 });
 
 test("corporate customers get a follow-up record, not a payment link", async ({ page }) => {

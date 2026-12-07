@@ -52,8 +52,9 @@ body [data-workspace-material="glass"].phase-one:is(.workspace-v3, .platform-v3)
   background: var(--glass-structure);
 }
 
+/* Data, tables and forms sit on near-opaque surfaces; glass stays in the shell, metrics and overlays. */
 body [data-workspace-material="glass"] :is([data-bw-surface="operation"], [data-bw-surface="dock"]),
-body [data-workspace-material="glass"].phase-one :is(.v3-referral-panel, [aria-labelledby="settings-title"] .v3-screen-panel, #billing .v3-screen-panel, .admin-workspace-content .card) {
+body [data-workspace-material="glass"].phase-one :is(.v3-referral-panel, .v3-screen-panel, .v3-overview-panel, .admin-workspace-content .card) {
   background: var(--glass-operation);
 }
 

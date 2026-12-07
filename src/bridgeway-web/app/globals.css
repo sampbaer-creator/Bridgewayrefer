@@ -267,7 +267,7 @@ body:has(.staff-shell)>.site-header,body:has(.staff-shell)>.site-footer{display:
 #office-report{order:3;margin-top:18px}
 #management{order:7}
 .staff-content>.workspace-empty,.staff-content>.access-form{order:2}
-.staff-content>.notice{order:2}
+.staff-content>.notice{order:0}
 #inbox{padding:16px 20px 14px;border-radius:8px;background:#FDFDFE}
 #inbox .section-heading{margin-bottom:10px;padding:0}
 #inbox .section-heading h2{margin:0;color:var(--ink);font:700 20px/1.35 var(--font-body);letter-spacing:0}
@@ -1945,7 +1945,17 @@ body { background: var(--linen); color: var(--navy); }
 .workbench-headline h2 { margin: 0; color: var(--ink-blue); font-size: 1rem; }
 .workbench-headline > strong { display: block; margin-top: .15em; color: var(--navy); font-size: clamp(3rem, 6.7vw, 6.25rem) !important; font-weight: 700; line-height: .98; letter-spacing: -.065em; }
 .workbench-headline .bw-rolling-count { font: inherit; }
-.bw-chart-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 12px; }
+/* The empty message is scoped to the plot frame and never intercepts clicks; only its own action accepts input. */
+.v3-chart-plot-frame { position: relative; }
+.bw-chart-empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; color: var(--muted); padding: 12px; pointer-events: none; }
+.bw-chart-empty p { margin: 0; }
+.bw-chart-empty button { pointer-events: auto; }
+/* KPI states: loading keeps the value's footprint, unavailable reads as a dash. */
+.bw-count-value { font-variant-numeric: tabular-nums; }
+.bw-count-placeholder { display: inline-block; width: 2.2ch; height: .78em; border-radius: 6px; background: currentColor; opacity: .12; vertical-align: baseline; }
+@media (prefers-reduced-motion: no-preference) { .bw-count-placeholder { animation: bw-count-pulse 1.2s ease-in-out infinite alternate; } }
+@keyframes bw-count-pulse { from { opacity: .08; } to { opacity: .18; } }
+.bw-count-unavailable { color: var(--muted); }
 .workbench-queues { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
 .staff-shell .workbench-queues > .card { min-width: 0; margin: 0; padding: 18px 20px; }
 .workbench-queues header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -2299,3 +2309,18 @@ body { background: var(--linen); color: var(--navy); }
     display: none;
   }
 }
+
+/* Shared confirmation dialog and copy control. */
+.bw-confirm-dialog { width: min(440px, calc(100vw - 32px)); padding: 22px 24px; border: 1px solid var(--line); border-radius: 14px; background: #FDFDFE; color: var(--ink); box-shadow: 0 18px 48px rgba(13, 35, 57, .22); }
+.bw-confirm-dialog::backdrop { background: rgba(8, 26, 43, .42); }
+.bw-confirm-dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.bw-confirm-body p { margin: 0 0 6px; color: var(--ink-blue); }
+.bw-confirm-dialog .billing-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.bw-copy { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.bw-copy-error { color: var(--error, #9b2c2c); font-size: 12px; }
+
+/* Sign out appears only after a dashboard confirms a signed-in session. */
+body:not([data-bw-session="signed-in"]) .header-signout { display: none; }
+/* Provider buttons reserve their space while availability is checked. */
+.bw-auth-provider.is-pending { visibility: hidden; }
+.session-expired .bw-auth-providers { display: grid; gap: 10px; width: 100%; margin-top: 12px; }

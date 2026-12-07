@@ -56,7 +56,7 @@ async function dashboard(page: Page, withReferral = false, refreshedReport?: Rep
     else throw new Error(`Unexpected staff request: ${url.pathname}`);
   });
   await page.goto("/staff#office-report");
-  const total = page.locator(".summary-primary strong");
+  const total = page.locator("#office-report .v3-report-metrics .phase-metric").first().locator("strong");
   await expect(total).toHaveText("11");
   const waitForMonth = async (month: string, count = 1) => {
     await expect.poll(() => pending.get(month)?.length || 0).toBe(count);
@@ -80,11 +80,11 @@ for (const order of ["old-first", "latest-first"] as const) {
     // Controls must remain usable while October is still loading.
     await page.getByRole("button", { name: "Previous month" }).click();
     await waitForMonth("2026-09");
-    await expect(total).toHaveText("—");
+    await expect(total).toHaveText("Loading");
     await expect(page.getByLabel("Reporting month")).toHaveValue("2026-09");
     if (order === "old-first") {
       await complete("2026-10");
-      await expect(total).toHaveText("—");
+      await expect(total).toHaveText("Loading");
       const refreshAnalytics = page.getByRole("button", { name: "Refresh analytics" });
       await expect(refreshAnalytics).toBeDisabled();
       await expect(refreshAnalytics).toHaveText("Refreshing…");
@@ -99,8 +99,8 @@ for (const order of ["old-first", "latest-first"] as const) {
       await complete("2026-10");
     }
     await expect(total).toHaveText("9");
-    await expect(page.locator(".table-month, .table-heading")).toContainText("2026-09 report");
-    await expect(page.locator(".office-bars")).toContainText("2026-09 office");
+    await expect(page.locator("#office-report .v3-report-heading p")).toContainText("2026-09 report");
+    await expect(page.getByRole("region", { name: "Referring partners" })).toContainText("2026-09 office");
     await expect(page.locator("main .error-message")).toBeEmpty();
   });
 }
@@ -134,7 +134,7 @@ test("latest-month failures stay visible until a successful retry, despite stale
   await complete("2026-09", 503);
   await expect(page.locator("main .error-message")).toHaveText("2026-09 unavailable");
   await complete("2026-10");
-  await expect(total).toHaveText("—");
+  await expect(total).toContainText("Unavailable");
   await expect(page.locator("main .error-message")).toHaveText("2026-09 unavailable");
   await page.getByRole("button", { name: "Refresh analytics" }).click();
   await waitForMonth("2026-09", 2);
@@ -265,7 +265,7 @@ test("overview distinguishes an all-zero report from chart loading", async ({ pa
   await page.evaluate(() => { location.hash = "overview"; });
   await page.getByLabel("Overview month").selectOption("2026-10");
   const chart = page.getByRole("region", { name: "Referral activity", exact: true });
-  await expect(chart.getByText("No referral activity in this period")).toBeVisible();
+  await expect(chart.getByText("No submissions in this period")).toBeVisible();
   await expect(chart.getByText("0 submissions")).toBeVisible();
   await expect(chart.locator(".v3-chart-mark, .v3-chart-line")).toHaveCount(0);
 });
@@ -282,9 +282,9 @@ test("switching workspaces removes the previous report and discards a late resul
   });
   await page.locator("#workspace-select").selectOption("other-business");
   await expect.poll(() => Boolean(newReport)).toBe(true);
-  await expect(total).toHaveText("—");
+  await expect(total).toHaveText("Loading");
   await complete("2026-10");
-  await expect(total).toHaveText("—");
+  await expect(total).toHaveText("Loading");
 
   await newReport!.fulfill({ json: { ...report("2026-11"), total: 27 } });
   await expect(total).toHaveText("27");

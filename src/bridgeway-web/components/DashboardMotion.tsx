@@ -46,25 +46,64 @@ function InformationalTicker({ value }: { value: number }) {
   </>;
 }
 
-export function DashboardCount({ value, currency = false, animateOnMount = false }: {
+export type CountStatus = "ready" | "loading" | "unavailable";
+
+/**
+ * Animates a verified change within one scope (workspace + period). A new
+ * scope, first render, hidden tab or reduced motion shows the exact value.
+ */
+function ScopedNumber({ value, scope, currency }: { value: number; scope: string; currency: boolean }) {
+  const reduced = useReducedMotionPreference();
+  const counter = useMotionValue(value);
+  const displayed = useTransform(counter, number => formatCount(number, currency));
+  const last = useRef<{ value: number; scope: string } | null>(null);
+  useEffect(() => {
+    const previous = last.current;
+    last.current = { value, scope };
+    if (!previous || previous.scope !== scope || previous.value === value || reduced || currency || document.hidden) {
+      counter.set(value);
+      return;
+    }
+    const animation = animate(counter, value, motionPreset.count);
+    const finish = () => { if (document.hidden) { animation.stop(); counter.set(value); } };
+    document.addEventListener("visibilitychange", finish);
+    return () => {
+      animation.stop();
+      document.removeEventListener("visibilitychange", finish);
+    };
+  }, [counter, currency, reduced, scope, value]);
+  // One text node: it reads the exact value except during the ~240 ms transition.
+  return <motion.span className="bw-exact-count">{displayed}</motion.span>;
+}
+
+export function DashboardCount({ value, currency = false, animateOnMount = false, scope = "", status }: {
   value?: number | null;
   currency?: boolean;
   animateOnMount?: boolean;
+  /** Changes within the same scope animate; a new scope shows the exact value. */
+  scope?: string;
+  status?: CountStatus;
 }) {
   const reduced = useReducedMotionPreference();
-  const previousValue = useRef<number | null>(null);
+  const previous = useRef<{ value: number | null; scope: string }>({ value: null, scope });
   const [updateVersion, setUpdateVersion] = useState(0);
+  const resolved: CountStatus = status ?? (value == null ? "unavailable" : "ready");
 
   useEffect(() => {
-    if (value != null && previousValue.current !== null && previousValue.current !== value) {
+    if (value != null && previous.current.value !== null && previous.current.value !== value && previous.current.scope === scope) {
       setUpdateVersion(version => version + 1);
     }
-    previousValue.current = value ?? null;
-  }, [value]);
+    previous.current = { value: value ?? null, scope };
+  }, [scope, value]);
 
-  if (value == null) return <>?</>;
+  if (resolved === "loading" || value == null && resolved === "ready") return <span className="bw-count-value bw-count-loading">
+    <span className="bw-count-placeholder" aria-hidden="true" /><span className="sr-only">Loading</span>
+  </span>;
+  if (resolved === "unavailable" || value == null) return <span className="bw-count-value bw-count-unavailable">
+    <span aria-hidden="true">—</span><span className="sr-only">Unavailable</span>
+  </span>;
   return <span className="bw-count-value">
-    {animateOnMount && !currency ? <InformationalTicker value={value} /> : <span className="bw-exact-count">{formatCount(value, currency)}</span>}
+    {animateOnMount && !currency ? <InformationalTicker value={value} /> : <ScopedNumber value={value} scope={scope} currency={currency} />}
     {!reduced && updateVersion > 0 && <span key={updateVersion} className="bw-count-update" aria-hidden="true" />}
   </span>;
 }
@@ -93,10 +132,15 @@ export function WorkspaceSessionLoading({ children }: { children?: ReactNode }) 
   );
 }
 
+type ChartMetric = "Submissions" | "Referral link opens" | "Completed referrals";
+const chartMetrics = ["Submissions", "Referral link opens", "Completed referrals"] as const;
+const metricFieldFor = (metric: ChartMetric) => metric === "Referral link opens" ? "opens" : metric === "Completed referrals" ? "outcomes" : "total";
+
 export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["trend"]; reportMonth: string }) {
   const [mode, setMode] = useState<"Bars" | "Dots" | "Line">("Line");
-  const [metric, setMetric] = useState<"Submissions" | "Referral link opens" | "Completed referrals">("Submissions");
-  const [selection, setSelection] = useState({ reportMonth, index: 0 });
+  const [metric, setMetric] = useState<ChartMetric>("Submissions");
+  const reportIndex = Math.max(0, trend.findIndex(row => row.month === reportMonth) >= 0 ? trend.findIndex(row => row.month === reportMonth) : trend.length - 1);
+  const [selection, setSelection] = useState({ reportMonth, index: reportIndex });
   const [compact, setCompact] = useState(false);
   const [tooltipOpen, setTooltipOpen] = useState(false);
   const metricTabs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -115,12 +159,15 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
     label: monthFormat.format(new Date(row.month + "-15T12:00:00Z")),
     tick: monthAxisFormat.format(new Date(row.month + "-15T12:00:00Z")),
   }));
-  const metricField = metric === "Referral link opens" ? "opens" : metric === "Completed referrals" ? "outcomes" : "total";
+  const metricField = metricFieldFor(metric);
   const values = entries.map(row => row[metricField]);
-  const index = selection.reportMonth === reportMonth ? Math.min(selection.index, entries.length - 1) : 0;
+  const index = selection.reportMonth === reportMonth ? Math.min(selection.index, entries.length - 1) : reportIndex;
   const select = (next: number) => setSelection({ reportMonth, index: next });
   const current = entries[index];
   const hasActivity = values.some(value => value > 0);
+  const alternative = hasActivity ? undefined : chartMetrics
+    .map(option => ({ option, total: entries.reduce((sum, row) => sum + row[metricFieldFor(option)], 0) }))
+    .find(candidate => candidate.option !== metric && candidate.total > 0);
   const step = Math.ceil(Math.max(1, ...values) / 4);
   const width = compact ? 350 : 660;
   const left = compact ? 41 : 56;
@@ -137,7 +184,7 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
           : event.key === "End" ? 2 : -1;
     if (nextIndex < 0) return;
     event.preventDefault();
-    const nextMetric = (["Submissions", "Referral link opens", "Completed referrals"] as const)[nextIndex];
+    const nextMetric = chartMetrics[nextIndex];
     setMetric(nextMetric);
     metricTabs.current[nextIndex]?.focus();
   };
@@ -145,7 +192,7 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
   return <div className="v3-activity-chart">
     <div className="v3-chart-toolbar">
       <div className="v3-chart-metric-tabs" role="tablist" aria-label="Referral activity metric">
-        {(["Submissions", "Referral link opens", "Completed referrals"] as const).map((option, tabIndex) => (
+        {chartMetrics.map((option, tabIndex) => (
           <button
             key={option}
             ref={element => { metricTabs.current[tabIndex] = element; }}
@@ -197,7 +244,8 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
       </span>
     </div>
     <div className="v3-chart-legend"><span className={`v3-chart-series v3-chart-series-${metricField}`}>{metric}</span></div>
-    <div id={`${chartId}-panel`} role="tabpanel" aria-labelledby={`${chartId}-tab-${["Submissions", "Referral link opens", "Completed referrals"].indexOf(metric)}`} tabIndex={0}>
+    <div id={`${chartId}-panel`} role="tabpanel" aria-labelledby={`${chartId}-tab-${chartMetrics.indexOf(metric)}`} tabIndex={0}>
+    <div className="v3-chart-plot-frame">
     <svg className="v3-chart-plot" viewBox={`0 0 ${width} 221`} aria-hidden="true">
       {[0, 1, 2, 3, 4].map(tick => <g key={tick}>
         <line className="v3-chart-guide" x1={left} x2={right} y1={y(tick * step)} y2={y(tick * step)} />
@@ -221,7 +269,13 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
           onPointerEnter={event => { if (event.pointerType === "mouse") select(i); }} onPointerDown={() => select(i)} />
       </g>)}
     </svg>
-    {!hasActivity && <p className="bw-chart-empty">No referral activity in this period</p>}
+    {!hasActivity && <div className="bw-chart-empty">
+      <p>No {metric.toLowerCase()} in this period</p>
+      {alternative && <button type="button" className="secondary" onClick={() => setMetric(alternative.option)}>
+        Show {alternative.option.toLowerCase()} ({countFormat.format(alternative.total)})
+      </button>}
+    </div>}
+    </div>
     {current && <div className="v3-chart-controls">
       <button type="button" disabled={index <= 0} aria-label="Previous chart interval" onClick={() => select(index - 1)}>{"\u2039"}</button>
       <output aria-live="polite"><span>{current.label}</span>{" · "}<span>{countFormat.format(current[metricField])} {metric.toLowerCase()}</span></output>
@@ -241,9 +295,9 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
         </select>
       </div>
       <div className="v3-chart-table"><table>
-        <caption className="sr-only">Monthly referral link opens and forms received</caption>
-        <thead><tr><th scope="col">Period</th><th scope="col">Referral link opens</th><th scope="col">Submissions</th></tr></thead>
-        <tbody>{entries.map(row => <tr key={row.month}><th scope="row">{row.label}</th><td>{row.opens}</td><td>{row.total}</td></tr>)}</tbody>
+        <caption className="sr-only">Monthly submissions, referral link opens and completed referrals. Completed referrals count in the month they were recorded.</caption>
+        <thead><tr><th scope="col">Period</th><th scope="col">Submissions</th><th scope="col">Referral link opens</th><th scope="col">Completed referrals</th></tr></thead>
+        <tbody>{entries.map(row => <tr key={row.month}><th scope="row">{row.label}</th><td>{row.total}</td><td>{row.opens}</td><td>{row.outcomes}</td></tr>)}</tbody>
       </table></div>
     </details>
     </div>
