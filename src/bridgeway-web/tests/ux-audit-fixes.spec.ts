@@ -81,7 +81,7 @@ test.describe("staff dashboard", () => {
 
   test("BW-14: an empty chart never intercepts pointer input around it", async ({ page }) => {
     await staff(page);
-    await page.goto("/staff#overview");
+    await page.goto("/staff#office-report");
     await page.getByRole("tab", { name: "Completed referrals" }).click();
     const chart = page.getByRole("region", { name: "Referral activity", exact: true });
     await expect(chart.getByText("No completed referrals in this period")).toBeVisible();
@@ -93,7 +93,7 @@ test.describe("staff dashboard", () => {
     expect(empty.x + empty.width).toBeLessThanOrEqual(plot.x + plot.width + 1);
     expect(empty.y + empty.height).toBeLessThanOrEqual(plot.y + plot.height + 1);
 
-    for (const target of ["#overview-month", ".v3-chart-metric-tabs button", ".v3-chart-data summary", ".bw-partner-link"]) {
+    for (const target of ["#report-month", ".v3-chart-metric-tabs button", ".v3-chart-data summary"]) {
       await page.locator(target).first().scrollIntoViewIfNeeded();
       const area = await box(page, target);
       const hit = await page.evaluate(([x, y]) => {
@@ -103,6 +103,7 @@ test.describe("staff dashboard", () => {
       expect(hit, target).toBe(true);
     }
 
+    await page.goto("/staff#overview");
     await page.locator("a.bw-metric-link").scrollIntoViewIfNeeded();
     const link = await box(page, "a.bw-metric-link");
     await page.mouse.click(link.x + link.width / 2, link.y + link.height / 2);
@@ -113,7 +114,7 @@ test.describe("staff dashboard", () => {
 
   test("BW-10: the empty chart offers a series that has activity", async ({ page }) => {
     await staff(page);
-    await page.goto("/staff#overview");
+    await page.goto("/staff#office-report");
     await page.getByRole("tab", { name: "Completed referrals" }).click();
     await page.getByRole("button", { name: /Show submissions \(\d+\)/ }).click();
     await expect(page.getByRole("tab", { name: "Submissions" })).toHaveAttribute("aria-selected", "true");
@@ -125,15 +126,15 @@ test.describe("staff dashboard", () => {
     await page.goto("/staff#overview");
     const metrics = page.getByRole("region", { name: "Monthly workspace metrics", exact: true });
     await expect(metrics.locator(".phase-metric").first().locator("strong")).toHaveText("4");
-    // The chart starts on the report month, not on the first month of the trend window.
-    await expect(page.locator(".v3-chart-controls output")).toContainText("Dec 2026");
-
     await page.locator("#overview-month").selectOption("2026-11");
     await expect(page.locator(".v3-overview-heading p")).toHaveText("Nov 2026 · Mountain Time");
     for (const strong of await metrics.locator(".phase-metric strong").all()) await expect(strong).not.toContainText("?");
     await expect(metrics.locator(".phase-metric").first().locator("strong")).toHaveText("Loading");
     await expect(metrics.locator(".phase-metric").first().locator("strong")).toHaveText("3");
 
+    // On Analytics the chart starts on the selected report month, not on the first month of the trend window.
+    await page.goto("/staff#office-report");
+    await expect(page.locator(".v3-chart-controls output")).toContainText("Nov 2026");
     await page.getByText("View chart data").click();
     await expect(page.locator(".v3-chart-table thead th")).toHaveText(["Period", "Submissions", "Referral link opens", "Completed referrals"]);
   });
@@ -150,7 +151,7 @@ test.describe("staff dashboard", () => {
     await staff(page);
     await page.goto("/staff#office-report");
     await expect(page.locator(".v3-report-heading .chart-switch button")).toHaveCount(3);
-    await expect(page.locator(".v3-outcomes")).toBeVisible();
+    await expect(page.locator(".v3-activity-panel")).toBeVisible();
     const measure = async () => ({
       buttons: await page.locator(".v3-report-heading .chart-switch button").evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().x)),
       heading: (await box(page, "#report-title")).y,

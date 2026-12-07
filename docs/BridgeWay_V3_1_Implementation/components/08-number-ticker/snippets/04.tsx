@@ -1,1 +1,0 @@
-<NumberTicker value={100} />

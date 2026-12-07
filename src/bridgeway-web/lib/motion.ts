@@ -1,5 +1,5 @@
 export const motionTiming = {
-  data: 320, count: 240, feedback: 120, reveal: 240, instant: 0, stagger: 40, dataDelay: 80,
+  data: 320, count: 240, countUp: 1400, feedback: 120, reveal: 240, instant: 0, stagger: 40, dataDelay: 80,
 } as const;
 
 const ease = [0.2, 0.75, 0.26, 1] as const;

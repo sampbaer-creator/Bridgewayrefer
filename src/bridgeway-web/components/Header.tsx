@@ -1,5 +1,4 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -13,7 +12,6 @@ const publicLinks = [
 
 export default function Header() {
   const path = usePathname();
-  const reducedMotion = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuReady, setMenuReady] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -108,13 +106,11 @@ export default function Header() {
       </div>
     </>}
   </div>
-  {!internal && <motion.nav data-glass="sheet" className="mobile-menu" id="mobile-menu" aria-label="Mobile navigation"
-    aria-hidden={!menuOpen} inert={!menuOpen} initial={false}
-    animate={{ y: menuOpen || reducedMotion ? 0 : -12, opacity: menuOpen ? 1 : 0 }}
-    transition={reducedMotion ? { duration: 0 } : { type: "spring", visualDuration: 0.3, bounce: 0 }}>
+  {!internal && <nav data-glass="sheet" className="mobile-menu" id="mobile-menu" aria-label="Mobile navigation"
+    aria-hidden={!menuOpen} inert={!menuOpen}>
     {navLinks}
     <Link href="/sign-in" onClick={() => setMenuOpen(false)}>Sign in</Link>
     <Link className="mobile-walkthrough" href={walkthrough} onClick={() => setMenuOpen(false)}>Request a walkthrough</Link>
-  </motion.nav>}
+  </nav>}
   </header>;
 }

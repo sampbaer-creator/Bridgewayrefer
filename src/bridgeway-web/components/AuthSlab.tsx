@@ -1,7 +1,7 @@
 "use client";
 import { Check } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useReducedMotionPreference } from "./MotionProvider";
+import { useReducedMotionPreference } from "../lib/reduced-motion";
 
 /**
  * Shared sign-in surface: a porcelain slab with a sign-in / create-account

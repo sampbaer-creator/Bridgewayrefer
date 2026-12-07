@@ -184,7 +184,6 @@ main.editorial-article :is(.card, details, .journal-card),
   to { opacity: 1; filter: none; transform: none; }
 }
 
-.staff-shell.workspace-v3 .v3-overview-panel,
 :is(.staff-shell.workspace-v3, main.admin-console.platform-v3) .phase-metric,
 main.admin-console.platform-v3 .admin-workspace-content .card {
   border-color: var(--bw-panel-line);
@@ -215,7 +214,7 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
   color: var(--dark-teal);
 }
 
-.phase-one .bw-count-value { position: relative; display: inline-block; }
+.phase-one .bw-count-value { position: relative; display: inline-block; font-variant-numeric: tabular-nums; }
 .phase-one .bw-count-update {
   position: absolute;
   inset-inline: 0;
@@ -232,14 +231,14 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
 }
 
 .workspace-v3 .v3-overview-heading h1,
-.workspace-v3 .staff-overview :is(.v3-overview-panel, .workbench-queues) h2 {
+.workspace-v3 .staff-overview :is(.workbench-queues) h2 {
   font-family: Georgia, serif;
   font-weight: 400;
   letter-spacing: -.035em;
 }
 
 .workspace-v3 .v3-overview-heading h1 { font-size: clamp(2.5rem, 5vw, 4rem); }
-.workspace-v3 .staff-overview :is(.v3-overview-panel, .workbench-queues) h2 { font-size: 1.45rem; }
+.workspace-v3 .staff-overview :is(.workbench-queues) h2 { font-size: 1.45rem; }
 
 :is(.workspace-v3, .platform-v3) .phase-metric[data-metric-tone] {
   --metric-accent: #406576;
@@ -269,7 +268,6 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
 .bw-recent-controls :is(input, select) { min-height: 44px; max-width: 100%; border-radius: 10px; }
 .bw-recent-controls input { flex: 1 1 180px; min-width: 0; }
 .workspace-v3 .staff-overview .workbench-queues > .card { padding: var(--bw-card-inset); }
-.workspace-v3 .staff-overview .v3-overview-panel { padding: var(--bw-card-inset); }
 @media (hover: hover) and (pointer: fine) {
   :is(.workspace-v3, .platform-v3) .account-menu-button:hover,
   :is(.workspace-v3, .platform-v3) .account-menu-item:hover,

@@ -3,7 +3,7 @@
 import BillingAnomalies from "./BillingAnomalies";
 import PlatformOffices from "./PlatformOffices";
 import SupportInspection from "./SupportInspection";
-import { DashboardIndicator, DashboardCount } from "./DashboardMotion";
+import { CountSync, DashboardIndicator, DashboardCount, useCountSync } from "./DashboardMotion";
 import { SessionLoader } from "./SessionLoader";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, Check, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
@@ -497,6 +497,8 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
     const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); link.download = `bridgewayrefer-cards-${detail.business.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.csv`; link.click(); URL.revokeObjectURL(link.href);
   }
 
+  // Every number on the open tab counts up together once its data has loaded.
+  const counts = useCountSync(tab === "financial" ? stripeFinance !== null : totals !== null, tab);
   const adminProviders = <div className="bw-auth-providers"><ProviderButton provider="microsoft" admin /><GoogleSignIn admin outlined /></div>;
   if (state === "signin") return <AuthSlab label="Platform admin sign-in" badge="Platform admin" pane={{
     title: "Platform admin sign-in",
@@ -640,6 +642,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       <img className="platform-mobile-brand" src="/brand-logo.png" alt="BridgeWay Refer" />
     </div>
     <div className="admin-workspace-content">
+    <CountSync value={counts}>
     {deleting && <dialog className="admin-delete-dialog" aria-labelledby="admin-delete-title"
       ref={node => { if (node && !node.open) node.showModal(); }}
       onCancel={event => { if (busy === "delete") event.preventDefault(); }}
@@ -1150,6 +1153,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         </form>
       </section>
     </div>
+    </CountSync>
     </div>
   </div></main>;
 }

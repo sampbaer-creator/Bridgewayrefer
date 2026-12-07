@@ -192,7 +192,7 @@ html:has(.workspace-v3) { scrollbar-gutter: auto; }
   line-height: 1.08;
   letter-spacing: -.045em;
 }
-.workspace-v3 :is(.v3-overview-heading, .v3-overview-panel) p {
+.workspace-v3 :is(.v3-overview-heading) p {
   margin: 0;
   color: var(--v3-ink);
 }
@@ -247,24 +247,6 @@ html:has(.workspace-v3) { scrollbar-gutter: auto; }
 }
 .workspace-v3 .phase-metric-detail a { min-height: 26px; width: fit-content; }
 @media (pointer: coarse), (max-width: 600px) { .workspace-v3 .phase-metric-detail a { display: inline-flex; align-items: center; min-height: 44px; } }
-.workspace-v3 .v3-overview-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(240px, 1fr);
-  gap: var(--phase-gap);
-}
-.workspace-v3 .v3-overview-panel {
-  min-width: 0;
-  padding: 17px 19px 10px;
-  border: 1px solid var(--v3-line);
-  border-radius: var(--phase-radius);
-  background: var(--v3-paper);
-}
-.workspace-v3 .v3-overview-panel h2 {
-  margin: 0 0 4px;
-  font-size: 19px;
-  line-height: 1.2;
-  letter-spacing: -.02em;
-}
 .workspace-v3 .v3-chart-legend {
   display: flex;
   flex-wrap: wrap;
@@ -337,7 +319,6 @@ html:has(.workspace-v3) { scrollbar-gutter: auto; }
 @media (max-width: 1050px) {
   .staff-shell.phase-one.workspace-v3 { --v3-rail: 190px; --v3-gutter: 20px; }
   .workspace-v3 .phase-metric { padding: 13px; }
-  .workspace-v3 .v3-overview-grid { grid-template-columns: minmax(0, 1.5fr) minmax(205px, 1fr); }
 }
 @media (max-width: 860px) {
   .staff-shell.phase-one.workspace-v3 { display: block; }
@@ -422,7 +403,7 @@ html:has(.workspace-v3) { scrollbar-gutter: auto; }
   .workspace-v3 .staff-mobile-tabs :is(a, button)[aria-current] { background: var(--v3-teal); color: var(--v3-paper); }
   .workspace-v3 .staff-mobile-tabs :focus-visible { outline-color: var(--v3-paper); outline-offset: -3px; }
   .workspace-v3 .staff-mobile-tabs svg { width: 18px; height: 18px; }
-  .workspace-v3 .staff-mobile-tabs span:not(.bw-dashboard-indicator, .staff-mobile-more-icon) { font-size: 11px; }
+  .workspace-v3 .staff-mobile-tabs span:not(.bw-dashboard-indicator) { font-size: 11px; }
 }
 @media (max-width: 600px) {
   .staff-shell.phase-one.workspace-v3 { --v3-gutter: 12px; }
@@ -433,8 +414,6 @@ html:has(.workspace-v3) { scrollbar-gutter: auto; }
   .workspace-v3 .phase-metric:nth-child(n + 3) { min-height: 141px; }
   .workspace-v3 .phase-metric > strong,
   .workspace-v3 .phase-metric.workbench-headline > strong { font-size: 29px !important; }
-  .workspace-v3 .v3-overview-grid { grid-template-columns: minmax(0, 1fr); }
-  .workspace-v3 .v3-overview-panel { padding: 14px; }
   .workspace-v3 .v3-chart-plot text { font-size: 12px; }
   .workspace-v3 .v3-chart-controls button { flex-basis: 44px; min-height: 44px; border-color: var(--v3-accent); }
 }

@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Check, Inbox, Radio, Users } from "lucide-react";
-import { useReducedMotionPreference } from "./MotionProvider";
-import { DashboardIndicator } from "./DashboardMotion";
+import { useReducedMotionPreference } from "../lib/reduced-motion";
+import { DashboardCount, DashboardIndicator, ReferralActivityChart } from "./DashboardMotion";
 import { DashboardMetric } from "./DashboardMetric";
 import { motionPreset } from "../lib/motion";
 import type { OfficeCounts, PeriodPoint, Report } from "../lib/api";
@@ -129,10 +129,13 @@ export default function OfficeReport({ report, month, onMonth, refreshing, onRef
       <DashboardMetric label="Referral link opens" tone="blue" icon={Radio} value={report?.linkOpens} status={status} scope={scope}>Counted separately from submissions</DashboardMetric>
       <DashboardMetric label="Referring partners" tone="amber" icon={Users} value={report?.referringOffices} status={status} scope={scope}>Partners with submissions</DashboardMetric>
     </section>
-    <section className="v3-screen-panel v3-outcomes" aria-labelledby="v3-outcome-title">
-      <header><div><h2 id="v3-outcome-title">Referral outcomes over time</h2><p>Submissions and {COMPLETED.toLowerCase()} by month</p></div></header>
-      {report?.trend?.length ? <OutcomeChart key={report.month} trend={report.trend} compact={compact} /> :
-        <p className="staff-chart-empty" role="status">{refreshing ? "Loading referral outcomes…" : "No monthly outcome series is available."}</p>}
+    <section className="v3-screen-panel v3-activity-panel" aria-labelledby="analytics-activity-title">
+      <h2 id="analytics-activity-title">Referral activity</h2><p>By event month</p>
+      {!report
+        ? <p className="staff-chart-empty" role="status">{refreshing ? "Loading monthly activity…" : "Monthly activity is not available."}</p>
+        : !report.trend?.length
+          ? <p className="staff-chart-empty">No monthly activity to display.</p>
+          : <ReferralActivityChart key={report.month} trend={report.trend} reportMonth={report.month} />}
     </section>
     <div className="v3-screen-pair v3-analytics-pair">
       <section className="v3-screen-panel" aria-labelledby="v3-partner-outcomes">
@@ -146,7 +149,7 @@ export default function OfficeReport({ report, month, onMonth, refreshing, onRef
       <section className="v3-screen-panel" aria-labelledby="v3-open-ranks">
         <h2 id="v3-open-ranks">Link opens by partner</h2><p>Card referral link visits during the period</p>
         {openRanks.length ? <ul className="v3-partner-ranks">{openRanks.map(row => <li key={row.officeId}>
-          <div><span>{row.name}</span><b>{row.opens.toLocaleString()}</b></div>
+          <div><span>{row.name}</span><b><DashboardCount value={row.opens} /></b></div>
           <div className="v3-rank-track" aria-hidden="true"><span style={{width: `${row.opens / openRanks[0].opens * 100}%`}} /></div>
         </li>)}</ul> : <p className="staff-chart-empty">{refreshing ? "Loading link opens…" : "No partner link opens in this period."}</p>}
       </section>

@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { LogOut } from "lucide-react";
 import { motion } from "motion/react";
-import { useReducedMotionPreference } from "./MotionProvider";
+import { useReducedMotionPreference } from "../lib/reduced-motion";
 import { initials, signOut, type Account } from "../lib/account";
 import { BackgroundVisibilityControl } from "./BackgroundVisibilityControl";
 import type { Business } from "../lib/api";
