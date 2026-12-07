@@ -729,7 +729,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
     </section>}
     {tab === "businesses" && totals && <section className="phase-business-summary" aria-label="Platform activity">
       <div className="phase-metrics" role="group" aria-label="Platform metrics">
-        <DashboardMetric label="Businesses" tone="sage" icon={Building2} value={totals.businesses} primary />
+        <DashboardMetric label="Businesses" tone="sage" icon={Building2} value={businesses.filter(business => !business.archived).length} primary />
         <DashboardMetric label="Live intake" tone="blue" icon={Inbox} value={businesses.filter(business => liveState(business, session) === "Live").length} />
         <DashboardMetric label="NFC setup needed" tone="lavender" icon={Radio} value={cardSetupBusinesses.length} />
         <DashboardMetric label="Past-due subscriptions" tone="amber" icon={CreditCard} value={pipeline[2].count} />
@@ -929,7 +929,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         <h2 id="platform-inspection-title">Customer inspection</h2>
         <dl className="admin-service-list">
           <div><dt>Intake</dt><dd>{liveState(b, session)}</dd></div>
-          <div><dt>Billing status</dt><dd>{b.billingExempt ? "Exempt" : b.billingStatus}</dd></div>
+          <div><dt>Billing status</dt><dd>{billingLabel(b)}</dd></div>
           <div><dt>Receiving offices</dt><dd>{detail.offices.length}</dd></div>
           <div><dt>Referring partners</dt><dd>{detail.partners.length}</dd></div>
           <div><dt>Issued cards</dt><dd>{detail.cards.length}</dd></div>
