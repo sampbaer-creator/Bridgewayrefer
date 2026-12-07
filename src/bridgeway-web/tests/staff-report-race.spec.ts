@@ -56,7 +56,8 @@ async function dashboard(page: Page, withReferral = false, refreshedReport?: Rep
     else throw new Error(`Unexpected staff request: ${url.pathname}`);
   });
   await page.goto("/staff#office-report");
-  const total = page.locator(".summary-primary strong");
+  // The month's submissions, read from the partner table (the fixture has one partner). No rows means no report.
+  const total = page.getByRole("region", { name: "Referring partners" }).locator("tbody td").first();
   await expect(total).toHaveText("11");
   const waitForMonth = async (month: string, count = 1) => {
     await expect.poll(() => pending.get(month)?.length || 0).toBe(count);
@@ -80,11 +81,11 @@ for (const order of ["old-first", "latest-first"] as const) {
     // Controls must remain usable while October is still loading.
     await page.getByRole("button", { name: "Previous month" }).click();
     await waitForMonth("2026-09");
-    await expect(total).toHaveText("—");
+    await expect(total).toHaveCount(0);
     await expect(page.getByLabel("Reporting month")).toHaveValue("2026-09");
     if (order === "old-first") {
       await complete("2026-10");
-      await expect(total).toHaveText("—");
+      await expect(total).toHaveCount(0);
       const refreshAnalytics = page.getByRole("button", { name: "Refresh analytics" });
       await expect(refreshAnalytics).toBeDisabled();
       await expect(refreshAnalytics).toHaveText("Refreshing…");
@@ -99,8 +100,8 @@ for (const order of ["old-first", "latest-first"] as const) {
       await complete("2026-10");
     }
     await expect(total).toHaveText("9");
-    await expect(page.locator(".table-month, .table-heading")).toContainText("2026-09 report");
-    await expect(page.locator(".office-bars")).toContainText("2026-09 office");
+    await expect(page.locator(".v3-report-heading")).toContainText("2026-09 report");
+    await expect(page.getByRole("region", { name: "Referring partners" })).toContainText("2026-09 office");
     await expect(page.locator("main .error-message")).toBeEmpty();
   });
 }
@@ -134,7 +135,7 @@ test("latest-month failures stay visible until a successful retry, despite stale
   await complete("2026-09", 503);
   await expect(page.locator("main .error-message")).toHaveText("2026-09 unavailable");
   await complete("2026-10");
-  await expect(total).toHaveText("—");
+  await expect(total).toHaveCount(0);
   await expect(page.locator("main .error-message")).toHaveText("2026-09 unavailable");
   await page.getByRole("button", { name: "Refresh analytics" }).click();
   await waitForMonth("2026-09", 2);
@@ -187,34 +188,6 @@ test("refreshed dashboard metrics highlight changed values and preserve their re
   await expect(submissions.locator(".bw-count-ticker")).toHaveCount(0);
 });
 
-test("activity chart changes views without changing the report and honors reduced motion", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await dashboard(page);
-  await page.evaluate(() => { location.hash = "overview"; });
-
-  const metrics = page.getByRole("region", { name: "Monthly workspace metrics", exact: true });
-  const chart = page.getByRole("region", { name: "Referral activity", exact: true });
-  const linkOpens = metrics.getByRole("heading", { name: "Referral link opens" }).locator("..");
-  await expect(linkOpens).toContainText("22");
-  const submissions = metrics.getByRole("heading", { name: "Submissions" }).locator("..");
-  await expect(submissions).toContainText("11");
-  await expect(chart.getByText("11 submissions")).toBeVisible();
-  await chart.getByText("View chart data").click();
-  for (const [view, mark] of [["Dots", "g.v3-chart-mark circle"], ["Line", ".v3-chart-point"], ["Bars", "g.v3-chart-mark rect"]]) {
-    const control = chart.getByRole("button", { name: view });
-    await control.click();
-    await expect(control).toHaveAttribute("aria-pressed", "true");
-    const item = chart.locator(mark).first();
-    await expect(item).toBeVisible();
-    if (view === "Line") await expect(chart.locator("polyline")).toHaveCount(1);
-    expect(await item.evaluate(element => getComputedStyle(element).animationName)).toBe("none");
-    await expect(chart.getByText("11 submissions")).toBeVisible();
-  }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-});
-
-
 test("overview activity opens the referral in place and restores focus", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await dashboard(page, true);
@@ -256,22 +229,6 @@ test("overview activity opens the referral in place and restores focus", async (
 });
 
 
-test("overview distinguishes an all-zero report from chart loading", async ({ page }) => {
-  await dashboard(page);
-  await page.route(/\/api\/staff\/analytics.*[?&]month=2026-10(?:&|$)/, route => {
-    const selected = report("2026-10");
-    return route.fulfill({ json: { ...selected, total: 0, linkOpens: 0, previousTotal: 0,
-      trend: selected.trend.map(month => ({ ...month, total: 0, opens: 0 })),
-    } });
-  });
-  await page.evaluate(() => { location.hash = "overview"; });
-  await page.getByLabel("Overview month").selectOption("2026-10");
-  const chart = page.getByRole("region", { name: "Referral activity", exact: true });
-  await expect(chart.getByText("No referral activity in this period")).toBeVisible();
-  await expect(chart.getByText("0 submissions")).toBeVisible();
-  await expect(chart.locator(".v3-chart-mark, .v3-chart-line")).toHaveCount(0);
-});
-
 test("switching workspaces removes the previous report and discards a late result", async ({ page }) => {
   const { waitForMonth, complete, total } = await dashboard(page);
   await page.getByRole("button", { name: "Previous month" }).click();
@@ -284,11 +241,12 @@ test("switching workspaces removes the previous report and discards a late resul
   });
   await page.locator("#workspace-select").selectOption("other-business");
   await expect.poll(() => Boolean(newReport)).toBe(true);
-  await expect(total).toHaveText("—");
+  await expect(total).toHaveCount(0);
   await complete("2026-10");
-  await expect(total).toHaveText("—");
+  await expect(total).toHaveCount(0);
 
-  await newReport!.fulfill({ json: { ...report("2026-11"), total: 27 } });
+  const otherReport = report("2026-11");
+  await newReport!.fulfill({ json: { ...otherReport, total: 27, offices: otherReport.offices.map(office => ({ ...office, count: 27 })) } });
   await expect(total).toHaveText("27");
 });
 
@@ -312,4 +270,17 @@ test("overview numbers count up together and land on their exact totals", async 
   await expect(metrics.locator(".bw-count-ticker")).toHaveCount(0);
   await expect(metrics.getByRole("heading", { name: "Submissions", exact: true }).locator("..").locator(".bw-exact-count")).toHaveText("11");
   await expect(metrics.getByRole("heading", { name: "Referral link opens" }).locator("..").locator(".bw-exact-count")).toHaveText("22");
+});
+
+test("overview links to analytics, and analytics shows each total once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await dashboard(page);
+  await page.evaluate(() => { location.hash = "overview"; });
+  await expect(page.getByRole("region", { name: "Monthly workspace metrics", exact: true })).toContainText("11");
+  await expect(page.getByRole("heading", { name: "Referral activity" })).toHaveCount(0);
+  await page.getByRole("link", { name: "See analytics" }).click();
+  await expect(page.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Referral outcomes over time" })).toBeVisible();
+  await expect(page.getByText("Submitted referrals", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Partner breakdown" })).toHaveCount(0);
 });

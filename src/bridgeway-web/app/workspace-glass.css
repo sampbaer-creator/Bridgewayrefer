@@ -40,7 +40,7 @@
 
 /* Specificity keeps existing route styles in charge of dimensions and positioning. */
 body [data-workspace-material="glass"] [data-bw-surface],
-body [data-workspace-material="glass"].phase-one :is(.phase-metric, .v3-overview-panel, .workbench-queues > .card, .v3-onboarding-stepper, .v3-screen-panel, .admin-workspace-content .card) {
+body [data-workspace-material="glass"].phase-one :is(.phase-metric, .workbench-queues > .card, .v3-onboarding-stepper, .v3-screen-panel, .admin-workspace-content .card) {
   border: 1px solid var(--glass-border);
   border-radius: var(--glass-radius);
   background: var(--glass-panel);
@@ -57,7 +57,7 @@ body [data-workspace-material="glass"].phase-one :is(.v3-referral-panel, [aria-l
   background: var(--glass-operation);
 }
 
-body [data-workspace-material="glass"].phase-one :is(dialog[open], .account-menu-panel:not([hidden]), .v3-chart-help-popover) {
+body [data-workspace-material="glass"].phase-one :is(dialog[open], .account-menu-panel:not([hidden])) {
   background: var(--glass-floating);
   color: var(--glass-navy);
   border: 1px solid var(--glass-border);
@@ -119,12 +119,9 @@ body [data-workspace-material="glass"].phase-one:is(.workspace-v3, .platform-v3)
   :is(.staff-sidebar, .admin-tabs)[data-glass]
   :is(a, button):focus-visible { background: var(--glass-selected); color: var(--glass-navy); }
 body [data-workspace-material="glass"].phase-one .v3-overview-heading h1,
-body [data-workspace-material="glass"].phase-one .staff-overview :is(.v3-overview-panel, .workbench-queues) h2,
+body [data-workspace-material="glass"].phase-one .staff-overview :is(.workbench-queues) h2,
 body [data-workspace-material="glass"].phase-one .v3-overview-activity .phase-metric > strong { font-family: var(--font-body); font-weight: 650; }
 body [data-workspace-material="glass"].phase-one .v3-chart-line { stroke: var(--glass-chart); }
-body [data-workspace-material="glass"].phase-one .v3-chart-line.v3-chart-opens { stroke: var(--glass-teal); }
-body [data-workspace-material="glass"].phase-one .v3-chart-area { fill: rgb(52 99 142 / 14%); }
-body [data-workspace-material="glass"].phase-one .v3-chart-point { fill: var(--glass-chart); }
 body [data-workspace-material="glass"].phase-one :is(.staff-referral-table, .office-table) { background: var(--glass-paper); }
 body [data-workspace-material="glass"].phase-one:is(.workspace-v3, .platform-v3) { transition: none; }
 

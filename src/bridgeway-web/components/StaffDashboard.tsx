@@ -1,5 +1,5 @@
 "use client";
-import { CountSync, DashboardIndicator, ReferralActivityChart, useCountSync, WorkspaceSessionLoading } from "./DashboardMotion";
+import { CountSync, DashboardIndicator, useCountSync, WorkspaceSessionLoading } from "./DashboardMotion";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { motionPreset } from "../lib/motion";
 import { motion, AnimatePresence } from "motion/react";
@@ -521,7 +521,6 @@ function StaffDashboard() {
   const previousMonth = selectedReport ? selectedReport.trend?.filter(entry => entry.month < selectedReport.month).at(-1) : undefined;
   const monthText = (value: string) => new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(value + "-15T12:00:00Z"));
   const comparison = (change: number | null) => change !== null && previousMonth ? `${change > 0 ? "+" : ""}${change.toLocaleString()} vs ${monthText(previousMonth.month)}` : undefined;
-  const ranking = (selectedReport?.offices ?? []).filter(row => row.officeId !== "direct" && row.count > 0).sort((left, right) => right.count - left.count);
   const setupSteps = [
     { title: "Connect your network", description: "Review the referring partners who send requests to your team.", href: "#network", action: "Open network", complete: partners.length > 0 },
     { title: "Assign NFC referral cards", description: "See which cards are connected to your receiving offices.", href: "#network", action: "View cards", complete: cards.length > 0 },
@@ -666,25 +665,7 @@ function StaffDashboard() {
             {totals?.byStatus.New !== undefined && <span>{totals.byStatus.New.toLocaleString()} new</span>}
           </DashboardMetric>
         </div>
-        <div className="v3-overview-grid">
-          <section className="v3-overview-panel" aria-labelledby="staff-activity-title">
-            <h2 id="staff-activity-title">Referral activity</h2><p>By event month</p>
-            {!selectedReport
-              ? <p className="staff-chart-empty" role="status">{refreshing ? "Loading monthly activity..." : "Monthly activity is not available."}</p>
-              : !selectedReport.trend?.length
-                ? <p className="staff-chart-empty">No monthly activity to display.</p>
-                : <ReferralActivityChart trend={selectedReport.trend} reportMonth={selectedReport.month} />}
-          </section>
-          <section className="v3-overview-panel" aria-labelledby="overview-partners-title">
-            <h2 id="overview-partners-title">Referring partners</h2><p>Submissions during the period</p>
-            {ranking.length ? <ul className="v3-partner-ranks">{ranking.map(row => (
-              <li key={row.officeId}><div><span>{row.name}</span><b>{row.count.toLocaleString()}</b></div>
-                <div className="v3-rank-track" aria-hidden="true"><span style={{ width: `${100 * row.count / ranking[0].count}%` }} /></div>
-              </li>
-            ))}</ul> : <p className="staff-chart-empty">{refreshing ? "Loading referring partners..." : "No partner submissions to display."}</p>}
-            <a className="bw-partner-link" href="#network">View referral network <span aria-hidden="true">→</span></a>
-          </section>
-        </div>
+        <a className="bw-partner-link v3-overview-analytics-link" href="#office-report">See analytics <span aria-hidden="true">→</span></a>
       </section>
       <section className="v3-overview-queues" aria-label="Recent referrals and follow-up">
         <div className="workbench-queues">

@@ -87,10 +87,6 @@
 .workspace-v3 .v3-analytics-pair { margin-block: 16px; }
 .workspace-v3 .v3-analytics-pair .office-table { margin-top: 12px; }
 .workspace-v3 .v3-screen-panel .office-table thead { background: var(--v3-wash); }
-.workspace-v3 .v3-report .report-summary { display: grid; gap: 0; overflow: hidden; border: 1px solid var(--v3-line); border-radius: var(--phase-radius); background: var(--v3-paper); }
-.workspace-v3 .v3-report .summary-card { border: 0; border-inline-end: 1px solid var(--v3-line); border-radius: 0; box-shadow: none; background: transparent; }
-.workspace-v3 .v3-report .summary-card strong { font-size: clamp(24px, 3vw, 34px); font-variant-numeric: tabular-nums; }
-.workspace-v3 .v3-report .summary-primary { box-shadow: inset 0 3px var(--v3-teal); }
 
 .workspace-v3 .v3-directory-list { margin: 14px 0 0; padding: 0; list-style: none; }
 .workspace-v3 .v3-directory-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; }
@@ -127,9 +123,6 @@
   .workspace-v3 .v3-screen-pair, .workspace-v3 .v3-screen-pair.v3-network-grid { grid-template-columns: minmax(0, 1fr); }
   .workspace-v3 #inbox .staff-inbox-search { flex-basis: 100%; }
   .workspace-v3 #inbox .staff-inbox-controls select { flex: 1 1 0; max-width: 100%; }
-  .workspace-v3 .v3-report .report-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (prefers-reduced-motion: no-preference) {
 }
 
 .workspace-v3 .v3-outcomes .v3-outcome-total { min-width: 60px; white-space: nowrap; }

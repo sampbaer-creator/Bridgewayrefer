@@ -118,7 +118,6 @@ main.admin-console.phase-one.platform-rail-collapsed { --platform-rail: 76px; }
   border-radius: 0;
   font-size: 12px;
 }
-.platform-v3 .platform-sheet-link { display: inline-flex; min-height: 44px; align-items: center; }
 .platform-v3.platform-rail-collapsed :is(.admin-nav-group > p, .admin-navigation button span, .platform-workspace-link span),
 .admin-console.phase-one.platform-rail-collapsed .section-nav.admin-tabs .admin-rail-brand { display: none; }
 .platform-rail-collapsed :is(.platform-brand, .admin-navigation button, .platform-workspace-link) { justify-content: center; }
