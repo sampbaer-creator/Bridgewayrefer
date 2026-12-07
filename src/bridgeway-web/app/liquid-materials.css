@@ -53,14 +53,14 @@ body .site-header.public-header .public-nav-cta::after,
 body .homepage-experience #top .public-nav-cta::before,
 body .homepage-experience #top .public-nav-cta::after { content: none; }
 
-body :is(.public-nav .about-menu[open] > div, .account-menu .account-menu-panel[data-glass="sheet"]) {
+body :is(.public-nav .about-menu[data-open] > .about-menu-panel, .account-menu .account-menu-panel[data-glass="sheet"]) {
   background: var(--material-paper);
   border: 1px solid var(--material-seam);
   border-radius: var(--material-radius);
   box-shadow: var(--material-lift);
 }
-body .public-nav .about-menu[open] > div { margin-top: 8px; padding: 8px; }
-body .public-nav .about-menu[open] > div::before {
+body .public-nav .about-menu[data-open] > .about-menu-panel { margin-top: 8px; padding: 8px; }
+body .public-nav .about-menu[data-open] > .about-menu-panel::before {
   content: "";
   position: absolute;
   inset: -8px 0 auto;
@@ -216,7 +216,7 @@ body :is([data-glass="rail"], [data-glass="dock"]) :is(a, button):focus-visible 
   body :is([data-glass="public"], [data-glass="dock"], [data-glass="rail"], [data-glass="segmented"])
     :is(button, a, summary):not(:disabled):active { transform: scale(.97); }
   body .account-menu .account-menu-panel[data-glass="sheet"]:not([hidden]),
-  body .public-nav .about-menu[open] > div { animation: material-enter 160ms ease-out both; }
+  body .public-nav .about-menu[data-open] > .about-menu-panel { animation: material-enter 160ms ease-out both; }
   @keyframes material-enter {
     from { opacity: 0; transform: translateY(-4px); }
     to { opacity: 1; transform: none; }
