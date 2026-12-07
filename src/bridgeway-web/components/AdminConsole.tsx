@@ -3,7 +3,8 @@
 import BillingAnomalies from "./BillingAnomalies";
 import PlatformOffices from "./PlatformOffices";
 import SupportInspection from "./SupportInspection";
-import { DashboardIndicator, DashboardCount, DashboardSkeleton } from "./DashboardMotion";
+import { DashboardIndicator, DashboardCount } from "./DashboardMotion";
+import { SessionLoader } from "./SessionLoader";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, Check, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
 import AdminOnboarding from "./AdminOnboarding";
@@ -109,7 +110,7 @@ function formatAdminRoute(tab: AdminTab, selected: string, view: WorkspaceView) 
   return tab === "businesses" ? "" : `#${tab}`;
 }
 
-export default function AdminConsole({ signInFailed = false }: { signInFailed?: boolean }) {
+export default function AdminConsole({ signInFailed = false, signedOut = false }: { signInFailed?: boolean; signedOut?: boolean }) {
   const [tab, setTab] = useState<AdminTab>("businesses");
   const [routeLoaded, setRouteLoaded] = useState(false);
   const [patientDirty, setPatientDirty] = useState(false);
@@ -125,7 +126,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   const [requestStatus, setRequestStatus] = useState("");
   const [requests, setRequests] = useState<WalkthroughRequest[] | null>(null);
   const [workspaceView, setWorkspaceView] = useState<WorkspaceView>("cards");
-  const [state, setState] = useState<"loading" | "ready" | "signin" | "denied">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "signin" | "denied">(signedOut ? "signin" : "loading");
   const [session, setSession] = useState<AdminSession | null>(null), [businesses, setBusinesses] = useState<BusinessSummary[]>([]), [totals, setTotals] = useState<Totals | null>(null), [stripeFinance, setStripeFinance] = useState<StripeFinance | null>(null);
   const [selected, setSelected] = useState(""), [detail, setDetail] = useState<Detail | null>(null);
   const [search, setSearch] = useState(""), [liveFilter, setLiveFilter] = useState("");
@@ -509,7 +510,9 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     body: <>{adminProviders}<button type="button" className="secondary" onClick={() => void signOut("/admin")}>Sign out and use another account</button><p><a href="/staff">Go to the staff dashboard</a></p></>,
     progress: { value: 0, label: "Choose an approved admin account." },
   }} />;
-  if (state === "loading") return <main className="dashboard" id="main-content" aria-busy="true"><section className="card session-check platform-loading"><p className="eyebrow">PLATFORM ADMIN</p><h1>Checking workspace access…</h1><DashboardSkeleton /><p role="status">Your admin session is being verified before the directory loads.</p>{error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(""); void loadList(); }}>Retry</button></>}</section></main>;
+  if (state === "loading") return <SessionLoader badge="Platform admin" title="Checking admin access…">
+    {error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(""); void loadList(); }}>Retry</button></>}
+  </SessionLoader>;
 
   const b = detail?.business.businessId === selected ? detail.business : undefined;
   const activationSteps = b && detail ? [

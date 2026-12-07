@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, WORKSPACE_KEY } from "../lib/api";
-import { WorkspaceSessionLoading } from "./DashboardMotion";
+import { SessionLoader } from "./SessionLoader";
 import AuthSlab from "./AuthSlab";
 import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
 
@@ -55,7 +55,7 @@ export default function StaffInvitation({ children }: { children: ReactNode }) {
     }
   }
 
-  if (invite === null) return <WorkspaceSessionLoading />;
+  if (invite === null) return <SessionLoader badge="Invitation" title="Opening your invitation…" />;
   if (!invite) return children;
 
   const progress = busy ? { value: 8, label: "Joining the workspace…" }
