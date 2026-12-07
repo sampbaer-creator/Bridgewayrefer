@@ -9,6 +9,7 @@ import { Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, 
 import AdminOnboarding from "./AdminOnboarding";
 import { planCopy } from "../lib/plan-copy";
 import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
+import AuthSlab from "./AuthSlab";
 import AdminStripeSubscription from "./AdminStripeSubscription";
 import PatientForm from "./PatientForm";
 import AccountMenu from "./AccountMenu";
@@ -495,8 +496,19 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); link.download = `bridgewayrefer-cards-${detail.business.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.csv`; link.click(); URL.revokeObjectURL(link.href);
   }
 
-  if (state === "signin") return <main className="dashboard" id="main-content"><section className="card session-expired"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><h1>Platform admin sign-in</h1><p>Sign in with your BridgeWay admin account.</p>{signInFailed && <p role="alert">Sign-in could not be completed. Choose your admin account and try again.</p>}<div className="bw-auth-providers"><ProviderButton provider="microsoft" admin /><GoogleSignIn admin outlined /></div></section></main>;
-  if (state === "denied") return <main className="dashboard" id="main-content"><section className="card session-expired" role="alert"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><h1>Access denied</h1><p>This account is not a platform administrator.</p><p>Choose an approved BridgeWay admin account to continue.</p><div className="bw-auth-providers"><ProviderButton provider="microsoft" admin /><GoogleSignIn admin outlined /></div><p><a href="/staff">Go to the staff dashboard</a></p><button type="button" className="secondary" onClick={() => void signOut("/admin")}>Sign out and use another account</button></section></main>;
+  const adminProviders = <div className="bw-auth-providers"><ProviderButton provider="microsoft" admin /><GoogleSignIn admin outlined /></div>;
+  if (state === "signin") return <AuthSlab label="Platform admin sign-in" badge="Platform admin" pane={{
+    title: "Platform admin sign-in",
+    description: "Sign in with your BridgeWay admin account.",
+    body: <>{signInFailed && <p role="alert">Sign-in could not be completed. Choose your admin account and try again.</p>}{adminProviders}</>,
+    progress: { value: 0, label: "Choose your BridgeWay admin account." },
+  }} />;
+  if (state === "denied") return <AuthSlab label="Access denied" badge="Platform admin" alert pane={{
+    title: "Access denied",
+    description: "This account is not a platform administrator. Choose an approved BridgeWay admin account to continue.",
+    body: <>{adminProviders}<button type="button" className="secondary" onClick={() => void signOut("/admin")}>Sign out and use another account</button><p><a href="/staff">Go to the staff dashboard</a></p></>,
+    progress: { value: 0, label: "Choose an approved admin account." },
+  }} />;
   if (state === "loading") return <main className="dashboard" id="main-content" aria-busy="true"><section className="card session-check platform-loading"><p className="eyebrow">PLATFORM ADMIN</p><h1>Checking workspace access…</h1><DashboardSkeleton /><p role="status">Your admin session is being verified before the directory loads.</p>{error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(""); void loadList(); }}>Retry</button></>}</section></main>;
 
   const b = detail?.business.businessId === selected ? detail.business : undefined;

@@ -49,7 +49,7 @@ export function ProviderButton({ provider, signup = false, admin = false, pendin
   const href = hrefOverride ?? (admin && provider === "microsoft" ? "/admin/login" : `/staff/login?${query}`);
 
   return (
-    <a className={pending ? "bw-auth-provider is-pending" : "bw-auth-provider"} href={pending ? undefined : href} aria-hidden={pending || undefined} tabIndex={pending ? -1 : undefined}>
+    <a className={pending ? "bw-auth-provider is-pending" : "bw-auth-provider"} data-provider={provider} href={pending ? undefined : href} aria-hidden={pending || undefined} tabIndex={pending ? -1 : undefined}>
       {provider === "microsoft" ? (
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20">
           <path fill="#F25022" d="M0 0h9.5v9.5H0z" />

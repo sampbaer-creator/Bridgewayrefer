@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from "motion/react";
 import { useReducedMotionPreference } from "./MotionProvider";
 import { ChartNoAxesCombined, Check, Clock3, CreditCard, Ellipsis, Inbox, LayoutDashboard, LogOut, Network, Radio, Settings, Shield, Users, WandSparkles, type LucideIcon } from "lucide-react";
 import AccountMenu from "./AccountMenu";
+import AuthSlab from "./AuthSlab";
+import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
 import { useBackgroundVisibility } from "../lib/appearance";
 import { DashboardMetric } from "./DashboardMetric";
 import { signOut as sharedSignOut, type Account } from "../lib/account";
@@ -464,13 +466,24 @@ function StaffDashboard() {
     !["Completed", "Won", "Closed"].includes(referral.status) &&
     (referral.status === "New" || !referral.ownerId || overdueReferral(referral))
   ).sort((a, b) => Number(overdueReferral(b)) - Number(overdueReferral(a)) || Date.parse(a.createdAt) - Date.parse(b.createdAt));
-  if (session === "expired" || session === "denied") return <main className="dashboard" id="main-content"><section className="card session-expired" role="alert"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><h1>{session === "expired" ? "Please sign in again" : "Access denied"}</h1><p>{session === "expired" ? "Your session has ended. Sign in to continue." : "Your account does not have access to this workspace. Contact its administrator."}</p><a className="session-sign-in" href="/sign-in">Sign in</a></section></main>;
+  const staffProviders = <div className="bw-auth-providers"><ProviderButton provider="microsoft" /><GoogleSignIn outlined /></div>;
+  if (session === "expired" || session === "denied") return <AuthSlab label={session === "expired" ? "Session ended" : "Access denied"} badge="Staff access" alert pane={{
+    title: session === "expired" ? "Please sign in again" : "Access denied",
+    description: session === "expired" ? "Your session has ended. Sign in to continue where you left off." : "Your account does not have access to this workspace. Contact its administrator, or sign in with another account.",
+    body: staffProviders,
+    progress: { value: 0, label: session === "expired" ? "Signed out. Choose your account to continue." : "Choose an account with access to this workspace." },
+  }} />;
   if (session === "loading") return (
     <WorkspaceSessionLoading>
       {error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { stopped.current = false; setError(""); void refresh(); }}>Retry</button></>}
     </WorkspaceSessionLoading>
   );
-  if (session === "active" && !businesses.length) return <main className="dashboard" id="main-content"><section className="card no-workspace"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><p className="eyebrow">STAFF ACCESS</p><h1>Invitation required</h1><p className="muted">Ask your workspace administrator to invite the email you sign in with.</p><a className="session-sign-in" href="/sign-in">Try another sign-in</a></section></main>;
+  if (session === "active" && !businesses.length) return <AuthSlab label="Invitation required" badge="Staff access" pane={{
+    title: "Invitation required",
+    description: "You are signed in, but this account has no workspace yet. Ask your workspace administrator to invite the email you sign in with.",
+    body: <><a className="bw-slab-button" href="/sign-in">Try another sign-in</a></>,
+    progress: { value: 4, label: "Signed in. Waiting for a workspace invitation." },
+  }} />;
 
   function closeReferralDetails(dialog: HTMLDialogElement | null) {
     if (!dialog?.open) return;
