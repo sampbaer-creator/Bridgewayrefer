@@ -6,7 +6,6 @@ import { publicPaths } from "../lib/site";
 
 const publicLinks = [
   { label: "How it works", href: "/how-it-works" },
-  { label: "Dental", href: "/industries/dental" },
   { label: "Healthcare", href: "/industries/healthcare" },
   { label: "Trades", href: "/industries/trades" },
   { label: "Pricing", href: "/pricing" },

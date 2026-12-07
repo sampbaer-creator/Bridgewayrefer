@@ -415,3 +415,6 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
   .bw-compare-table th, .bw-compare-table td { border: 0; padding: .25rem 0; }
   .bw-compare-table td::before { content: attr(data-label) ": "; font-weight: 600; }
 }
+/* WCAG AA contrast for small accent text. */
+.journey-number { color: #4f6e7a; }
+.referral-story-panel .bw-handoff-source span { color: #c9d6dc; }

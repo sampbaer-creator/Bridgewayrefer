@@ -28,7 +28,7 @@ test("the homepage hero has one primary CTA matching the header walkthrough butt
   await expect(page.getByText("A HANDOFF, NOT A HANDOFF")).toHaveCount(0);
   await expect(page.locator("section#handoff")).toHaveCount(0);
   const handoff = page.locator("section#handoff-demo");
-  await expect(handoff.getByRole("heading", { name: /Every introduction/ })).toBeVisible();
+  await expect(handoff.getByRole("heading", { name: /From introduction/ })).toBeVisible();
 
   const heroActions = page.locator("#top .public-nav-cta");
   const headerCta = page.locator(".public-header .public-nav-cta");
@@ -97,13 +97,27 @@ test("the live homepage shares prototype scroll motion and removes duplicate wor
   await expect(footerActions.getByRole("button", { name: /copy homepage link/i })).toHaveCount(0);
 });
 
-test("the homepage hero description explains the product in three lines or fewer", async ({ page }) => {
+test("the homepage referral description keeps referral on its first line", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   const description = page.locator(".home-cover [class*='heroDescription']");
-  await expect(description).toContainText("NFC card");
-  const lines = await description.evaluate(element => Math.round(element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)));
-  expect(lines).toBeLessThanOrEqual(3);
+  const referralStartsOnFirstLine = await description.evaluate(element => {
+    const textNode = element.firstChild;
+    const text = textNode?.textContent ?? "";
+    const introIndex = text.indexOf("Customers");
+    const referralIndex = text.indexOf("referral");
+    if (!textNode || introIndex < 0 || referralIndex < 0) return false;
+
+    const lineTop = (start: number, length: number) => {
+      const range = document.createRange();
+      range.setStart(textNode, start);
+      range.setEnd(textNode, start + length);
+      return range.getBoundingClientRect().top;
+    };
+
+    return Math.abs(lineTop(introIndex, "Customers".length) - lineTop(referralIndex, "referral".length)) < 1;
+  });
+  expect(referralStartsOnFirstLine).toBe(true);
 });
 
 test("the handoff phone keeps a usable portrait shape on desktop and mobile", async ({ page }) => {

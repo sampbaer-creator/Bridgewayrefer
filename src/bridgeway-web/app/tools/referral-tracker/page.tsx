@@ -10,6 +10,6 @@ export default function Page() {
     <h2>Give each office a clear owner</h2>
     <p>Record who is responsible for outreach and when your team will check in. Count submitted requests and scheduled outcomes separately.</p>
     <p><a href="/referring-office-tracker.csv" download>Download the referring-office tracker (CSV)</a></p>
-    <p><a href="#walkthrough">Request a walkthrough</a> or <a href="/industries/dental">see BridgeWay for dental practices</a>.</p>
+    <p><a href="#walkthrough">Request a walkthrough</a> or <a href="/industries/healthcare">see BridgeWay for healthcare practices</a>.</p>
   </article></main>;
 }

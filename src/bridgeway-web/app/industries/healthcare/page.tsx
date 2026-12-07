@@ -1,23 +1,23 @@
 import { pageMetadata } from "../../../lib/seo";
 import BridgeHero from "../../../components/BridgeHero";
-import ProductJourney from "../../../components/ProductJourney";
-import ReferralMotion from "../../../components/ReferralMotion";
-export const metadata = pageMetadata("Healthcare Referral Tracking for Patient Follow-Up", "Give referring offices a direct way to introduce patients. Route contact requests to the right location and assign follow-up in BridgeWay.", "/industries/healthcare");
+
+export const metadata = pageMetadata("Healthcare Referral Management Software for Practices", "Track patient referrals from referring offices. Use digital referral cards, see who sent each patient request, and assign follow-up for dental, orthodontic and specialty practices.", "/industries/healthcare");
+
 export default function Page() {
-  return (
-    <main id="main-content" className="editorial referral-landing">
-      <BridgeHero
-        title="Patient referral tracking between offices, without fax or phone tag"
-        description="Give referring offices a card or link to your patient contact form. Your front desk sees which office sent each request, which location should receive it, and who owns the follow-up."
-        photo="bridge-healthcare"
-      />
-      <ReferralMotion audience="healthcare" />
-      <ProductJourney audience="healthcare" />
-      <section className="product-journey" aria-labelledby="healthcare-dental-title">
-        <h2 id="healthcare-dental-title">For dental and orthodontic practices</h2>
-        <p>See how treatment coordinators can track introductions from referring dentists and organize the first patient call.</p>
-        <a href="/industries/dental">Explore dental referral management</a>
-      </section>
-    </main>
-  );
+  return <main className="bw-page" id="main-content">
+    <BridgeHero
+      title="Healthcare referral software for patient follow-up"
+      description="BridgeWay helps dental, orthodontic and specialty practices track patient introductions from referring offices. See which office sent each request, route it to the right location, and give your patient coordinator a clear next step."
+      photo="bridge-dental"
+    />
+    <article className="bw-doc">
+    <h2>Digital referral cards for referring offices</h2>
+    <p>Give each referring office its own NFC referral card or link. Patients open your branded referral form in their browser, and their request arrives with the referring office and receiving location already attached.</p>
+    <h2>Patient referral tracking from request to follow-up</h2>
+    <p>Review new requests in a shared inbox, assign the first call, and update the status after each contact. BridgeWay handles contact intake and follow-up. Keep clinical records and care coordination in your practice system.</p>
+    <p>For example, when a general dentist refers a patient for an orthodontic consultation, the patient can use that office’s card to request a call. Your treatment coordinator sees the referring dentist in the inbox and can record the next step after reaching the patient.</p>
+    <h2>Start with five referring offices</h2>
+    <p>Choose five referring offices, test one card or link for each, and agree who will call new patients. At the end of the first month, compare requests by referring office and review which ones reached a scheduled next step.</p>
+    <p><a href="/blog/nfc-referral-cards">See how to test a referral card</a> or <a href="/tools/referral-tracker">download the referring-office tracker</a>.</p>
+  </article></main>;
 }

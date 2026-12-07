@@ -13,7 +13,7 @@ test("a scheduled referral only becomes overdue when its action deadline is miss
 test("marketing routes expose metadata and private routes are excluded from indexing", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Track every referral\s*back to the partner who sent it/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bridge the referral gap");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /referral tracking software.*NFC referral cards/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -24,9 +24,9 @@ test("marketing routes expose metadata and private routes are excluded from inde
   expect(sitemapText).toContain("/pricing"); expect(sitemapText).toContain("/referral-tracking-software"); expect(sitemapText).toContain("/industries/healthcare"); expect(sitemapText).toContain("/industries/trades");
   expect(sitemapText).toContain("/blog"); expect(sitemapText).toContain("/faq"); expect(sitemapText).not.toContain("/staff");
   await page.goto("/industries/dental");
-  await expect(page).toHaveURL(/\/industries\/dental$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Dental referral software");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/industries/dental");
+  await expect(page).toHaveURL(/\/industries\/healthcare$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Healthcare referral software");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/industries/healthcare");
   await page.goto("/referral-management-software");
   await expect(page).toHaveURL(/\/referral-tracking-software$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Referral tracking software");
@@ -34,7 +34,7 @@ test("marketing routes expose metadata and private routes are excluded from inde
   await page.goto("/pricing");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/pricing");
   await page.goto("/industries/trades");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Contractor referral tracking");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Contractor referral software");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/industries/trades");
   await page.goto("/staff");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);

@@ -1582,7 +1582,7 @@ body { background: var(--linen); color: var(--navy); }
   .editorial .cover-copy { position: relative; z-index: 1; }
   .editorial .cover-copy h1 { animation: cover-lift 380ms var(--public-motion-ease); }
   .editorial .home-cover .cover-copy h1 { animation-duration: 520ms; }
-  .editorial .home-cover .cover-copy p { animation: cover-lift 480ms var(--public-motion-ease) 70ms backwards; }
+  .editorial .home-cover .cover-copy p:not([class*="heroFade"]) { animation: cover-lift 480ms var(--public-motion-ease) 70ms backwards; }
   .editorial .home-cover-image > img { animation: cover-glide 700ms var(--public-motion-ease); }
 
   .public-page-arrived:not(:focus-within, :has(.cover, .bw-bridge-hero)) { animation: public-page-arrive 250ms ease-out; }
@@ -1600,7 +1600,7 @@ body { background: var(--linen); color: var(--navy); }
 
   @keyframes cover-glide {
     from { transform: translate(var(--cover-travel, 18px), 16px) scale(1.08); }
-    to { opacity: 1; transform: none; }
+    to { transform: none; }
   }
 
   @keyframes cover-lift {

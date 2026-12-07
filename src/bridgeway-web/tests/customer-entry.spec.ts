@@ -25,7 +25,7 @@ test("the homepage has customer paths for both industries and one walkthrough fo
   await expect(main.locator(".home-cover-image img")).toHaveAttribute("alt", "A suspension bridge over calm water at sunset");
   await expect(main.getByRole("link", { name: /Healthcare/ })).toHaveAttribute("href", "/industries/healthcare");
   await expect(main.getByRole("link", { name: /Trades/ })).toHaveAttribute("href", "/industries/trades");
-  await expect(main.getByRole("link", { name: "See pricing" })).toHaveAttribute("href", "/pricing");
+  await expect(main.locator('a[href^="/signup"], a[href="/pricing"]')).toHaveCount(0);
   const footer = page.locator("body > footer.site-footer");
   await expect(footer.locator("#walkthrough")).toHaveCount(1);
   await expect(footer.locator("#walkthrough + [class*='liveToolbar']")).toHaveCount(1);
@@ -54,10 +54,10 @@ test("signup sends the verified workspace to Checkout", async ({ page }) => {
   await page.getByLabel("Business name").fill("Test Practice");
   await page.getByLabel("Industry", { exact: true }).selectOption("healthcare");
   await page.getByLabel("Business specialty", { exact: true }).selectOption("Orthodontics");
-  const primary = page.getByRole("button", { name: "Continue to secure payment" });
+  const primary = page.getByRole("button", { name: "Continue to Stripe" });
   await expect(primary).toHaveCSS("background-color", "rgb(43, 53, 66)");
   await expect(primary).toHaveCSS("color", "rgb(253, 253, 254)");
-  await page.getByRole("button", { name: "Continue to secure payment" }).click();
+  await page.getByRole("button", { name: "Continue to Stripe" }).click();
   await expect(page).toHaveURL(/checkout=verified/);
 });
 
@@ -76,7 +76,7 @@ test("resuming signup reuses its pending workspace and opens Checkout without a 
   await page.getByLabel("Business name").fill("Another Business");
   await page.getByLabel("Industry", { exact: true }).selectOption("trades");
   await page.getByLabel("Business specialty", { exact: true }).selectOption("Plumbing");
-  await page.getByRole("button", { name: "Continue to secure payment" }).click();
+  await page.getByRole("button", { name: "Continue to Stripe" }).click();
   await expect(page).toHaveURL(/checkout=verified/);
 });
 
@@ -102,9 +102,9 @@ test("Managed Calling signup carries the $400 plan through resumed Stripe Checko
   await page.getByLabel("Business name").fill("Calling Practice");
   await page.getByLabel("Industry", { exact: true }).selectOption("healthcare");
   await page.getByLabel("Business specialty", { exact: true }).selectOption("Cardiology");
-  await page.getByRole("button", { name: "Continue to secure payment" }).click();
+  await page.getByRole("button", { name: "Continue to Stripe" }).click();
   await expect(page.getByText("Temporary Checkout issue", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Continue to secure payment" }).click();
+  await page.getByRole("button", { name: "Continue to Stripe" }).click();
   await expect(page).toHaveURL(/checkout=managed-calling/);
   expect(signupCalls).toBe(2);
   expect(checkoutCalls).toBe(2);
@@ -171,13 +171,13 @@ for (const industry of ["healthcare", "trades", "other"]) {
     await page.getByLabel("Business name").fill("Custom Business");
     await page.getByLabel("Industry", { exact: true }).selectOption(industry);
     await page.getByLabel("Business specialty", { exact: true }).selectOption("custom");
-    await page.getByRole("button", { name: "Continue to secure payment" }).click();
+    await page.getByRole("button", { name: "Continue to Stripe" }).click();
     expect(posted).toBe(false);
     await page.getByLabel("Your business specialty").fill("   ");
-    await page.getByRole("button", { name: "Continue to secure payment" }).click();
+    await page.getByRole("button", { name: "Continue to Stripe" }).click();
     expect(posted).toBe(false);
     await page.getByLabel("Your business specialty").fill("  Custom practice  ");
-    await page.getByRole("button", { name: "Continue to secure payment" }).click();
+    await page.getByRole("button", { name: "Continue to Stripe" }).click();
     await expect(page.getByRole("region", { name: "Business signup" }).getByRole("alert")).toHaveText("Saved request verified");
     expect(posted).toBe(true);
     await page.getByLabel("Industry", { exact: true }).selectOption(industry === "healthcare" ? "trades" : "healthcare");
