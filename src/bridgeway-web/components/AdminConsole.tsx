@@ -5,6 +5,7 @@ import PlatformOffices from "./PlatformOffices";
 import SupportInspection from "./SupportInspection";
 import { CountSync, DashboardIndicator, DashboardCount, useCountSync } from "./DashboardMotion";
 import { SessionLoader } from "./SessionLoader";
+import { useSectionExit } from "../lib/section-exit";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, Check, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
@@ -113,6 +114,8 @@ function formatAdminRoute(tab: AdminTab, selected: string, view: WorkspaceView) 
 
 export default function AdminConsole({ signInFailed = false, signedOut = false }: { signInFailed?: boolean; signedOut?: boolean }) {
   const [tab, setTab] = useState<AdminTab>("businesses");
+  // The menu follows tab at once; the content keeps the old section briefly so it can blur out.
+  const { shown: shownTab, leaving: tabLeaving, armExit } = useSectionExit(tab);
   const [routeLoaded, setRouteLoaded] = useState(false);
   const [patientDirty, setPatientDirty] = useState(false);
   const [patientDraftVersion, setPatientDraftVersion] = useState(0);
@@ -262,6 +265,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
 
   async function navigateAdminTab(next: AdminTab) {
     if (next !== tab && !await leaveDraft()) return;
+    armExit();
     setTab(next);
     setMoreSectionsOpen(false);
     requestAnimationFrame(() => {
@@ -537,7 +541,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
   const visibleRequests = requests?.filter(request =>
     (!requestStatus || request.contacted === (requestStatus === "contacted")) &&
     [request.name, request.businessName, request.email].some(value => value.toLowerCase().includes(requestQuery.trim().toLowerCase())));
-  const sectionTitle = { businesses: "Businesses", offices: "Offices", cards: b?.name ?? "NFC cards", create: "Create business", website: "Website status", financial: "Financial overview", requests: "Walkthrough requests", signup: "Customer signup", onboarding: "Customer onboarding" }[tab];
+  const sectionTitle = { businesses: "Businesses", offices: "Offices", cards: b?.name ?? "NFC cards", create: "Create business", website: "Website status", financial: "Financial overview", requests: "Walkthrough requests", signup: "Customer signup", onboarding: "Customer onboarding" }[shownTab];
   const isMobileOverflowSection = !(["businesses", "cards", "requests", "financial"] as readonly string[]).includes(tab);
   const query = search.trim().toLowerCase();
   const billingLabel = (business: BusinessSummary) => business.billingExempt ? "Exempt" : business.billingStatus === "not_configured" ? "Not configured" : (business.billingStatus ?? "Unknown").replaceAll("_", " ");
@@ -594,7 +598,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         {group.items.map(([key, label]) => {
           const Icon = adminIcons[key];
           return <button type="button" key={key} aria-label={label} title={railCollapsed ? label : undefined} aria-current={tab === key ? "page" : undefined} onClick={() => navigateAdminTab(key)}>
-            <Icon size={17} aria-hidden="true" /><span>{label}</span>
+            {tab === key && <DashboardIndicator group="platform-rail" />}<Icon size={17} aria-hidden="true" /><span>{label}</span>
           </button>;
         })}
       </div>)}
@@ -642,7 +646,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       <span>Platform console</span>
       <img className="platform-mobile-brand" src="/brand-logo.png" alt="BridgeWay Refer" />
     </div>
-    <div className="admin-workspace-content">
+    <div className="admin-workspace-content" data-leaving={tabLeaving || undefined}>
     <CountSync value={counts}>
     {deleting && <dialog className="admin-delete-dialog" aria-labelledby="admin-delete-title"
       ref={node => { if (node && !node.open) node.showModal(); }}
@@ -676,12 +680,12 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
     </dialog>, document.body)}
     <header className="admin-page-heading">
       <div>
-        {b && tab === "cards"
+        {b && shownTab === "cards"
           ? <button type="button" className="admin-back-link" onClick={() => void navigateAdminTab("businesses")}><ArrowLeft size={15} aria-hidden="true" />Back to businesses</button>
           : <p className="eyebrow">Platform admin</p>}
         <h1 ref={pageHeading} tabIndex={-1}>{sectionTitle}</h1>
       </div>
-      {tab === "cards" && <label className="business-switcher-light" htmlFor="admin-workspace">Workspace
+      {shownTab === "cards" && <label className="business-switcher-light" htmlFor="admin-workspace">Workspace
         <select id="admin-workspace" value={selected} disabled={Boolean(busy)} onChange={event => void selectWorkspace(event.target.value)}>
           <option value="">Choose a workspace</option>
           {businesses.map(business => <option key={business.businessId} value={business.businessId}>{business.name}{businesses.some(other => other.businessId !== business.businessId && other.name.toLowerCase() === business.name.toLowerCase()) ? " / " + business.businessId.slice(-10) : ""}{business.archived ? " (archived)" : ""}</option>)}
@@ -703,12 +707,12 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
     {session?.canonicalOriginReady === false && <p className="notice">Public URLs currently use {session.publicOrigin}. Coordinate the API PublicOrigin and Microsoft callback registration for https://bridgewayrefer.com before customer onboarding.</p>}
     {session && (!session.acceptingGlobally || !session.smtpConfigured || !session.stripeConfigured) && <p className="notice">{!session.acceptingGlobally && "Global intake is off (AcceptReferrals). "}{!session.smtpConfigured && "Email alerts are not configured (SMTP). "}{!session.stripeConfigured && "Stripe billing is not configured."}</p>}
 
-    {tab === "offices" && <PlatformOffices businesses={businesses} onOpen={businessId => {
+    {shownTab === "offices" && <PlatformOffices businesses={businesses} onOpen={businessId => {
       setSelected(businessId);
       setWorkspaceView("offices");
       navigateAdminTab("cards");
     }} />}
-    {tab === "website" && <section className="card" aria-labelledby="notification-health-title">
+    {shownTab === "website" && <section className="card" aria-labelledby="notification-health-title">
       <h2 id="notification-health-title">Referral notification failures</h2>
       {notificationError ? <p role="status">Notification status is unavailable.</p> : notificationHealth === null
         ? <p role="status">Loading notification status…</p> : !notificationHealth.length
@@ -717,8 +721,8 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
           {businesses.find(business => business.businessId === item.businessId)?.name ?? "Workspace"} · {item.failedNotifications} failed
         </li>)}</ul>}
     </section>}
-    {tab === "financial" && <BillingAnomalies />}
-    {tab === "financial" && !!stripeFinance?.quantityReview?.length && <section className="card" aria-labelledby="billing-review-title">
+    {shownTab === "financial" && <BillingAnomalies />}
+    {shownTab === "financial" && !!stripeFinance?.quantityReview?.length && <section className="card" aria-labelledby="billing-review-title">
       <h2 id="billing-review-title">Billing quantity review</h2>
       <p>These differences are for review. Active offices may have billing exceptions.</p>
       <div className="table-scroll"><table className="office-table">
@@ -729,7 +733,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         </tr>)}</tbody>
       </table></div>
     </section>}
-    {tab === "businesses" && totals && <section className="phase-business-summary" aria-label="Platform activity">
+    {shownTab === "businesses" && totals && <section className="phase-business-summary" aria-label="Platform activity">
       <div className="phase-metrics" role="group" aria-label="Platform metrics">
         <DashboardMetric label="Businesses" tone="sage" icon={Building2} value={businesses.filter(business => !business.archived).length} primary />
         <DashboardMetric label="Live intake" tone="blue" icon={Inbox} value={businesses.filter(business => liveState(business, session) === "Live").length} />
@@ -738,9 +742,9 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       </div>
     </section>}
 
-    {tab === "onboarding" && <AdminOnboarding />}
+    {shownTab === "onboarding" && <AdminOnboarding />}
 
-    {tab === "signup" && <section className="card admin-signup-links" aria-label="Customer signup links">
+    {shownTab === "signup" && <section className="card admin-signup-links" aria-label="Customer signup links">
       <div className="admin-directory-heading"><div><h2>Public signup links</h2><p className="muted">For special cases only. Each link opens a page for just that plan, and the customer creates the business themselves.</p></div></div>
       <div className="admin-signup-standard">
         <div><strong>Adding a customer? Use Customer onboarding.</strong><span>You create the business, they pay, and their account connects to it automatically.</span></div>
@@ -765,7 +769,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       })}</div>
     </section>}
 
-    {tab === "requests" && <section className="card" id="admin-requests" aria-label="Walkthrough requests">
+    {shownTab === "requests" && <section className="card" id="admin-requests" aria-label="Walkthrough requests">
       <div className="admin-directory-heading"><div><h2>Walkthrough requests</h2><p className="muted">Everyone who filled out the Request a walkthrough form, newest first.</p></div><span className="muted">{requests ? `${requests.length} total` : ""}</span></div>
       <div className="platform-ops-toolbar">
         <input type="search" aria-label="Search walkthrough requests" placeholder="Search name, business or email" value={requestQuery} onChange={event => setRequestQuery(event.target.value)} />
@@ -788,7 +792,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       </tbody></table></div>
     </section>}
 
-    {tab === "financial" && <section className="admin-finance" aria-label="Financial overview">
+    {shownTab === "financial" && <section className="admin-finance" aria-label="Financial overview">
       <div className="admin-finance-intro"><div><p className="eyebrow">REVENUE SNAPSHOT</p><h2>Subscription performance</h2><p className="muted">Recurring revenue and subscription status.</p></div><span className="admin-finance-updated">{stripeFinance?.connected ? `Stripe ${stripeFinance.mode}` : `${businesses.length} workspaces tracked`}</span></div>
       <dl className="admin-finance-metrics">
         <div className="admin-finance-primary"><DollarSign size={21} aria-hidden="true" /><dt>Active MRR</dt><dd><Revenue value={reportedActiveMrr} /><small>per month · {revenueSource}</small></dd></div>
@@ -812,7 +816,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       <p className="hint">{stripeFinance?.connected ? `Connected to Stripe ${stripeFinance.mode} mode. Subscription totals reflect Stripe prices and quantities; use Stripe for invoices, refunds, payouts, and tax reporting.` : "Stripe is not available to this admin session yet. Configure the server-side Stripe key, price IDs, and webhook secret to connect live totals."}</p>
     </section>}
 
-    <section className="card" id="admin-businesses" hidden={tab !== "businesses"} aria-labelledby="platform-directory-title">
+    <section className="card" id="admin-businesses" hidden={shownTab !== "businesses"} aria-labelledby="platform-directory-title">
       <div className="admin-directory-heading">
         <h2 id="platform-directory-title">Workspace directory</h2>
         <div className="platform-directory-actions">
@@ -848,7 +852,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       </div>
     </section>
 
-    {tab === "businesses" && totals && (
+    {shownTab === "businesses" && totals && (
         <div className="workbench-admin-overview phase-business-panels">
           <div className="workbench-admin-actions">
             <h2>Needs attention</h2>
@@ -880,7 +884,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         </div>
     )}
 
-    {tab === "businesses" && totals && <section className="platform-activity" aria-labelledby="platform-activity-title">
+    {shownTab === "businesses" && totals && <section className="platform-activity" aria-labelledby="platform-activity-title">
       <h2 id="platform-activity-title">Platform activity</h2>
       <div className="phase-metrics">
         <DashboardMetric label="Link opens" tone="blue" value={totals.taps} />
@@ -889,8 +893,8 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       </div>
     </section>}
 
-    {tab === "cards" && !b && <section className="card workspace-empty" id="admin-cards"><h2>Connect NFC cards</h2><p>{selected ? "Loading workspace..." : "Choose a workspace to issue cards, edit settings, or manage invitations."}</p></section>}
-    {b?.archived && tab === "cards" && <section className="card" id="admin-cards">
+    {shownTab === "cards" && !b && <section className="card workspace-empty" id="admin-cards"><h2>Connect NFC cards</h2><p>{selected ? "Loading workspace..." : "Choose a workspace to issue cards, edit settings, or manage invitations."}</p></section>}
+    {b?.archived && shownTab === "cards" && <section className="card" id="admin-cards">
       <h2>{b.name}</h2>
       <p>This business is archived. Restore it to reopen the workspace and resume its previous intake settings.</p>
       <button className="secondary" disabled={Boolean(busy)} onClick={() => updateBusiness({ archived: false })}>Restore business</button>
@@ -902,7 +906,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       <button className="admin-destructive" disabled={Boolean(busy) || checkoutOpen} onClick={() => requestDeletion(b)}>Delete workspace</button>
       {b.hasStripeSubscription && <AdminStripeSubscription key={b.businessId} businessId={b.businessId} />}
     </section>}
-    {b && !b.archived && detail && tab === "cards" && <div id="admin-cards" className="admin-workspace-detail">
+    {b && !b.archived && detail && shownTab === "cards" && <div id="admin-cards" className="admin-workspace-detail">
       <div className="admin-workspace-bar">
         <nav aria-label="Workspace sections" className="admin-workspace-tabs" data-glass="segmented">
           {([["cards", "Cards"], ["offices", "Offices"], ["partners", "Partners"], ["inspection", "Inspection"], ["patient", "Patient form"], ["settings", "Business settings"], ["people", "People"], ["activity", "Activity"]] as const).map(([key, label]) =>
@@ -1134,7 +1138,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       </section>}
     </div>}
 
-    {tab === "website" && <section className="card" id="admin-website">
+    {shownTab === "website" && <section className="card" id="admin-website">
       <h2>Platform services</h2>
       {session && <dl className="admin-service-list">
         <div><dt>Public referral origin</dt><dd>{session.publicOrigin || "Unavailable"}</dd></div>
@@ -1145,7 +1149,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       <div className="admin-site-links"><a className="text-link" href="/">Public website</a><a className="text-link" href="/staff">Staff dashboard</a></div>
     </section>}
     <div className="admin-onboarding">
-      <section className="card" id="admin-create" hidden={tab !== "create"}><p className="eyebrow">ONBOARD</p><h2>Create a business</h2><p className="muted">Creates the workspace and its main office, and invites the business admin.</p>
+      <section className="card" id="admin-create" hidden={shownTab !== "create"}><p className="eyebrow">ONBOARD</p><h2>Create a business</h2><p className="muted">Creates the workspace and its main office, and invites the business admin.</p>
         <form className="form-grid" onSubmit={createBusiness}>
           <label htmlFor="new-name">Business name<input id="new-name" name="name" required maxLength={120}/></label>
           <label htmlFor="new-admin">Business admin email<input id="new-admin" name="adminEmail" type="email" required maxLength={254}/></label>

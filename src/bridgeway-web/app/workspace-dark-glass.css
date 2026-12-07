@@ -373,3 +373,58 @@ html body main#main-content[data-workspace-material="glass"].phase-one .v3-chart
 /* The current item's own colour is navy too, so bare text and focus rings match its label. */
 html body main#main-content[data-workspace-material="glass"].phase-one:is(.workspace-v3, .platform-v3)
   :is(.staff-sidebar, .admin-tabs, .staff-mobile-tabs, .admin-mobile-tabs)[data-glass] :is(a, button)[aria-current] { color: #1f2631; }
+
+/* Motion from the draft.
+   The current menu item is a white pill that slides between items. */
+html body main#main-content[data-workspace-material="glass"].phase-one:is(.workspace-v3, .platform-v3)
+  :is(.staff-sidebar, .admin-tabs)[data-glass] :is(a, button)[aria-current]:has(> .bw-dashboard-indicator) {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  box-shadow: none;
+}
+html body main#main-content[data-workspace-material="glass"].phase-one:is(.staff-sidebar, .admin-tabs, .workspace-v3, .platform-v3)
+  :is(.staff-sidebar, .admin-tabs)[data-glass] .bw-dashboard-indicator {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: rgb(253 253 254 / 94%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 60%), 0 8px 22px rgb(15 20 28 / 24%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The section on screen blurs out before the next one arrives. */
+  html body main#main-content[data-workspace-material="glass"] :is(.staff-content, .admin-workspace-content)[data-leaving] > :is(section, div):not(.notice) {
+    animation: dg-section-out 150ms cubic-bezier(.4, 0, 1, 1) forwards;
+    pointer-events: none;
+  }
+  /* Hover lifts on a spring: a quick rise with a small settle. */
+  html body main#main-content[data-workspace-material="glass"].phase-one :is(.phase-metric, .workbench-queues > .card) {
+    transition: transform 520ms linear(0, .22 8%, .6 18%, .92 30%, 1.05 40%, 1.07 46%, 1.04 58%, 1 72%, .995 85%, 1), border-color .2s ease;
+  }
+  /* Meters and chart lines grow and draw in when a section arrives. */
+  html body main#main-content[data-workspace-material="glass"] .v3-rank-track > span {
+    transform-origin: left center;
+    animation: dg-grow 700ms cubic-bezier(.22, 1, .36, 1) 120ms backwards;
+  }
+  html body main#main-content[data-workspace-material="glass"] .v3-chart-line {
+    stroke-dasharray: 1;
+    animation: dg-draw 1100ms cubic-bezier(.22, 1, .36, 1) 200ms backwards;
+  }
+  html body main#main-content[data-workspace-material="glass"] .v3-chart-point { animation: dg-fade 300ms ease 900ms backwards; }
+}
+@keyframes dg-section-out { to { opacity: 0; filter: blur(10px); } }
+@keyframes dg-grow { from { transform: scaleX(0); } }
+@keyframes dg-draw { from { stroke-dashoffset: 1; } }
+@keyframes dg-fade { from { opacity: 0; } }
+/* Labels change colour over the same time the pill takes to slide, so no item
+   disappears while the pill is on its way. Menu items never underline. */
+html body main#main-content[data-workspace-material="glass"].phase-one:is(.workspace-v3, .platform-v3)
+  :is(.staff-sidebar, .admin-tabs)[data-glass] :is(a, button) { text-decoration: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html body main#main-content[data-workspace-material="glass"].phase-one:is(.workspace-v3, .platform-v3)
+    :is(.staff-sidebar, .admin-tabs)[data-glass] :is(.staff-sidebar-nav a, .admin-navigation button, .staff-sidebar-nav a :is(svg, span), .admin-navigation button :is(svg, span)) {
+    transition: color 260ms cubic-bezier(.22, 1, .36, 1), background-color .2s ease;
+  }
+}

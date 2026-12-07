@@ -28,7 +28,10 @@ async function lightSurfaces(page: Page) {
       const hasText = [...el.childNodes].some(node => node.nodeType === 3 && node.textContent!.trim());
       if (!hasText || !ink || ink.l >= 0.45) continue;
       let onPill = false;
-      for (let node = el.parentElement; node && node !== main; node = node.parentElement) if (lightBack(node)) { onPill = true; break; }
+      // The pill can be the element's own ancestor or a sliding indicator beside its label.
+      for (let node = el.parentElement; node && node !== main; node = node.parentElement) {
+        if (lightBack(node) || [...node.children].some(child => child.classList.contains("bw-dashboard-indicator") && lightBack(child))) { onPill = true; break; }
+      }
       if (!onPill) bad.push(label);
     }
     return bad;
@@ -73,6 +76,57 @@ test.describe("dark glass workspace", () => {
     // The preview sits outside the workspace, so it shows the light customer page.
     expect(await preview.evaluate(el => !el.closest("main"))).toBe(true);
     await expect(preview).toHaveCSS("background-color", /rgb\((2[4-5]\d), (2[4-5]\d), (2[4-5]\d)\)/);
+  });
+});
+
+test.describe("dark glass motion", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("the menu pill slides at once while the old section blurs out first", async ({ page }) => {
+    await staff(page);
+    await page.goto("/staff#overview");
+    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+    const rail = page.locator(".staff-sidebar-nav");
+    await expect(rail.locator(".bw-dashboard-indicator")).toHaveCount(1);
+    const content = page.locator(".staff-content");
+    await rail.getByRole("link", { name: "Referral inbox" }).click();
+    // The menu moves straight away; the overview is still leaving.
+    await expect(rail.getByRole("link", { name: "Referral inbox" })).toHaveAttribute("aria-current", "location");
+    await expect(rail.getByRole("link", { name: "Referral inbox" }).locator(".bw-dashboard-indicator")).toHaveCount(1);
+    await expect(content).toHaveAttribute("data-leaving", "true");
+    await expect(content.locator("> section").first()).toHaveCSS("animation-name", "dg-section-out");
+    // Then the new section arrives and takes focus.
+    await expect(page.getByRole("heading", { name: "Referrals", level: 1 })).toBeFocused();
+    await expect(content).not.toHaveAttribute("data-leaving");
+    await expect(rail.locator(".bw-dashboard-indicator")).toHaveCount(1);
+  });
+
+  test("admin sections leave the same way", async ({ page }) => {
+    await admin(page);
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { name: "Businesses", level: 1 })).toBeVisible();
+    const content = page.locator(".admin-workspace-content");
+    await page.locator("#admin-navigation").getByRole("button", { name: "Financial" }).click();
+    await expect(content).toHaveAttribute("data-leaving", "true");
+    await expect(page.getByRole("heading", { name: "Financial", level: 1 })).toBeVisible();
+    await expect(content).not.toHaveAttribute("data-leaving");
+    await expect(page.locator("#admin-navigation .bw-dashboard-indicator")).toHaveCount(1);
+  });
+
+  test("reduced motion switches sections at once", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await staff(page);
+    await page.goto("/staff#overview");
+    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+    await page.evaluate(() => {
+      (window as unknown as { sawLeaving: boolean }).sawLeaving = false;
+      new MutationObserver(() => {
+        if (document.querySelector(".staff-content[data-leaving]")) (window as unknown as { sawLeaving: boolean }).sawLeaving = true;
+      }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["data-leaving"] });
+    });
+    await page.locator(".staff-sidebar-nav").getByRole("link", { name: "Referral inbox" }).click();
+    await expect(page.getByRole("heading", { name: "Referrals", level: 1 })).toBeFocused();
+    expect(await page.evaluate(() => (window as unknown as { sawLeaving: boolean }).sawLeaving)).toBe(false);
   });
 });
 

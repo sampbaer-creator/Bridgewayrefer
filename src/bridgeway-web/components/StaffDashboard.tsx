@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Form
 import { motionPreset } from "../lib/motion";
 import { motion, AnimatePresence } from "motion/react";
 import { useReducedMotionPreference } from "../lib/reduced-motion";
+import { useSectionExit } from "../lib/section-exit";
 import { ChartNoAxesCombined, Check, Clock3, CreditCard, Ellipsis, Inbox, LayoutDashboard, LogOut, Network, Radio, Settings, Shield, Users, WandSparkles, type LucideIcon } from "lucide-react";
 import AccountMenu from "./AccountMenu";
 import AuthSlab from "./AuthSlab";
@@ -117,6 +118,8 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
   const sidebarTrigger = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   const [activeSection, setActiveSection] = useState("overview");
+  // The menu follows activeSection at once; the content keeps the old section briefly so it can blur out.
+  const { shown: shownSection, leaving: sectionLeaving, armExit } = useSectionExit(activeSection);
   const [sandboxMode, setSandboxMode] = useState(false);
   const [platformAdmin, setPlatformAdmin] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
@@ -446,21 +449,25 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
       setPreview(null);
       setActiveSection(sharedViews.includes(target) || (isAdmin && adminViews.includes(target)) ? target : "overview");
     }
+    function onHashChange() {
+      armExit();
+      syncView();
+    }
     syncView();
-    window.addEventListener("hashchange", syncView);
-    return () => window.removeEventListener("hashchange", syncView);
-  }, [isAdmin]);
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [isAdmin, armExit]);
   const enteredSection = useRef("");
   useEffect(() => {
     window.scrollTo(0, 0);
     const previous = enteredSection.current;
-    enteredSection.current = activeSection;
-    if (!previous || previous === activeSection) return;
+    enteredSection.current = shownSection;
+    if (!previous || previous === shownSection) return;
     // Feedback belongs to the section where it happened.
     setNotice("");
     const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>(".staff-content h1")?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
-  }, [activeSection]);
+  }, [shownSection]);
   useEffect(() => {
     if (session === "expired") rememberReturn();
     markSession(session === "loading" ? "checking" : session === "expired" ? "signed-out" : "signed-in");
@@ -614,6 +621,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
             <a key={section} href={`#${section}`} className={activeSection === section ? "is-active" : undefined}
               aria-current={activeSection === section ? "location" : undefined} aria-label={accessible} title={label} data-dock-link={["overview", "inbox", "office-report", "network"].includes(section) || undefined}
               onClick={() => setSidebarOpen(false)}>
+              {activeSection === section && <DashboardIndicator group="staff-rail" />}
               <NavIcon name={icon} /><span className="staff-nav-label">{label}</span>
             </a>
           ))}
@@ -621,7 +629,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
         <div className="staff-nav-group v3-workspace-extra" role="group" aria-label="Workspace access">
           {isAdmin && <a href="#staff-access" className={activeSection === "staff-access" ? "is-active" : undefined}
             aria-current={activeSection === "staff-access" ? "location" : undefined} aria-label="Team" title="Team"
-            onClick={() => setSidebarOpen(false)}><NavIcon name="access" /><span className="staff-nav-label">Team</span></a>}
+            onClick={() => setSidebarOpen(false)}>{activeSection === "staff-access" && <DashboardIndicator group="staff-rail" />}<NavIcon name="access" /><span className="staff-nav-label">Team</span></a>}
           {platformAdmin && <a href="/admin" className="staff-sidebar-admin-link" aria-label="Platform admin" title="Platform admin"
             onClick={() => setSidebarOpen(false)}><NavIcon name="admin" /><span className="staff-nav-label">Platform administration</span></a>}
         </div>
@@ -655,10 +663,10 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
         </label>
         {!mobileNavigation && <div className="staff-topbar-user">{workspaceAccount}</div>}
       </header>
-      <div className="staff-content" key={workspace}>
+      <div className="staff-content" key={workspace} data-leaving={sectionLeaving || undefined}>
     {sandboxMode && <p className="notice"><strong>Sandbox workspace</strong> - Stripe payments are simulated. No real money is collected.</p>}
     <p className="error-message" role="alert">{error}</p><p className="hint" role="status">{notice}</p>
-    {activeSection === "overview" && !isAdmin && <section className="staff-overview staff-home" id="overview" aria-labelledby="overview-title">
+    {shownSection === "overview" && !isAdmin && <section className="staff-overview staff-home" id="overview" aria-labelledby="overview-title">
       <div className="v3-overview-heading">
         <div><h1 id="overview-title">Overview</h1>
           <p role="status">{attentionReferrals.length
@@ -682,7 +690,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
         </section>
       </div>
     </section>}
-    {activeSection === "overview" && isAdmin && <CountSync value={counts}><section className="staff-overview" id="overview" aria-labelledby="overview-title">
+    {shownSection === "overview" && isAdmin && <CountSync value={counts}><section className="staff-overview" id="overview" aria-labelledby="overview-title">
       <div className="v3-overview-heading">
         <div><h1 id="overview-title" tabIndex={-1}>Overview</h1>
           <p>{(selectedReport?.month || month) ? `${monthText(selectedReport?.month || month)} · Mountain Time` : "Mountain Time"}</p>
@@ -814,7 +822,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
         </div>
       </section> : <>
       {profile && !profile.accepting && <p className="notice">{profile.suspended ? "This workspace is paused by BridgeWay. Referral links show a closed form until it is reactivated." : !profile.acceptReferrals ? "Referral intake is turned off in the business profile in Settings." : "Referral intake opens once the subscription is active. Use Subscribe in the Billing section."}</p>}
-      {activeSection === "inbox" && <section className="inbox-section" id="inbox" aria-labelledby="inbox-title">
+      {shownSection === "inbox" && <section className="inbox-section" id="inbox" aria-labelledby="inbox-title">
         <WorkspaceHeading title="Referrals" id="inbox-title" description="Review, assign and follow up on referrals." />
         <div className="v3-screen-panel v3-referral-panel">
         <div className="staff-inbox-controls">
@@ -940,9 +948,9 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
         <PatientForm config={preview.config} preview />
       </dialog>}
       {confirmDialog}
-      {activeSection === "office-report" && <CountSync value={counts}><OfficeReport report={selectedReport} availableMonths={report?.availableMonths}
+      {shownSection === "office-report" && <CountSync value={counts}><OfficeReport report={selectedReport} availableMonths={report?.availableMonths}
         month={month} onMonth={selectMonth} compact={mobileNavigation} refreshing={refreshing} onRefresh={() => void refresh()} scope={reportScope} /></CountSync>}
-      {activeSection === "network" && <section className="doctors" aria-labelledby="network-title">
+      {shownSection === "network" && <section className="doctors" aria-labelledby="network-title">
         <WorkspaceHeading title="Network" id="network-title" description="View referring partners and NFC cards." />
         <div className="v3-screen-pair v3-network-grid">
           <section className="v3-screen-panel" aria-labelledby="network-partners">
@@ -973,7 +981,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
         </div>
       </section>}
 
-        {activeSection === "settings" && isAdmin && <section aria-labelledby="settings-title">
+        {shownSection === "settings" && isAdmin && <section aria-labelledby="settings-title">
           <WorkspaceHeading title="Settings" id="settings-title" description="Workspace profile and notifications." />
           <div className="v3-screen-pair">
             <section className="v3-screen-panel"><h2>Business profile</h2>
@@ -989,11 +997,11 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
             </div>
           </div>
         </section>}
-        {activeSection === "staff-access" && isAdmin && <section id="staff-access" aria-labelledby="team-title">
+        {shownSection === "staff-access" && isAdmin && <section id="staff-access" aria-labelledby="team-title">
           <WorkspaceHeading title="Team" id="team-title" description="Invite staff and manage who can open this workspace." />
           <section className="card v3-screen-panel"><p className="eyebrow">INVITE-ONLY ACCESS</p><h2>Office staff access</h2><form className="inline" onSubmit={inviteMember}><label htmlFor="invite-email">Invite email<input id="invite-email" name="email" type="email" maxLength={254} required placeholder="teammate@business.com"/></label><button className="secondary" disabled={busy === "invite"}>Create invite</button></form>{inviteLink && <p className="invite-link v3-invite-link"><span>Invite URL</span><a href={inviteLink}>{inviteLink}</a><CopyButton value={inviteLink} name="Copy invite link" copiedName="Invite link copied" /></p>}<div className="partner-card-list">{members.map(m => <div className="card-row" key={m.id}><div><strong>{m.name}</strong><small>{m.email} · {m.role}</small></div>{m.role === "Staff" && <button className="secondary" disabled={busy === "member-" + m.id} onClick={() => void revokeMember(m)}>Revoke access</button>}</div>)}{invitations.filter(i => i.state === "Pending").map(i => <div className="card-row" key={i.id}><div><strong>{i.email}</strong><small>Invite pending · {i.role} · expires {new Date(i.expiresAt).toLocaleDateString()}</small></div><button className="secondary" disabled={busy === "invite-" + i.id} onClick={() => void cancelInvitation(i)}>Cancel invite</button></div>)}</div></section>
         </section>}
-        {activeSection === "billing" && isAdmin && <section id="billing" aria-labelledby="billing-title">
+        {shownSection === "billing" && isAdmin && <section id="billing" aria-labelledby="billing-title">
           <WorkspaceHeading title="Billing" id="billing-title" description="Subscription and invoice history." />
           <div className="v3-screen-pair">
           <section className="v3-screen-panel"><h2>Workspace plan</h2><p>{billing?.billingExempt ? "Covered by BridgeWay" : billing?.status === "active" ? "Active monthly subscription" : billing?.plan === "managed-calling" ? "Managed Calling" : "Referral Workspace"}</p><div className="billing-price">
