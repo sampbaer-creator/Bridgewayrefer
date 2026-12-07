@@ -11,7 +11,13 @@
   --glass-depth: inset 0 1px 0 var(--glass-edge), 0 10px 30px rgb(36 59 90 / 9%);
   --glass-radius: 20px;
   --glass-structure: rgb(245 249 253 / 70%);
-  --glass-panel: rgb(250 252 255 / 64%);
+  /* Background visibility (0-100, set per device from the account menu or Settings).
+     0 nearly hides the photo, 100 shows the most; the default is 40. Only the wash and
+     the glass cards follow it: tables and forms keep --glass-operation for readability. */
+  --glass-visibility: var(--bw-photo-visibility, 40);
+  --glass-wash: calc(95% - var(--glass-visibility) * 0.75%);
+  --glass-wash-mid: calc(var(--glass-wash) * 0.78);
+  --glass-panel: rgb(250 252 255 / calc(74% - var(--glass-visibility) * 0.25%));
   --glass-operation: rgb(253 253 254 / 94%);
   --glass-floating: rgb(253 253 254 / 98%);
   --glass-selected: #dae5ec;
@@ -30,8 +36,12 @@
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(155deg, rgb(222 235 247 / 76%), rgb(244 240 241 / 59%) 65%, rgb(222 234 242 / 76%)),
+    linear-gradient(155deg, rgb(222 235 247 / var(--glass-wash)), rgb(244 240 241 / var(--glass-wash-mid)) 65%, rgb(222 234 242 / var(--glass-wash))),
     var(--glass-photo) var(--glass-photo-position) / cover;
+}
+
+@media (prefers-contrast: more) {
+  [data-workspace-material="glass"] { --glass-visibility: 0; }
 }
 
 @media (max-width: 760px) {

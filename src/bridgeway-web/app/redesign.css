@@ -377,8 +377,8 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
     outline-color: var(--dark-teal);
   }
 
-  /* The expanded rail places the 38px workspace select at top: 90px; keep the first link clear of it. */
-  body .staff-shell.phase-one.workspace-v3 .staff-sidebar-nav { padding-top: 16px; }
+  /* The expanded rail places the 38px workspace select at top: 90px; keep the "Workspace" label and first link clear of it. */
+  body .staff-shell.phase-one.workspace-v3 .staff-sidebar-nav { padding-top: 30px; }
   body .staff-shell.phase-one.workspace-v3.v3-rail-collapsed .staff-sidebar-nav { padding-top: 0; }
 
   body .staff-shell.phase-one.workspace-v3 .staff-sidebar :is(.staff-sidebar-nav a:hover, .v3-rail-toggle:hover) {

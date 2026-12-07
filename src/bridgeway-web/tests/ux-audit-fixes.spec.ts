@@ -50,6 +50,7 @@ async function staff(page: Page, options: { delayMonth?: string; signedOut?: () 
       return route.fulfill({ json: { ok: true } });
     }
     if (path === "session") return route.fulfill({ json: { businessId: request.headers()["x-bridgewayrefer-business"] ?? "ws-a", role: "Admin", testMode: true,
+      account: { name: "Fictional Coordinator", email: "coord@example.invalid", provider: "Google" },
       businesses: [{ businessId: "ws-a", name: "Fictional Dental Studio", role: "Admin" }, { businessId: "ws-b", name: "Fictional Orthodontics", role: "Admin" }] } });
     if (path === "analytics") {
       const month = url.searchParams.get("month") || "2026-12";
@@ -224,7 +225,9 @@ test.describe("staff dashboard", () => {
     await page.goto("/staff#overview");
     const select = await box(page, "#workspace-select");
     const overview = await box(page, '.staff-sidebar-nav a[href="#overview"]');
-    expect(select.y + select.height).toBeLessThanOrEqual(overview.y);
+    const groupTitle = await box(page, ".staff-sidebar-nav .staff-nav-group-title");
+    expect(select.y + select.height).toBeLessThanOrEqual(groupTitle.y);
+    expect(groupTitle.y + groupTitle.height).toBeLessThanOrEqual(overview.y);
   });
 
   test("BW-10: inbox received dates use Mountain Time like the reports", async ({ page }) => {
@@ -390,5 +393,47 @@ test.describe("platform admin", () => {
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/admin#financial$/);
     await expect(page.getByRole("heading", { name: "Financial overview", level: 1 })).toBeVisible();
+  });
+});
+
+test.describe("background visibility", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  const washAlpha = (page: Page) => page.evaluate(() => {
+    const main = document.querySelector("[data-workspace-material='glass']")!;
+    const match = getComputedStyle(main, "::before").backgroundImage.match(/rgba?\([^)]*\)/);
+    const parts = match ? match[0].replace(/rgba?\(|\)/g, "").split(/[ ,/]+/).filter(Boolean) : [];
+    return parts.length > 3 ? Number(parts[3]) : 1;
+  });
+
+  test("the account menu slider changes how much of the photo shows and persists per device", async ({ page }) => {
+    await staff(page);
+    await page.goto("/staff#overview");
+    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+    const defaultAlpha = await washAlpha(page);
+    expect(defaultAlpha).toBeCloseTo(0.65, 2);
+
+    await page.getByRole("button", { name: /account menu/ }).click();
+    const slider = page.getByRole("slider", { name: "Background visibility" });
+    await slider.fill("80");
+    await expect(page.locator(".account-menu-panel output")).toHaveText("80%");
+    expect(await washAlpha(page)).toBeLessThan(defaultAlpha);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.35, 2);
+
+    await page.goto("/staff#settings");
+    const appearance = page.getByRole("region", { name: "Appearance" });
+    await expect(appearance.getByRole("slider", { name: "Background visibility" })).toHaveValue("80");
+    await appearance.getByRole("button", { name: "Reset" }).click();
+    await expect(appearance.getByRole("slider", { name: "Background visibility" })).toHaveValue("40");
+    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.65, 2);
+  });
+
+  test("the saved setting also applies to the platform admin console", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("bridgeway.backgroundVisibility", "100"));
+    await admin(page);
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { name: "Businesses", level: 1 })).toBeVisible();
+    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.2, 2);
   });
 });

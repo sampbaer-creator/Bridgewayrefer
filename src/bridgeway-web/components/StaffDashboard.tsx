@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { useReducedMotionPreference } from "./MotionProvider";
 import { ChartNoAxesCombined, Check, Clock3, CreditCard, Ellipsis, Inbox, LayoutDashboard, LogOut, Network, Radio, Settings, Shield, Users, WandSparkles, type LucideIcon } from "lucide-react";
 import AccountMenu from "./AccountMenu";
+import { useBackgroundVisibility } from "../lib/appearance";
 import { DashboardMetric } from "./DashboardMetric";
 import { signOut as sharedSignOut, type Account } from "../lib/account";
 import { api, ApiError, statuses, WORKSPACE_KEY, type Alerts, type Business, type Partner, type Referral, type ReferralHistory, type ReferralTotals, type Report, type PublicConfig } from "../lib/api";
@@ -15,6 +16,7 @@ import StaffInvitation from "./StaffInvitation";
 import OfficeReport from "./OfficeReport";
 import PatientForm from "./PatientForm";
 import { CopyButton } from "./CopyButton";
+import { BackgroundVisibilityControl } from "./BackgroundVisibilityControl";
 import { useConfirm } from "./ConfirmDialog";
 import { markSession, rememberReturn, restoreReturn, useHistoryDismiss } from "../lib/navigation";
 
@@ -65,6 +67,7 @@ export default function StaffPage() {
 
 function StaffDashboard() {
   const [preview, setPreview] = useState<{ workspace: string; config: PublicConfig } | null>(null);
+  useBackgroundVisibility(); // applies the saved background setting even before a control is opened
   const [referrals, setReferrals] = useState<Referral[]>([]), [partners, setPartners] = useState<Partner[]>([]), [cards, setCards] = useState<CardLink[]>([]), [members, setMembers] = useState<Member[]>([]);
   const [businesses, setBusinesses] = useState<Business[]>([]), [profile, setProfile] = useState<BusinessProfile | null>(null), [billing, setBilling] = useState<Billing | null>(null), [invitations, setInvitations] = useState<Invitation[]>([]), [alerts, setAlerts] = useState<Alerts | null>(null), [report, setReport] = useState<Report | null>(null);
   const [month, setMonth] = useState(""), [workspace, setWorkspace] = useState(""), [partnerFilter, setPartnerFilter] = useState(""), [query, setQuery] = useState(""), [fromDate, setFromDate] = useState(""), [toDate, setToDate] = useState("");
@@ -928,6 +931,10 @@ function StaffDashboard() {
             {profile ? <form className="form-grid v3-profile-form" onSubmit={saveProfile}><fieldset><legend>Business identity</legend><label htmlFor="profile-name">Business name<input id="profile-name" name="name" maxLength={120} defaultValue={profile.name} required/></label><label htmlFor="profile-phone">Business phone<input id="profile-phone" name="phone" maxLength={40} defaultValue={profile.phone}/></label><label htmlFor="profile-logo">Logo URL<input id="profile-logo" name="logoUrl" maxLength={500} defaultValue={profile.logoUrl} placeholder="https://…"/></label></fieldset><fieldset><legend>Referral intake</legend><label className="span-two" htmlFor="profile-welcome">Form welcome<input id="profile-welcome" name="welcomeText" maxLength={500} defaultValue={profile.welcomeText}/></label><label className="check span-two bw-intake-switch"><input className="sr-only" type="checkbox" role="switch" name="acceptReferrals" defaultChecked={profile.acceptReferrals}/><span aria-hidden="true" className="bw-switch-track" /><span>Accept referral requests from our cards.</span></label></fieldset><fieldset><legend>Notifications</legend><label className="span-two" htmlFor="profile-alert">New-referral alert email<input id="profile-alert" name="alertEmail" type="email" maxLength={254} defaultValue={profile.alertEmail} placeholder="frontdesk@yourbusiness.com"/></label></fieldset><button className="primary span-two" disabled={busy === "profile"}>Save business profile</button></form> : <p className="staff-chart-empty" role="status">{refreshing ? "Loading the business profile…" : "The business profile is unavailable."}</p>}
             </section>
             <div className="v3-settings-side">
+              <section className="v3-screen-panel" aria-labelledby="appearance-title"><h2 id="appearance-title">Appearance</h2>
+                <p>Choose how much of the background photo shows through the dashboard on this device. Everyone can also change it from the account menu.</p>
+                <BackgroundVisibilityControl className="v3-settings-background" />
+              </section>
               <section className="v3-screen-panel"><h2>Reporting timezone</h2><p>America/Denver</p><small>Monthly reports use Mountain Time.</small></section>
               <section className="v3-screen-panel email-settings"><h2>Email alerts</h2><p role="status">{alerts ? alerts.enabled ? `Sending to ${alerts.recipient}. ${alerts.waiting} waiting, ${alerts.retrying} retrying.` : "Add an alert email in the business profile to get notified of new referrals." : "Checking email settings…"}</p>{isAdmin && <button className="secondary" disabled={!alerts?.enabled || busy === "alert"} onClick={() => void testAlert()}>Send test alert ↗</button>}{alerts && alerts.smtpConfigured === false && <p className="notice">Email delivery is unavailable. Contact BridgeWay to complete delivery setup.</p>}{!!alerts?.failed && <div className="alert-failure" role="status"><p>{alerts.failed} alerts failed after repeated delivery attempts.</p>{isAdmin && alerts.failures?.map(alert => <p key={alert.id}>{alert.attempts} attempts <button className="secondary" disabled={busy === "retry"} onClick={() => void retryAlert(alert.id)}>Retry failed alert</button></p>)}</div>}{!!alerts?.stalled && <p role="status">{alerts.stalled} alerts are waiting for recovery after an interrupted attempt.</p>}<p className="hint">Alerts contain a dashboard link. Referral details stay in the dashboard. Email server acceptance does not confirm inbox delivery.</p></section>
             </div>

@@ -12,6 +12,7 @@ import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
 import AdminStripeSubscription from "./AdminStripeSubscription";
 import PatientForm from "./PatientForm";
 import AccountMenu from "./AccountMenu";
+import { useBackgroundVisibility } from "../lib/appearance";
 import { DashboardMetric } from "./DashboardMetric";
 import { signOut, type Account } from "../lib/account";
 import { api, ApiError, type PublicConfig, type PatientFormDesign } from "../lib/api";
@@ -139,6 +140,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   const [deleteError, setDeleteError] = useState("");
   const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState<{ workspace: string; config: PublicConfig } | null>(null);
+  useBackgroundVisibility(); // applies the saved background setting even before a control is opened
   const [moreSectionsOpen, setMoreSectionsOpen] = useState(false);
   const detailRequest = useRef(0);
   const fail = useCallback((e: unknown) => {

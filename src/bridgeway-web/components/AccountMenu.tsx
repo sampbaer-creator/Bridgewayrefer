@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import { motion } from "motion/react";
 import { useReducedMotionPreference } from "./MotionProvider";
 import { initials, signOut, type Account } from "../lib/account";
+import { BackgroundVisibilityControl } from "./BackgroundVisibilityControl";
 import type { Business } from "../lib/api";
 import { motionPreset } from "../lib/motion";
 
@@ -99,6 +100,10 @@ export default function AccountMenu({ account, area, platformAdmin, role, worksp
         {actions.map(action => <button key={action.label} type="button" className="account-menu-item"
           onClick={() => { setOpen(false); action.onSelect(); button.current?.focus(); }}>{action.label}</button>)}
       </div>}
+      <div className="account-menu-section" role="group" aria-label="Display">
+        <p className="account-menu-heading">Display</p>
+        <BackgroundVisibilityControl />
+      </div>
       <div className="account-menu-section">
         <a className="account-menu-item" href="/contact">Help and support</a>
         <motion.button
