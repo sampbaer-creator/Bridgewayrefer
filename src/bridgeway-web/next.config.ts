@@ -26,12 +26,11 @@ const config: NextConfig = {
       { key: "Referrer-Policy", value: "same-origin" },
       { key: "Content-Security-Policy", value: `default-src 'self'; script-src 'self' 'unsafe-inline'${developmentScripts} https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://login.microsoftonline.com https://*.ciamlogin.com https://api.stripe.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://login.microsoftonline.com https://*.ciamlogin.com; object-src 'none'; upgrade-insecure-requests` },
     ] }, { source: "/(staff|admin|r|signup|sign-in)/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
-    // Signed-in pages, onboarding, public referral forms and API responses can hold private or per-visitor data,
-    // so only they skip the cache. Static marketing pages stay cacheable at the edge and in the back/forward cache.
-    // Hashed build files (/_next/static) keep Next's long-lived cache, and public images are cached for 7–30 days and revalidated in the background
-    // (rename a photo file when replacing it so visitors get the new one).
-    { source: "/:prefix(api|staff|admin|signup|sign-in|onboard|p|r|health)/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
-    { source: "/:prefix(api|staff|admin|signup|sign-in|onboard|health)", headers: [{ key: "Cache-Control", value: "no-store" }] },
+    // Pages and API responses skip the cache. Pages can hold signed-in data, and a cached page from an older
+    // deploy points at build files that no longer exist, which made mobile menu taps do nothing after a release.
+    // Hashed build files (/_next/static) keep Next's long-lived cache. Public images are cached for 7–30 days and
+    // revalidated in the background (rename a photo file when replacing it so visitors get the new one).
+    { source: "/((?!_next/static|_next/image|photos/|brand-|favicon|share\\.png).*)", headers: [{ key: "Cache-Control", value: "no-store" }] },
     { source: "/:file(brand-logo.png|brand-mark.png|brand-mark-white.png|favicon.ico|share.png)", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
     { source: "/photos/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }] }];
   },
