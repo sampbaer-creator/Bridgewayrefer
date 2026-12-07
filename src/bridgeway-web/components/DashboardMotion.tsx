@@ -286,9 +286,9 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
       </g>)}
     </svg>
     {!hasActivity && <div className="bw-chart-empty">
-      <p>No {metric.toLowerCase()} in this period</p>
+      <p>No {metric.toLowerCase()} in the months shown</p>
       {alternative && <button type="button" className="secondary" onClick={() => setMetric(alternative.option)}>
-        Show {alternative.option.toLowerCase()} ({countFormat.format(alternative.total)})
+        Show {alternative.option.toLowerCase()} ({countFormat.format(alternative.total)} across all months shown)
       </button>}
     </div>}
     </div>

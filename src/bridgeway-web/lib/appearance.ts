@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 
 const KEY = "bridgeway.backgroundVisibility";
 const EVENT = "bridgeway:background-visibility";
-export const BACKGROUND_DEFAULT = 40;
+export const BACKGROUND_DEFAULT = 25;
 export const BACKGROUND_MIN = 0;
 export const BACKGROUND_MAX = 100;
 

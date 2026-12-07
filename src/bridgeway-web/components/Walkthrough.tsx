@@ -5,7 +5,7 @@ import { ArrowUp, Mail, MessageCircle, Sparkles } from "lucide-react";
 import { useReducedMotionPreference } from "../lib/reduced-motion";
 import DemoRequestForm from "./DemoRequestForm";
 import experienceStyles from "./HomepageExperience.module.css";
-import { trackWalkthrough } from "../lib/analytics";
+import { trackEvent, trackWalkthrough } from "../lib/analytics";
 import { publicPaths } from "../lib/site";
 
 export default function Walkthrough() {
@@ -13,9 +13,22 @@ export default function Walkthrough() {
   const reducedMotion = useReducedMotionPreference();
   useEffect(() => {
     if (path === "/" && window.location.hash === "#faq") window.location.replace("/faq");
+    try {
+      if (!sessionStorage.getItem("bridgeway.landing")) {
+        const params = new URLSearchParams(location.search), parts = [`landing=${location.pathname}`];
+        for (const key of ["utm_source", "utm_medium", "utm_campaign"]) { const value = params.get(key); if (value) parts.push(`first_${key}=${value}`); }
+        sessionStorage.setItem("bridgeway.landing", parts.join("; "));
+      }
+    } catch { /* storage unavailable */ }
     function onClick(event: MouseEvent) {
-      const link = event.target instanceof Element && event.target.closest('a[href="#walkthrough"]');
-      if (link) trackWalkthrough("walkthrough_click", link.closest("header") ? "header" : "page");
+      if (!(event.target instanceof Element)) return;
+      const placement = (el: Element) => el.closest("header") ? "header" : el.closest("footer") ? "footer" : "page";
+      const link = event.target.closest('a[href="#walkthrough"], a[href="/contact#walkthrough"]');
+      if (link) trackWalkthrough("walkthrough_click", placement(link));
+      const signup = event.target.closest('a[href^="/signup"]');
+      if (signup) trackEvent("signup_click", { placement: placement(signup), href: signup.getAttribute("href") ?? "/signup" });
+      const pricing = event.target.closest('a[href="/pricing"]');
+      if (pricing) trackEvent("pricing_click", { placement: placement(pricing) });
     }
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);

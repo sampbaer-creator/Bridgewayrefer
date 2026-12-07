@@ -262,7 +262,7 @@ test("Analytics distinguishes an all-zero report from chart loading", async ({ p
   await page.evaluate(() => { location.hash = "office-report"; });
   await page.getByLabel("Reporting month").selectOption("2026-10");
   const chart = page.getByRole("region", { name: "Referral activity", exact: true });
-  await expect(chart.getByText("No submissions in this period")).toBeVisible();
+  await expect(chart.getByText("No submissions in the months shown")).toBeVisible();
   await expect(chart.getByText("0 submissions")).toBeVisible();
   await expect(chart.locator(".v3-chart-mark, .v3-chart-line")).toHaveCount(0);
 });

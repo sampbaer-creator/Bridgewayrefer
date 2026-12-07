@@ -4,7 +4,7 @@ export type Consent = "granted" | "denied";
 
 /** Public marketing pages that may load Google Tag Manager. Everything else (dashboards, sign-in,
  *  signup, referral intake under /r and /p, admin, legal pages) is never tracked. */
-const TRACKED = new Set(["/", "/how-it-works", "/contact", "/blog", "/blog/nfc-referral-cards", "/faq", "/our-story", "/industries/dental", "/industries/trades", "/industries/healthcare"]);
+const TRACKED = new Set(["/", "/how-it-works", "/contact", "/blog", "/blog/nfc-referral-cards", "/blog/track-dental-referring-offices", "/blog/contractor-referral-program", "/faq", "/our-story", "/industries/dental", "/industries/trades", "/industries/healthcare", "/pricing", "/referral-tracking-software", "/referring-office-tracking", "/compare/spreadsheet", "/tools/referral-tracker", "/tools/referral-rate", "/tools/referral-roi"]);
 
 export function isTrackedPath(pathname: string | null | undefined) {
   if (!pathname) return false;
@@ -28,4 +28,11 @@ export function trackWalkthrough(event: "walkthrough_click" | "walkthrough_submi
   if (!isTrackedPath(location.pathname) || readConsent() !== "granted" || browserOptedOut()) return;
   const browser = window as Window & { dataLayer?: unknown[] };
   browser.dataLayer?.push({ event, page_path: location.pathname, placement });
+}
+
+/** Generic consented event for marketing pages (signup start, pricing CTA, tool use, lead). */
+export function trackEvent(event: string, params: Record<string, string | number> = {}) {
+  if (!isTrackedPath(location.pathname) || readConsent() !== "granted" || browserOptedOut()) return;
+  const browser = window as Window & { dataLayer?: unknown[] };
+  browser.dataLayer?.push({ event, page_path: location.pathname, ...params });
 }

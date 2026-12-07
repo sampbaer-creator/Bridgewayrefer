@@ -5,13 +5,16 @@ const config: NextConfig = {
   devIndicators: false,
   async redirects() {
     return [
-      { source: "/pricing", destination: "/#walkthrough", permanent: true },
       { source: "/guides/nfc-referral-cards", destination: "/blog/nfc-referral-cards", permanent: true },
       { source: "/guides/:path*", destination: "/blog", permanent: true },
-      { source: "/compare/spreadsheet", destination: "/how-it-works", permanent: true },
-      { source: "/referral-tracking-system", destination: "/how-it-works", permanent: true },
-      { source: "/referral-management-software", destination: "/how-it-works", permanent: true },
-      { source: "/referral-tracking-software", destination: "/how-it-works", permanent: true },
+      // Keyword URLs consolidate onto one real landing page instead of redirecting away from search intent.
+      { source: "/referral-tracking-system", destination: "/referral-tracking-software", permanent: true },
+      { source: "/referral-management-software", destination: "/referral-tracking-software", permanent: true },
+      // Common guessed URLs.
+      { source: "/login", destination: "/sign-in", permanent: true },
+      { source: "/signin", destination: "/sign-in", permanent: true },
+      { source: "/demo", destination: "/contact#walkthrough", permanent: false },
+      { source: "/get-started", destination: "/signup", permanent: false },
     ];
   },
   async headers() {
@@ -22,9 +25,11 @@ const config: NextConfig = {
       { key: "Referrer-Policy", value: "same-origin" },
       { key: "Content-Security-Policy", value: `default-src 'self'; script-src 'self' 'unsafe-inline'${developmentScripts} https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://login.microsoftonline.com https://*.ciamlogin.com https://api.stripe.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://login.microsoftonline.com https://*.ciamlogin.com; object-src 'none'; upgrade-insecure-requests` },
     ] }, { source: "/(staff|admin|r|signup|sign-in)/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
-    // Pages and API responses can hold signed-in data, so only they skip the cache. Hashed build files
-    // (/_next/static) keep Next's long-lived cache, and public images are cached for a day.
-    { source: "/((?!_next/static|_next/image|photos/|brand-|favicon|share\\.png).*)", headers: [{ key: "Cache-Control", value: "no-store" }] },
+    // Signed-in pages, onboarding, public referral forms and API responses can hold private or per-visitor data,
+    // so only they skip the cache. Static marketing pages stay cacheable at the edge and in the back/forward cache.
+    // Hashed build files (/_next/static) keep Next's long-lived cache, and public images are cached for a day.
+    { source: "/:prefix(api|staff|admin|signup|sign-in|onboard|p|r|health)/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
+    { source: "/:prefix(api|staff|admin|signup|sign-in|onboard|health)", headers: [{ key: "Cache-Control", value: "no-store" }] },
     { source: "/:file(brand-logo.png|brand-mark.png|brand-mark-white.png|favicon.ico|share.png)", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
     { source: "/photos/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] }];
   },

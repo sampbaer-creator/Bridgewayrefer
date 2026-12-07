@@ -14,7 +14,7 @@ import styles from "./HomepageExperience.module.css";
 
 const stories = [
   {
-    title: "Care that carries through",
+    title: "No patient lost between offices",
     category: "HEALTHCARE",
     image: "/photos/healthcare.jpg",
     alt: "Care team speaking with a patient in a bright room",
@@ -22,7 +22,7 @@ const stories = [
       "A warm introduction, delivered to the right team with enough context to make the next step feel easy.",
   },
   {
-    title: "A better way to build trust",
+    title: "Show partners their referrals were handled",
     category: "COMMUNITY",
     image: "/photos/office.jpg",
     alt: "Colleagues collaborating around a table",
@@ -30,7 +30,7 @@ const stories = [
       "Give community partners a clear, human way to connect people with the help they need.",
   },
   {
-    title: "The next step, made simple",
+    title: "Every referral has an owner and a due date",
     category: "LOCAL SERVICES",
     image: "/photos/trades.jpg",
     alt: "Local service professional ready to help",
@@ -143,47 +143,24 @@ export default function HomepageExperience() {
         </div>
         <div className={styles.heroShade} />
         <div className={`${styles.heroCopy} cover-copy`}>
+          <p className={styles.heroKicker}>NFC referral cards + a shared follow-up inbox</p>
           <h1 id="hero-title">
-            <span className={styles.heroLine}>
-              <motion.span
-                initial={reducedMotion ? false : { opacity: 0, y: "72%" }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.27, ease: [0.2, 0.75, 0.25, 1] }}
-              >
-                Bridge the
-              </motion.span>
-            </span>
+            <span className={styles.heroLine}><span>Track every referral</span></span>
             {" "}
-            <span className={styles.heroLine}>
-              <motion.span
-                className={styles.heroItalic}
-                initial={reducedMotion ? false : { opacity: 0, y: "72%" }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.4, ease: [0.2, 0.75, 0.25, 1] }}
-              >
-                referral gap
-              </motion.span>
-            </span>
-            {" "}
+            <span className={styles.heroLine}><span className={styles.heroItalic}>back to the partner who sent it</span></span>
           </h1>
-          <motion.p
-            className={styles.heroDescription}
-            initial={reducedMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.68 }}
-          >
-            Customers tap your NFC referral card to share their details. Your team sees who sent them and who owns the next call.
-          </motion.p>
-          <motion.div
-            className={styles.heroActions}
-            initial={reducedMotion ? false : { opacity: 0, y: 13 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.82 }}
-          >
-            <WalkthroughLink className="editorial-button public-nav-cta" showArrow={false}>
+          {/* Hero copy renders visible on the server so the value proposition and CTA never wait on JavaScript. */}
+          <p className={styles.heroDescription}>
+            Give each referring office or partner their own NFC card. One tap opens a short form, and the request lands in your
+            team&apos;s inbox, tagged to that partner and ready to assign.
+          </p>
+          <div className={styles.heroActions}>
+            <WalkthroughLink className={"editorial-button public-nav-cta"} showArrow={false}>
               Request a walkthrough
             </WalkthroughLink>
-          </motion.div>
+            <a className={styles.heroSecondary} href="/pricing">See pricing</a>
+          </div>
+          <p className={styles.heroAudience}>Built for dental and orthodontic practices, healthcare offices, and home-service teams.</p>
         </div>
       </section>
 
@@ -191,12 +168,12 @@ export default function HomepageExperience() {
         <div className={styles.handoffHeading}>
           <Reveal>
             <p className={styles.kicker}>A SMALL TAP. A BIGGER CONNECTION.</p>
-            <h2 id="handoff-title">From introduction<br /><em>to next step.</em></h2>
+            <h2 id="handoff-title">Every introduction,<br /> <em>tracked to the first call.</em></h2>
           </Reveal>
           <Reveal delay={0.1}>
             <p className={styles.handoffIntro}>
-              Share a partner-specific NFC referral card. The request lands in your shared inbox with the partner recorded, so
-              your team can assign the follow-up.
+              Hand a card to each referring partner. When their client taps it, you see who sent them and who on your team
+              owns the follow-up.
             </p>
           </Reveal>
         </div>
@@ -268,7 +245,7 @@ export default function HomepageExperience() {
                     >
                       <div className={styles.phoneMark}><Image src="/brand-mark.png" alt="" width={38} height={38} /></div>
                       <p className={styles.phoneKicker}>A MORE PERSONAL WAY TO CONNECT</p>
-                      <h3>Good things<br /><em>start here.</em></h3>
+                      <h3>Tap. Share.<br /><em>We&apos;ll take it from here.</em></h3>
                       <p className={styles.phoneText}>Tap a BridgeWay card to begin a warm, thoughtful referral.</p>
                       <button type="button" className={styles.phoneButton} onClick={() => setDemoStage("form")}>
                         Tap to begin <ArrowRight size={14} aria-hidden="true" />
@@ -332,7 +309,7 @@ export default function HomepageExperience() {
         <div className={styles.storyHeading}>
           <Reveal>
             <p className={styles.kicker}>THE GOOD THAT HAPPENS NEXT</p>
-            <h2 id="stories-title">Every community<br /><em>has a bridge.</em></h2>
+            <h2 id="stories-title">Built for teams that<br /><em>grow by word of mouth.</em></h2>
           </Reveal>
           <Reveal className={styles.storyControls} delay={0.1}>
             <p>See how practices and home service teams turn a partner introduction into a follow-up they can track.</p>
@@ -368,7 +345,7 @@ export default function HomepageExperience() {
               </span>
               <span className={styles.storyCardCopy}>
                 <strong>{story.title}</strong>
-                <span>Explore the story <ArrowRight size={14} aria-hidden="true" /></span>
+                <span>Read how it works <ArrowRight size={14} aria-hidden="true" /></span>
               </span>
             </motion.button>
           ))}

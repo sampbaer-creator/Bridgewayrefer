@@ -1,4 +1,5 @@
-export const metadata = { title: "Free Referral Tracking Spreadsheet Template", description: "Use this referral tracker template to record referring offices, assignment dates, follow-up due dates and aggregate outcomes.", alternates: { canonical: "/tools/referral-tracker" } };
+import { pageMetadata } from "../../../lib/seo";
+export const metadata = pageMetadata("Free Referral Tracking Spreadsheet Template", "Use this referral tracker template to record referring offices, assignment dates, follow-up due dates and aggregate outcomes.", "/tools/referral-tracker");
 
 export default function Page() {
   return <main className="bw-page" id="main-content"><article className="bw-doc">

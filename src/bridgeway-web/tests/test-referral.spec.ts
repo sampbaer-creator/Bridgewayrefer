@@ -48,13 +48,13 @@ test("read-only referral network and patient preview preserve submission and ope
   await page.goto("/staff#management");
   await expect(page.getByRole("link", { name: "Referral network", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit office" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Preview Patient Form" }).click();
+  await page.getByRole("button", { name: "Preview referral form" }).click();
   const preview = page.getByRole("dialog", { name: "Patient form preview" });
   await expect(preview.getByText("Submissions are disabled.")).toBeVisible();
   await expect(preview.getByRole("img", { name: "Fictional Group" })).toHaveAttribute("src", "/brand-mark.png");
   await expect(preview.getByRole("button", { name: "Send my request" })).toBeDisabled();
   await preview.getByRole("button", { name: "Close preview" }).click();
   await expect(preview).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Preview Patient Form" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Preview referral form" })).toBeFocused();
   expect(publicWrites).toEqual([]);
 });

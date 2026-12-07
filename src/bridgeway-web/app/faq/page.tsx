@@ -1,6 +1,7 @@
+import { pageMetadata } from "../../lib/seo";
 import { ChevronDown } from "lucide-react";
 
-export const metadata = { title: "Referral Tracking and NFC Card FAQs", description: "Find answers about NFC referral cards, sharing referral links, tracking partners, team access, and getting started with BridgeWay.", alternates: { canonical: "/faq" } };
+export const metadata = pageMetadata("Referral Tracking and NFC Card FAQs", "Find answers about NFC referral cards, sharing referral links, tracking partners, team access, and getting started with BridgeWay.", "/faq");
 const questions = [
 ["Does the customer need an app?", "No. Tapping the NFC card opens the form in the phone’s browser."],
 ["Who receives the referral?", "The receiving business sees it in its inbox and can assign someone to follow up."],

@@ -67,7 +67,7 @@ public static class Endpoints
         app.MapPost("/api/demo-requests", async (DemoRequest data, HttpContext ctx, CosmosStore store, ILoggerFactory loggers, CancellationToken ct) =>
         {
             var name = data.Name?.Trim() ?? ""; var email = data.Email?.Trim() ?? ""; var businessName = data.BusinessName?.Trim() ?? "";
-            if (name.Length is < 1 or > 120 || businessName.Length is < 1 or > 120 || !ValidEmail(email) || !data.Consent || !Guid.TryParse(data.SubmissionId, out var submissionId)) throw new ApiError(400, "Please check the demo request form.");
+            if (name.Length is < 1 or > 120 || businessName.Length is < 1 or > 120 || !ValidEmail(email) || !data.Consent || !Guid.TryParse(data.SubmissionId, out var submissionId)) throw new ApiError(400, "Please add your name, business, a valid work email, and tick the consent box.");
             var notes = data.Notes?.Trim();
             var phone = data.Phone?.Trim();
             if (data.NfcCardQuantity is < 1 or > 100000 || notes?.Length > 1000 || phone?.Length > 40)
@@ -79,6 +79,8 @@ public static class Endpoints
             if (data.NfcCardQuantity is int quantity) doc["nfcCardQuantity"] = quantity;
             if (!string.IsNullOrEmpty(notes)) doc["notes"] = notes;
             if (!string.IsNullOrEmpty(phone)) doc["phone"] = phone;
+            var source = data.Source?.Trim();
+            if (!string.IsNullOrEmpty(source)) doc["source"] = source.Length > 300 ? source[..300] : source;
             var batch = store.Operations.CreateTransactionalBatch(store.BusinessKey).CreateItem(doc);
             foreach (var mail in WalkthroughEmails.Create(store, settings, id, name, email, businessName, phone, notes)) batch.CreateItem(mail);
             using var saved = await batch.ExecuteAsync(ct);
@@ -130,11 +132,11 @@ public static class Endpoints
             if (card?.Value<bool>("active") != true) throw new ApiError(400, "This referral link is unavailable.");
             var business = await store.Business(store.BusinessId, ct);
             if (!BusinessRules.AcceptsReferrals(settings, business)) throw new ApiError(503, "Online requests are not open yet.");
-            if (!await context.RequestServices.GetRequiredService<PublicRateLimiter>().Allow(store, "submit-" + Address(context), 10, ct))
+            if (!await context.RequestServices.GetRequiredService<PublicRateLimiter>().Allow(store, "submit-" + Address(context) + "-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code ?? ""))), 30, ct))
             {
                 var retrySeconds = 3600 - DateTimeOffset.UtcNow.ToUnixTimeSeconds() % 3600;
                 context.Response.Headers.RetryAfter = retrySeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                return Results.Json(new { error = "Please wait before trying again.", retryAfterSeconds = retrySeconds }, statusCode: 429);
+                return Results.Json(new { error = "We received several requests from this connection. Please wait a few minutes and try again, or call the office directly.", retryAfterSeconds = retrySeconds }, statusCode: 429);
             }
             var record = store.Document("referral", id);
             record["firstName"] = data.FirstName.Trim(); record["lastName"] = data.LastName.Trim(); record["name"] = data.FirstName.Trim() + " " + data.LastName.Trim(); record["email"] = data.Email.Trim(); record["phone"] = data.Phone.Trim(); record["notes"] = data.Notes.Trim();
@@ -375,7 +377,8 @@ public static class Endpoints
         staff.MapGet("/partners", async (CosmosStore store, CancellationToken ct) => Results.Ok(new { partners = (await store.Partners(ct)).Select(p => new { id = p.Value<string>("id"), name = p.Value<string>("name"), active = p.Value<bool>("active"), etag = p.Value<string>("_etag") }) }));
         staff.MapPost("/partners", async (PartnerCreate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
         {
-            if (!settings.IsPlatformAdmin(ctx.User)) throw new ApiError(403, "Platform administrator access is required.");
+            // Workspace admins can add their own referring partners; card and office provisioning stay with BridgeWay.
+            if (!settings.IsPlatformAdmin(ctx.User)) RequireAdmin(ctx);
             var name = data.Name?.Trim() ?? ""; if (name.Length is < 2 or > 120) throw new ApiError(400, "Enter a partner name, up to 120 characters.");
             var id = "partner-" + Guid.NewGuid().ToString("N"); var partner = store.Document("partner", id); partner["name"] = name; partner["active"] = true;
             using var batch = await store.Operations.CreateTransactionalBatch(store.BusinessKey).CreateItem(store.Audit(Actor(ctx), "create-partner", id)).CreateItem(partner).ExecuteAsync(ct); CosmosStore.Check(batch);

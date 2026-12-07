@@ -1,7 +1,8 @@
+import { pageMetadata } from "../../lib/seo";
 import BridgeHero from "../../components/BridgeHero";
 import ProductJourney from "../../components/ProductJourney";
 import ReferralMotion from "../../components/ReferralMotion";
-export const metadata = { title: "How NFC Referral Cards and Referral Tracking Work", description: "See how a partner-specific NFC referral card opens your form, records the source, and sends a request to the team responsible for follow-up.", alternates: { canonical: "/how-it-works" } };
+export const metadata = pageMetadata("How NFC Referral Cards and Referral Tracking Work", "See how a partner-specific NFC referral card opens your form, records the source, and sends a request to the team responsible for follow-up.", "/how-it-works");
 export default function Page() {
   return (
     <main id="main-content" className="editorial referral-landing">

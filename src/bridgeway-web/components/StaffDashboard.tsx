@@ -26,6 +26,12 @@ import { markSession, rememberReturn, restoreReturn, useHistoryDismiss } from ".
 type CardLink = { id: string; partnerId: string; partnerName: string; officeId?: string; officeName: string; active: boolean; etag: string; url: string };
 type Member = { id: string; name: string; email: string; role: string; etag: string };
 type BusinessProfile = { name: string; officeName: string; welcomeText: string; phone: string; logoUrl: string; acceptReferrals: boolean; accepting: boolean; suspended: boolean; alertEmail: string; billingStatus: string; monthlyPriceUsd: number; etag: string };
+const billingStatusLabels: Record<string, string> = { active: "Active", trialing: "Trial", past_due: "Payment failed", canceled: "Canceled", unpaid: "Unpaid", incomplete: "Payment incomplete", incomplete_expired: "Payment expired", paused: "Paused", not_configured: "No subscription yet", none: "No subscription yet" };
+function billingStatusLabel(billing: Billing | null | undefined) {
+  if (!billing) return "Loading";
+  if (billing.billingExempt) return "Covered by BridgeWay";
+  return billingStatusLabels[billing.status] ?? (billing.status ? billing.status.replaceAll("_", " ") : "Unknown");
+}
 type Billing = { plan?: string; amountUsd: number; configuredUnitAmountUsd?: number; unitAmountUsd?: number | null; monthlyRecurringUsd?: number | null; billedLocations?: number | null; interval: string; status: string; billingExempt: boolean; renewalAt?: string; cancelAtPeriodEnd: boolean; configured: boolean; managedCallingConfigured?: boolean; testMode: boolean; customerLinked: boolean };
 type Invitation = { id: string; email: string; role: string; state: string; expiresAt: string; etag: string };
 type Session = { testMode?: boolean; businessId?: string | null; role: string; businesses: Business[]; account?: Account; platformAdmin?: boolean };
@@ -53,6 +59,15 @@ function referralNextAction(r: Referral) {
     case "Scheduled": return "Confirm the next step";
     default: return r.status;
   }
+}
+
+function exportReferralsCsv(rows: Referral[], filename: string) {
+  const header = ["Received", "First name", "Last name", "Email", "Phone", "Referring partner", "Request", "Status", "Owner", "Next action", "Follow-up due"];
+  const cell = (value: unknown) => { const text = String(value ?? ""); const safe = /^[=+\-@\t\r]/.test(text) ? "'" + text : text; return `"${safe.replaceAll('"', '""')}"`; };
+  const lines = rows.map(r => [r.createdAt, r.firstName ?? r.name, r.lastName ?? "", r.email, r.phone, r.partnerName || r.doctorName || "Direct request", r.serviceType ?? "", r.status, r.ownerName ?? "", r.nextAction ?? "", r.nextActionAt ?? ""].map(cell).join(","));
+  const blob = new Blob(["\uFEFF" + [header.map(cell).join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob), link = document.createElement("a");
+  link.href = url; link.download = filename; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function WorkspaceHeading({ title, description, id }: { title: string; description: string; id?: string }) {
@@ -374,6 +389,16 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
     } finally { setBusy(""); }
   }
 
+  async function addPartner(event: FormEvent<HTMLFormElement>) {
+    const requestWorkspace = workspaceRef.current;
+    event.preventDefault(); const form = event.currentTarget; const data = new FormData(form); setBusy("partner"); setError("");
+    try {
+      await api("/api/staff/partners", { method: "POST", body: JSON.stringify({ name: String(data.get("partnerName") || "").trim() }) });
+      if (requestWorkspace !== workspaceRef.current || stopped.current) return;
+      form.reset(); setNotice("Partner added. Email BridgeWay to link a card to this partner."); await refresh();
+    }
+    catch (e) { handleError(e); } finally { setBusy(""); }
+  }
   async function inviteMember(event: FormEvent<HTMLFormElement>) {
     const requestWorkspace = workspaceRef.current;
     event.preventDefault(); const form = event.currentTarget; const data = new FormData(form); setBusy("invite"); setError("");
@@ -684,7 +709,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
           <DashboardMetric label="Needs attention" tone="amber" icon={Clock3} value={needsAttentionTotal} scope={workspace}
             status={totals ? "ready" : refreshing ? "loading" : "unavailable"}>
             <a className="bw-metric-link" href="#inbox" onClick={() => { clearFilters(); setAttentionOnly(true); }}>View referral queue</a>
-            <span>Open queue now{totals?.byStatus.New !== undefined ? ` · ${totals.byStatus.New.toLocaleString()} new` : ""}</span>
+            {totals?.byStatus.New !== undefined && <span>{totals.byStatus.New.toLocaleString()} new</span>}
           </DashboardMetric>
         </div>
         <a className="bw-partner-link v3-overview-analytics-link" href="#office-report">See analytics <span aria-hidden="true">→</span></a>
@@ -713,7 +738,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
                 </button>
               </li>)}
           </ul>
-          {!attentionReferrals.length && <p className="muted">No loaded referrals need follow-up.</p>}
+          {!attentionReferrals.length && <p className="muted">You’re all caught up. No referrals need follow-up right now.</p>}
         </section>
         {workspace && !selectedBusiness?.signupPending && <section className="card bw-workspace-nfc" aria-labelledby="workspace-nfc-title">
           <div className="bw-nfc-card-art" aria-hidden="true">
@@ -885,6 +910,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
             </div>
             </details>
           {hasFilters && <button type="button" className="secondary v3-clear-filters" onClick={clearFilters}>Clear filters</button>}
+          {!!filtered.length && <button type="button" className="secondary v3-export-csv" onClick={() => exportReferralsCsv(filtered, `bridgeway-referrals-${new Date().toISOString().slice(0, 10)}.csv`)}>Export {filtered.length.toLocaleString()} to CSV{nextCursor ? " (loaded pages)" : ""}</button>}
         <div className="referrals staff-referrals" id="referrals" aria-busy={refreshing}>
           {!filtered.length && !error && <p className="empty" role="status">{
             refreshing ? "Loading referrals…" :
@@ -922,26 +948,27 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
           <section className="v3-screen-panel" aria-labelledby="network-partners">
             <h2 id="network-partners">Referring partners</h2>
             {partners.length ? <ul className="v3-directory-list">{partners.map(partner => <li key={partner.id}><b>{partner.name}</b><span className="v3-status-pill">{partner.active ? "Active" : "Inactive"}</span></li>)}</ul>
-              : <p className="staff-chart-empty">{refreshing ? "Loading referring partners…" : "No referring partners listed."}</p>}
+              : <p className="staff-chart-empty">{refreshing ? "Loading referring partners…" : "No referring partners yet. Partners are the offices or people who hand out your cards."}</p>}
+            {isAdmin && <form className="inline v3-add-partner" onSubmit={addPartner}><label htmlFor="partner-name">Add a referring partner<input id="partner-name" name="partnerName" minLength={2} maxLength={120} required placeholder="For example: Smile Dental, Dr. Lee" /></label><button className="secondary" disabled={busy === "partner"}>{busy === "partner" ? "Adding…" : "Add partner"}</button></form>}
           </section>
           <section className="v3-screen-panel" aria-labelledby="network-offices">
             <h2 id="network-offices">Receiving offices</h2>
             {offices.length ? <ul className="v3-directory-list">{offices.map(office => <li key={office.id}>
               <b>{office.name}</b><span className="v3-status-pill">{office.active ? "Active" : "Paused"}</span>
-            </li>)}</ul> : <p className="staff-chart-empty">{refreshing ? "Loading receiving offices…" : "No receiving offices are listed."}</p>}
+            </li>)}</ul> : <p className="staff-chart-empty">{refreshing ? "Loading receiving offices…" : "No receiving offices yet. Add the location that should receive new referrals."}</p>}
           </section>
           <section className="v3-screen-panel" aria-labelledby="network-cards">
             <h2 id="network-cards">NFC cards</h2>
-            <p>Contact BridgeWay to change a card assignment.</p>
+            <p>Each card sends referrals to one office and credits one partner. To reassign a card or order more, email <a href="mailto:support@bridgewayrefer.com">support@bridgewayrefer.com</a>.</p>
         {cards.length ? <div className="partner-card-list">{cards.map(card => {
           return <article className="card-row" key={card.id}>
-            <div><strong>{card.id}</strong><small>{card.partnerName} <span aria-hidden="true">&middot;</span> {card.officeName}</small><span className="v3-status-pill">{card.active ? "Active" : "Inactive"}</span><small className="v3-card-address">{card.url}</small></div>
+            <div><strong>{card.partnerName ? `${card.partnerName}’s card` : "Unassigned card"}</strong><small>Sends referrals to {card.officeName || "your office"}</small><small className="v3-card-code">Card code {card.id.slice(0, 8)}…</small><span className="v3-status-pill">{card.active ? "Active" : "Inactive"}</span><small className="v3-card-address">{card.url}</small></div>
             <div className="card-row-actions">
               <CopyButton value={card.url} label="Copy link" copiedName="Referral link copied" />
-              {card.active ? <button className="secondary" disabled={busy === "patient-preview"} onClick={() => void openPatientPreview(card)}>Preview Patient Form</button> : <small>Form preview is available for active cards.</small>}
+              {card.active ? <button className="secondary" disabled={busy === "patient-preview"} onClick={() => void openPatientPreview(card)}>Preview referral form</button> : <small>Form preview is available for active cards.</small>}
             </div>
           </article>;
-        })}</div> : <p className="staff-chart-empty">{refreshing ? "Loading NFC cards…" : "No cards have been assigned yet."}</p>}
+        })}</div> : <p className="staff-chart-empty">{refreshing ? "Loading NFC cards…" : "No cards yet. BridgeWay sets up your first cards during onboarding; email support@bridgewayrefer.com to order."}</p>}
           </section>
         </div>
       </section>}
@@ -969,12 +996,12 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
         {activeSection === "billing" && isAdmin && <section id="billing" aria-labelledby="billing-title">
           <WorkspaceHeading title="Billing" id="billing-title" description="Subscription and invoice history." />
           <div className="v3-screen-pair">
-          <section className="v3-screen-panel"><h2>Workspace plan</h2><p>{billing?.status === "active" ? "Active monthly subscription" : "Business subscription"}</p><div className="billing-price">
+          <section className="v3-screen-panel"><h2>Workspace plan</h2><p>{billing?.billingExempt ? "Covered by BridgeWay" : billing?.status === "active" ? "Active monthly subscription" : billing?.plan === "managed-calling" ? "Managed Calling" : "Referral Workspace"}</p><div className="billing-price">
             <strong>{billing?.monthlyRecurringUsd != null ? billing.monthlyRecurringUsd.toLocaleString("en-US", { style: "currency", currency: "USD" }) : <><span aria-hidden="true">—</span><span className="sr-only">Unavailable</span></>}</strong>
             <span>{billing?.monthlyRecurringUsd != null ? "Recurring subscription amount per month" : "Recurring amount unavailable"}</span>
             {billing?.billedLocations != null && billing.unitAmountUsd != null && <small>{billing.billedLocations} {billing.billedLocations === 1 ? "office" : "offices"} × {billing.unitAmountUsd.toLocaleString("en-US", { style: "currency", currency: "USD" })} per office / month</small>}
             {billing && billing.plan !== "managed-calling" && billing.billedLocations == null && <small>Configured price: {(billing.configuredUnitAmountUsd ?? billing.amountUsd).toLocaleString("en-US", { style: "currency", currency: "USD" })} per office / month</small>}
-          </div>{billing && !["active", "trialing", "past_due"].includes(billing.status) && <label className="billing-plan-select">Plan for next subscription<select value={checkoutPlan} onChange={event => setCheckoutPlan(event.target.value as "workspace" | "managed-calling")}><option value="workspace">Workspace - $50/month</option><option value="managed-calling" disabled={!billing.managedCallingConfigured}>Managed Calling - $400/month{!billing.managedCallingConfigured ? " (not configured)" : ""}</option></select></label>}<p className="muted">Status: <b>{billing?.status || "Loading"}</b>{billing?.renewalAt ? ` · Renews ${new Date(billing.renewalAt).toLocaleDateString()}` : ""}{billing?.cancelAtPeriodEnd ? " · Cancels at period end" : ""}</p><div className="billing-actions"><button className={billing?.customerLinked ? "secondary" : "primary"} disabled={!billing?.configured || billing?.billingExempt || busy === "billing" || ["active", "trialing", "past_due"].includes(billing?.status || "")} onClick={() => void subscribe()}>Subscribe</button><button className={billing?.customerLinked ? "primary" : "secondary"} disabled={!billing?.configured || !billing.customerLinked || busy === "billing"} onClick={() => void manageBilling()}>Manage Billing</button></div>{billing?.billingExempt && <p className="hint">Billing is covered by BridgeWay for this workspace.</p>}{billing && !billing.configured && <p className="hint">Online billing is not available yet. Contact BridgeWay.</p>}{billing?.testMode && <p className="hint">Stripe test mode: no real charges.</p>}{billing?.status === "past_due" && <p className="notice">Your last payment failed. Update your card in Manage Billing to keep referrals flowing.</p>}</section>
+          </div>{billing && !billing.billingExempt && !["active", "trialing", "past_due"].includes(billing.status) && <label className="billing-plan-select">Plan for next subscription<select value={checkoutPlan} onChange={event => setCheckoutPlan(event.target.value as "workspace" | "managed-calling")}><option value="workspace">Referral Workspace - $50 per location / month</option><option value="managed-calling" disabled={!billing.managedCallingConfigured}>Managed Calling - $400 per location / month{!billing.managedCallingConfigured ? " (contact BridgeWay)" : ""}</option></select></label>}<p className="muted">Status: <b>{billingStatusLabel(billing)}</b>{billing?.renewalAt ? ` · Renews ${new Date(billing.renewalAt).toLocaleDateString()}` : ""}{billing?.cancelAtPeriodEnd ? " · Cancels at period end" : ""}</p><div className="billing-actions">{!billing?.billingExempt && !["active", "trialing", "past_due"].includes(billing?.status || "") && <button className={billing?.customerLinked ? "secondary" : "primary"} disabled={!billing?.configured || busy === "billing"} onClick={() => void subscribe()}>Subscribe</button>}<button className={billing?.customerLinked ? "primary" : "secondary"} disabled={!billing?.configured || !billing.customerLinked || busy === "billing"} onClick={() => void manageBilling()}>Manage Billing</button></div>{billing?.billingExempt && <p className="hint">Billing is covered by BridgeWay for this workspace.</p>}{billing && !billing.configured && <p className="hint">Online billing is not available yet. Contact BridgeWay.</p>}{billing?.testMode && <p className="hint">Stripe test mode: no real charges.</p>}{billing?.status === "past_due" && <p className="notice">Your last payment failed. Update your card in Manage Billing to keep referrals flowing.</p>}</section>
           <section className="v3-screen-panel"><h2>Invoices</h2>
             <p>{billing?.customerLinked && billing.configured ? "View invoice history in Manage Billing." : "Invoice history is available through the billing portal when linked."}</p>
           </section></div>

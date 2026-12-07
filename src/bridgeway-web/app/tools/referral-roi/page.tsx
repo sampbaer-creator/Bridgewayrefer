@@ -1,6 +1,7 @@
+import { pageMetadata } from "../../../lib/seo";
 import ReferralCalculator from "../../../components/ReferralCalculator";
 
-export const metadata = { title: "Referral ROI Calculator", description: "Use this referral ROI calculator to estimate potential return based on your own referral volume, conversion rate and contribution per booking.", alternates: { canonical: "/tools/referral-roi" } };
+export const metadata = pageMetadata("Referral ROI Calculator", "Use this referral ROI calculator to estimate potential return based on your own referral volume, conversion rate and contribution per booking.", "/tools/referral-roi");
 
 export default function Page() {
   return <main className="bw-page" id="main-content"><article className="bw-doc">

@@ -84,7 +84,7 @@ test.describe("staff dashboard", () => {
     await page.goto("/staff#office-report");
     await page.getByRole("tab", { name: "Completed referrals" }).click();
     const chart = page.getByRole("region", { name: "Referral activity", exact: true });
-    await expect(chart.getByText("No completed referrals in this period")).toBeVisible();
+    await expect(chart.getByText("No completed referrals in the months shown")).toBeVisible();
 
     const empty = await box(page, ".bw-chart-empty");
     const plot = await box(page, ".v3-chart-plot-frame");
@@ -116,7 +116,7 @@ test.describe("staff dashboard", () => {
     await staff(page);
     await page.goto("/staff#office-report");
     await page.getByRole("tab", { name: "Completed referrals" }).click();
-    await page.getByRole("button", { name: /Show submissions \(\d+\)/ }).click();
+    await page.getByRole("button", { name: /Show submissions \(\d+ across all months shown\)/ }).click();
     await expect(page.getByRole("tab", { name: "Submissions" })).toHaveAttribute("aria-selected", "true");
     await expect(page.locator(".bw-chart-empty")).toHaveCount(0);
   });
@@ -198,7 +198,7 @@ test.describe("staff dashboard", () => {
   test("BW-07: browser Back closes the patient preview and keeps the workspace", async ({ page }) => {
     await staff(page);
     await page.goto("/staff#network");
-    await page.getByRole("button", { name: "Preview Patient Form" }).click();
+    await page.getByRole("button", { name: "Preview referral form" }).click();
     const preview = page.getByRole("dialog", { name: "Patient form preview" });
     await expect(preview).toBeVisible();
     await page.goBack();
@@ -411,7 +411,7 @@ test.describe("background visibility", () => {
     await page.goto("/staff#overview");
     await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
     const defaultAlpha = await washAlpha(page);
-    expect(defaultAlpha).toBeCloseTo(0.65, 2);
+    expect(defaultAlpha).toBeCloseTo(0.76, 2);
 
     await page.getByRole("button", { name: /account menu/ }).click();
     const slider = page.getByRole("slider", { name: "Background visibility" });
@@ -426,8 +426,8 @@ test.describe("background visibility", () => {
     const appearance = page.getByRole("region", { name: "Appearance" });
     await expect(appearance.getByRole("slider", { name: "Background visibility" })).toHaveValue("80");
     await appearance.getByRole("button", { name: "Reset" }).click();
-    await expect(appearance.getByRole("slider", { name: "Background visibility" })).toHaveValue("40");
-    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.65, 2);
+    await expect(appearance.getByRole("slider", { name: "Background visibility" })).toHaveValue("25");
+    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.76, 2);
   });
 
   test("the saved setting also applies to the platform admin console", async ({ page }) => {

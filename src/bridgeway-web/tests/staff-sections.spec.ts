@@ -85,7 +85,7 @@ test("Network preserves the card destination and inactive card restrictions", as
   });
   await page.goto("/staff#network");
   await expect(page.getByRole("region", { name: "Referring partners" })).toContainText("Fictional Partner");
-  await expect(page.getByRole("button", { name: "Preview Patient Form" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Preview referral form" })).toHaveCount(0);
   const copyLink = page.getByRole("button", { name: "Copy link", exact: true });
   await expect(copyLink).toBeVisible();
   await expect(page.getByText("https://example.invalid/r/card-test", { exact: true })).toBeVisible();
@@ -128,7 +128,7 @@ test("Billing invokes the existing customer portal contract", async ({ page }) =
   await page.goto("/staff#billing");
   await expect(page.getByText("$150.00", { exact: true })).toBeVisible();
   await expect(page.getByText("3 offices × $50.00 per office / month")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Subscribe" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Subscribe" })).toHaveCount(0); // hidden once a subscription is active
   await page.getByRole("button", { name: "Manage Billing" }).click();
   await expect(page).toHaveURL(/fixture=billing/);
   expect(writes).toEqual([{ path: "billing/portal", body: {} }]);
