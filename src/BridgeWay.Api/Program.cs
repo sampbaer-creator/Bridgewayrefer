@@ -80,7 +80,13 @@ var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.Authe
 {
     options.Cookie.Name = "BridgeWay.Staff"; options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax; options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.ExpireTimeSpan = TimeSpan.FromHours(1); options.SlidingExpiration = false;
+    // Idle timeout of one hour that renews while staff are active, capped at 12 hours from sign-in.
+    options.ExpireTimeSpan = TimeSpan.FromHours(1); options.SlidingExpiration = true;
+    options.Events.OnValidatePrincipal = ctx =>
+    {
+        if (ctx.Properties.IssuedUtc is { } issued && DateTimeOffset.UtcNow - issued > TimeSpan.FromHours(12)) ctx.RejectPrincipal();
+        return Task.CompletedTask;
+    };
     options.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
     options.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
 });
