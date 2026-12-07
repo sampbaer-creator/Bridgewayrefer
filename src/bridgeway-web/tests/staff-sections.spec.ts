@@ -212,3 +212,24 @@ test("the workspace rail shows the business's own logo and falls back to BridgeW
   await expect(brand).toHaveAttribute("src", "/brand-logo.png");
   await expect(brand).toHaveAttribute("alt", "BridgeWayRefer");
 });
+
+test("switching the Analytics period never moves the header controls", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await workspace(page);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/staff#office-report");
+    const periods = page.getByRole("group", { name: "Reporting period" });
+    await expect(periods).toBeVisible();
+    const boxes: string[] = [];
+    for (const period of ["Monthly", "Yearly", "All time", "Monthly"]) {
+      await periods.getByRole("button", { name: period, exact: true }).click();
+      await expect(periods.getByRole("button", { name: period, exact: true })).toHaveAttribute("aria-pressed", "true");
+      boxes.push(await page.locator(".v3-report-heading").evaluate(heading => {
+        const box = (element: Element | null) => { const r = element!.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); };
+        return [heading, heading.querySelector(".chart-switch"), heading.querySelector(".v3-report-picker")].map(box).join(" | ");
+      }));
+    }
+    expect(new Set(boxes).size, boxes.join(" / ")).toBe(1);
+  }
+});

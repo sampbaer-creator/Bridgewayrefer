@@ -264,9 +264,6 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
 .workspace-v3 .v3-partner-ranks li:nth-child(4n) .v3-rank-track span { background: #79668f; }
 .bw-partner-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--navy); }
 
-.bw-recent-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
-.bw-recent-controls :is(input, select) { min-height: 44px; max-width: 100%; border-radius: 10px; }
-.bw-recent-controls input { flex: 1 1 180px; min-width: 0; }
 .workspace-v3 .staff-overview .workbench-queues > .card { padding: var(--bw-card-inset); }
 @media (hover: hover) and (pointer: fine) {
   :is(.workspace-v3, .platform-v3) .account-menu-button:hover,
