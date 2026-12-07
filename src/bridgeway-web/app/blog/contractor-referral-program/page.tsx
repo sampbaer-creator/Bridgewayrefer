@@ -9,7 +9,7 @@ export default function Page() {
   return <main className="bw-page" id="main-content"><article className="bw-doc">
     <JsonLd data={articleJsonLd(title, description, "/blog/contractor-referral-program", "2026-12-07")} />
     <h1>How to run a contractor referral program you can actually track</h1>
-    <a href="/blog">← All guides</a>
+    <a href="/blog">← All field notes</a>
     <p>Realtors, property managers, suppliers and other trades send home-service businesses a steady stream of work. The problem is rarely getting referrals. It&apos;s knowing who sent which job, and calling back before a competitor does.</p>
     <h2>Pick five partners to start</h2>
     <p>Start with the partners who already send you work. A focused program with five active partners beats a mailing list of fifty.</p>

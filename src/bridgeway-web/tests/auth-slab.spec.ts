@@ -14,7 +14,7 @@ test("sign-in shows both providers, and the dial follows the chosen account", as
   await page.goto("/sign-in");
   // Stop the provider redirect after the app has handled the click, so the page stays to be checked.
   await page.evaluate(() => window.addEventListener("click", event => event.preventDefault()));
-  await expect(page.getByRole("heading", { name: "Sign in to your referral inbox.", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back.", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in with Microsoft" })).toHaveAttribute("href", "/staff/login?provider=microsoft");
   await expect(page.getByRole("link", { name: "Sign in with Google" })).toHaveAttribute("href", "/staff/login?provider=google");
   await expect(dial(page)).toHaveAttribute("aria-valuenow", "0");
@@ -45,7 +45,7 @@ test("the switch slides to Create account in place and keeps new businesses on t
   await expect.poll(async () => (await thumb.boundingBox())!.x).toBeGreaterThan(before + 40);
 
   await toggle.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Sign in to your referral inbox.", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back.", level: 1 })).toBeVisible();
 });
 
 test("business setup starts on Create account and the dial counts the setup steps", async ({ page }) => {

@@ -38,7 +38,7 @@ export default function SignupForm({ embedded = false }: { embedded?: boolean })
       const next = { ...value, plans: value.plans ?? { workspace: { amountUsd: 50, available: true }, managedCalling: { amountUsd: 400, available: false } } };
       setState(next);
     }).catch(() => {
-      if (!controller.signal.aborted) setError("We couldn't reach BridgeWay. Check your connection and try again.");
+      if (!controller.signal.aborted) setError("Could not check signup availability. Please try again.");
     });
     return () => controller.abort();
   }, [attempt]);
@@ -48,8 +48,8 @@ export default function SignupForm({ embedded = false }: { embedded?: boolean })
   const details = Number(nameFilled) + Number(Boolean(industry)) + Number(Boolean(specialty));
   useAuthProgress(!embedded ? null
     : busy ? { value: 8, label: "Opening Stripe checkout…" }
-    : !state ? { value: 2, label: error ? "We couldn't reach BridgeWay." : "Checking plan availability…" }
-    : !available ? { value: 2, label: "We'll finish setup with you. Email support@bridgewayrefer.com to continue." }
+    : !state ? { value: 2, label: error ? "Could not check signup availability." : "Checking plan availability…" }
+    : !available ? { value: 2, label: "Contact BridgeWay to finish setup." }
     : !state.signedIn ? { value: 2, label: "Plan chosen. Sign in to continue." }
     : { value: 4 + details, label: details === 3 ? "Ready for checkout." : `Signed in. ${3 - details} business ${3 - details === 1 ? "detail" : "details"} left.` });
   const Heading = embedded ? "h2" : "h1";
@@ -107,11 +107,11 @@ export default function SignupForm({ embedded = false }: { embedded?: boolean })
     <Wrapper {...wrapperProps}>
       {/* Inside the sign-in slab the slab title already says "Create your account"; keep only plan-specific headings. */}
       {(!embedded || single) && <Heading>{single ? `Set up ${plan === "managed-calling" ? planCopy.managedCalling.name : planCopy.workspace.name}` : "Set up your BridgeWay account"}</Heading>}
-      <p>{single ? "Sign in, add your business details, and complete payment." : "Pick a plan, sign in with Microsoft or Google, and set up your business in a few minutes."}</p>
+      <p>{single ? "Sign in, add your business details, and complete payment." : "Choose a plan, sign in, and set up your business."}</p>
         {single ? <>
           <div className="bw-plan-single">
             <b>{plan === "managed-calling" ? `${planCopy.managedCalling.name} · from $${state?.plans.managedCalling.amountUsd ?? 400}/month` : `${planCopy.workspace.name} · from $${state?.plans.workspace.amountUsd ?? 50}/month`}</b>
-            <small>{plan === "managed-calling" ? "Everything in Referral Workspace, plus the BridgeWay team calls new referrals for you and logs each outcome." : "Referral inbox, partner tracking, staff access, monthly reports and NFC card management. Billed per location."}</small>
+            <small>{plan === "managed-calling" ? "Includes Referral Workspace, plus cold calling and CRM follow-up handled by BridgeWay." : "Referral tracking, partners, staff access, reports and NFC card management."}</small>
           </div>
           <p className="bw-plan-other">Need a different plan? <Link href="/#walkthrough">Contact BridgeWay</Link>.</p>
         </> : <fieldset className="bw-plan-select" disabled={fixedPlan === undefined}>
@@ -122,10 +122,10 @@ export default function SignupForm({ embedded = false }: { embedded?: boolean })
           </label>
           <label className={plan === "managed-calling" ? "bw-plan-option selected" : "bw-plan-option"}>
             <input type="radio" name="plan" value="managed-calling" checked={plan === "managed-calling"} onChange={() => choosePlan("managed-calling")} />
-            <span><b>{planCopy.managedCalling.name} &middot; from ${(state?.plans.managedCalling.amountUsd ?? 400)}/month</b><small>Everything in Referral Workspace, plus the BridgeWay team calls new referrals for you and logs each outcome.</small></span>
+            <span><b>{planCopy.managedCalling.name} &middot; from ${(state?.plans.managedCalling.amountUsd ?? 400)}/month</b><small>Includes Referral Workspace, plus cold calling and CRM follow-up handled by BridgeWay.</small></span>
           </label>
           <Link href="/#walkthrough" className="bw-plan-option">
-            <span id="corporate"><b>Corporate · Custom pricing</b><small>Multiple locations or a group practice? We'll quote volume pricing.</small></span>
+            <span id="corporate"><b>Corporate · Custom pricing</b><small>Request a custom quote through BridgeWay.</small></span>
           </Link>
         </fieldset>}
       {error && <p role="alert" className="bw-form-alert">{error}</p>}
@@ -182,7 +182,7 @@ export default function SignupForm({ embedded = false }: { embedded?: boolean })
           <label className="bw-field">Main location name<span className="hint">Optional</span><input name="officeName" autoComplete="organization-title" maxLength={120} /></label>
           <label className="bw-field">Alert email<span className="hint">Optional</span><input name="alertEmail" type="email" autoComplete="email" maxLength={254} /></label>
         </div>
-        <button className="bw-btn bw-btn-primary bw-btn-lg" disabled={busy}>{busy ? "Opening checkout…" : "Continue to secure payment →"}</button>
+        <button className="bw-btn bw-btn-primary bw-btn-lg" disabled={busy}>{busy ? "Opening checkout…" : "Continue to Stripe checkout →"}</button>
       </form>}
     </Wrapper>
   );

@@ -44,7 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link className="footer-brand" href="/" aria-label="BridgeWayRefer home">
               <img className="footer-brand-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={105} height={36} />
             </Link>
-            <p className="footer-tag">Referral tracking for dental, healthcare and home-service teams.</p>
+            <p className="footer-tag">Bridge the Referral Gap.</p>
             <nav aria-label="Footer">
               <a href="/pricing">Pricing</a>
               <a href="/industries/healthcare">Healthcare</a>

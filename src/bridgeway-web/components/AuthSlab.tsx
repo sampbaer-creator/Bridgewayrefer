@@ -67,7 +67,7 @@ export default function AuthSlab({ label, badge, pane, modes, wide, alert }: Pro
   const statusId = useId();
 
   const active = modes ? modes[mode] : pane!;
-  const base = reported ?? active.progress ?? { value: 0, label: "Sign in with the account your team uses for work email." };
+  const base = reported ?? active.progress ?? { value: 0, label: "Choose the account you use for BridgeWay." };
   const progress: AuthProgress = opening
     ? { value: DIAL_STEPS, label: `Opening ${opening} sign-in…` }
     : hovered && base.value < DIAL_STEPS / 2

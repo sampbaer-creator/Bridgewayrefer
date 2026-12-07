@@ -7,8 +7,8 @@ export const metadata = pageMetadata("How to Set Up NFC Referral Cards", "Learn 
 export default function Page() {
   return <main className="bw-page" id="main-content"><article className="bw-doc">
     <JsonLd data={articleJsonLd("How to Set Up NFC Referral Cards", "Learn how to set up an NFC referral card, test the referral link, and check attribution before handing it to a partner.", "/blog/nfc-referral-cards", "2026-11-01")} />
-    <h1>How to set up NFC referral cards</h1>
-    <a href="/blog">← All guides</a>
+    <h1>NFC Referral Cards Explained</h1>
+    <a href="/blog">← All field notes</a>
     <p>An NFC referral card opens your contact form when someone taps it with a compatible phone. Use this checklist to test the card before a referring office or local partner hands it out.</p>
     <EditorialPhoto src="/photos/referral-handoff.jpg" />
     <h2>Use a partner-specific link</h2>
