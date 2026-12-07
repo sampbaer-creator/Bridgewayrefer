@@ -31,34 +31,77 @@ test("the About dropdown opens on hover and remains keyboard accessible", async 
   await page.goto("/");
 
   const about = page.locator(".public-nav .about-menu");
-  const summary = about.locator("summary");
-  await summary.hover();
-  await expect(about).toHaveJSProperty("open", true);
+  const toggle = about.getByRole("button", { name: "About" });
+  await toggle.hover();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
   const faq = about.getByRole("link", { name: "FAQ" });
   await expect(faq).toBeVisible();
 
-  const summaryBox = await summary.boundingBox();
+  const toggleBox = await toggle.boundingBox();
   const faqBox = await faq.boundingBox();
-  if (!summaryBox || !faqBox) throw new Error("The About dropdown is not rendered");
+  if (!toggleBox || !faqBox) throw new Error("The About dropdown is not rendered");
   await page.mouse.move(
-    (summaryBox.x + summaryBox.width / 2),
-    (summaryBox.y + summaryBox.height + faqBox.y) / 2,
+    (toggleBox.x + toggleBox.width / 2),
+    (toggleBox.y + toggleBox.height + faqBox.y) / 2,
     { steps: 4 },
   );
-  await expect(about).toHaveJSProperty("open", true);
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await page.mouse.move(faqBox.x + faqBox.width / 2, faqBox.y + faqBox.height / 2, { steps: 4 });
   await expect(faq).toBeVisible();
-  await expect(about).toHaveJSProperty("open", true);
-
   await page.mouse.move(10, 800);
-  await expect(about).toHaveJSProperty("open", false);
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
-  await summary.focus();
+  // Clicking About after a hover opened it pins it open; a click elsewhere closes it.
+  await toggle.hover();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.mouse.move(10, 800);
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.mouse.click(10, 800);
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+  await toggle.focus();
   await page.keyboard.press("Enter");
-  await expect(about).toHaveJSProperty("open", true);
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
-  await expect(about).toHaveJSProperty("open", false);
-  await expect(summary).toBeFocused();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
+});
+
+test("About opens on click even when the pointer was already resting on it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const toggle = page.locator(".public-nav").getByRole("button", { name: "About" });
+  // No hover first: a click alone must open it.
+  await toggle.dispatchEvent("click");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.locator(".public-nav").getByRole("link", { name: "Our Story" }).click();
+  await expect(page).toHaveURL(/\/our-story$/);
+});
+
+test.describe("About on iPhone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("a tapped link still opens when the browser moves focus away first, as Safari does", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open menu" }).tap();
+    const menu = page.locator(".mobile-menu");
+    const toggle = menu.getByRole("button", { name: "About" });
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const blog = menu.getByRole("link", { name: "Blog" });
+    await expect(blog).toBeVisible();
+    expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+    // Safari: pressing a link does not focus it, so focus leaves the menu with no related target.
+    await toggle.focus();
+    await blog.dispatchEvent("pointerdown", { pointerType: "touch" });
+    await toggle.evaluate(element => (element as HTMLElement).blur());
+    await expect(blog).toBeVisible();
+    await blog.dispatchEvent("pointerup", { pointerType: "touch" });
+    await blog.tap();
+    await expect(page).toHaveURL(/\/blog$/);
+  });
 });
 
 test("the mobile menu restores focus and navigates to homepage anchors", async ({ page }) => {
@@ -75,7 +118,7 @@ test("the mobile menu restores focus and navigates to homepage anchors", async (
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
-  await page.locator("#mobile-menu summary").click();
+  await page.locator("#mobile-menu").getByRole("button", { name: "About" }).click();
   await page.locator("#mobile-menu").getByRole("link", { name: "FAQ" }).click();
   await expect(page).toHaveURL(/\/faq$/);
   await expect(toggle).toHaveAttribute("aria-expanded", "false");

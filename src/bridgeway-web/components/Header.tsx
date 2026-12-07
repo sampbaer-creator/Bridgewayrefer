@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { publicPaths } from "../lib/site";
 
 const publicLinks = [
@@ -41,7 +41,7 @@ export default function Header() {
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
   }, [path]);
-  if (path.startsWith("/p/") || path.startsWith("/r/")) return null;
+  if (path.startsWith("/p/") || path.startsWith("/r/") || path.startsWith("/preview/")) return null;
   const staff = path === "/staff" || path.startsWith("/staff/");
   const admin = path === "/admin";
   async function logout() {
@@ -52,43 +52,7 @@ export default function Header() {
   const internal = staff || admin;
   const navLinks = <>{publicLinks.map(({ label, href }) => (
     <Link key={href} href={href} aria-current={path === href ? "page" : undefined} onClick={() => setMenuOpen(false)}>{label}</Link>
-  ))}<details
-    className="about-menu"
-    key={path}
-    onMouseEnter={event => {
-      if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) event.currentTarget.open = true;
-    }}
-    onMouseLeave={event => {
-      if (window.matchMedia("(hover: hover) and (pointer: fine)").matches
-        && !event.currentTarget.contains(document.activeElement)) {
-        event.currentTarget.open = false;
-      }
-    }}
-    onBlur={event => {
-      if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
-        event.currentTarget.open = false;
-      }
-    }}
-    onKeyDown={event => {
-      if (event.key === "Escape" && event.currentTarget.open) {
-        event.stopPropagation();
-        event.currentTarget.open = false;
-        event.currentTarget.querySelector("summary")?.focus();
-      }
-    }}
-  >
-    <summary onClick={event => {
-      if (event.detail > 0 && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-        event.preventDefault();
-      }
-    }}>About</summary>
-    <div>{[["FAQ", "/faq"], ["Blog", "/blog"], ["Our Story", "/our-story"]].map(([label, href]) => (
-      <Link key={href} href={href} onClick={event => {
-        event.currentTarget.closest("details")?.removeAttribute("open");
-        setMenuOpen(false);
-      }}>{label}</Link>
-    ))}</div>
-  </details></>;
+  ))}<AboutMenu onNavigate={() => setMenuOpen(false)} /></>;
 
   const walkthrough = publicPaths.includes(path) ? "#walkthrough" : "/contact#walkthrough";
 
@@ -114,4 +78,79 @@ export default function Header() {
     <Link className="mobile-walkthrough" href={walkthrough} onClick={() => setMenuOpen(false)}>Request a walkthrough</Link>
   </nav>}
   </header>;
+}
+
+const aboutLinks = [["FAQ", "/faq"], ["Blog", "/blog"], ["Our Story", "/our-story"]] as const;
+const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+/**
+ * About dropdown. A real button opens and closes it on every device; a mouse
+ * can also open it by hovering. Safari does not focus a link when it is
+ * tapped or clicked, so focus leaving the menu while a pointer is pressed
+ * inside it is not treated as leaving: otherwise the menu closed before the
+ * tap reached the link.
+ */
+function AboutMenu({ onNavigate }: { onNavigate: () => void }) {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const openedByHover = useRef(false);
+  const pressedInside = useRef(false);
+  const closeTimer = useRef(0);
+  const panelId = useId();
+  // Mirrors open for handlers that run before React has rendered the latest change.
+  const openRef = useRef(false);
+  useEffect(() => { openRef.current = open; if (!open) openedByHover.current = false; }, [open]);
+
+  useEffect(() => { setOpen(false); }, [path]);
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+
+  return <div className="about-menu" ref={root} data-open={open ? "" : undefined}
+    onPointerEnter={event => {
+      if (event.pointerType !== "mouse" || !finePointer()) return;
+      window.clearTimeout(closeTimer.current);
+      if (!openRef.current) { openedByHover.current = true; openRef.current = true; setOpen(true); }
+    }}
+    onPointerLeave={event => {
+      if (event.pointerType !== "mouse" || !finePointer()) return;
+      if (root.current?.contains(document.activeElement)) return;
+      closeTimer.current = window.setTimeout(() => setOpen(false), 160);
+    }}
+    onPointerDown={() => { pressedInside.current = true; }}
+    onPointerUp={() => { window.setTimeout(() => { pressedInside.current = false; }, 0); }}
+    onPointerCancel={() => { pressedInside.current = false; }}
+    onBlur={event => {
+      if (pressedInside.current) return;
+      if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+      setOpen(false);
+    }}
+    onKeyDown={event => {
+      if (event.key === "Escape" && open) {
+        event.stopPropagation();
+        setOpen(false);
+        toggle.current?.focus();
+      }
+    }}>
+    <button ref={toggle} type="button" className="about-menu-toggle" aria-expanded={open} aria-controls={panelId}
+      onClick={() => {
+        window.clearTimeout(closeTimer.current);
+        // A hover already opened it (its render may still be pending): the click pins it open rather than closing it.
+        const hovered = openedByHover.current;
+        openedByHover.current = false;
+        const next = hovered ? true : !openRef.current;
+        openRef.current = next;
+        setOpen(next);
+      }}>About</button>
+    <div className="about-menu-panel" id={panelId} hidden={!open}>
+      {aboutLinks.map(([label, href]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined}
+        onClick={() => { setOpen(false); onNavigate(); }}>{label}</Link>)}
+    </div>
+  </div>;
 }

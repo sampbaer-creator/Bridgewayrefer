@@ -404,10 +404,9 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
 .bw-compare-table thead th { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; }
 
 /* The About disclosure uses a custom chevron; hide the native marker. */
-.about-menu > summary { list-style: none; }
-.about-menu > summary::-webkit-details-marker { display: none; }
-.about-menu > summary::after { content: ""; display: inline-block; width: .38em; height: .38em; margin-left: .45em; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-.2em) rotate(45deg); transition: transform .2s; }
-.about-menu[open] > summary::after { transform: translateY(.05em) rotate(-135deg); }
+.about-menu > .about-menu-toggle { list-style: none; }
+.about-menu > .about-menu-toggle::after { content: ""; display: inline-block; width: .38em; height: .38em; margin-left: .45em; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-.2em) rotate(45deg); transition: transform .2s; }
+.about-menu[data-open] > .about-menu-toggle::after { transform: translateY(.05em) rotate(-135deg); }
 @media (max-width: 640px) {
   .bw-compare-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .bw-compare-table, .bw-compare-table tbody, .bw-compare-table tr, .bw-compare-table th, .bw-compare-table td { display: block; width: 100%; }

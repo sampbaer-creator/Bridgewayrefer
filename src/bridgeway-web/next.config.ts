@@ -25,7 +25,7 @@ const config: NextConfig = {
       { key: "X-Frame-Options", value: "DENY" },
       { key: "Referrer-Policy", value: "same-origin" },
       { key: "Content-Security-Policy", value: `default-src 'self'; script-src 'self' 'unsafe-inline'${developmentScripts} https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://login.microsoftonline.com https://*.ciamlogin.com https://api.stripe.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://login.microsoftonline.com https://*.ciamlogin.com; object-src 'none'; upgrade-insecure-requests` },
-    ] }, { source: "/(staff|admin|r|signup|sign-in)/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+    ] }, { source: "/(staff|admin|r|signup|sign-in|preview)/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     // Pages and API responses skip the cache. Pages can hold signed-in data, and a cached page from an older
     // deploy points at build files that no longer exist, which made mobile menu taps do nothing after a release.
     // Hashed build files (/_next/static) keep Next's long-lived cache. Public images are cached for 7–30 days and
