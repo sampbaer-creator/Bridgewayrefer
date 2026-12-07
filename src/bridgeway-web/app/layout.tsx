@@ -47,7 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <p className="footer-tag">Referral tracking for dental, healthcare and home-service teams.</p>
             <nav aria-label="Footer">
               <a href="/pricing">Pricing</a>
-              <a href="/industries/dental">Dental</a>
+              <a href="/industries/healthcare">Healthcare</a>
               <a href="/referral-tracking-software">Referral tracking software</a>
               <a href="/contact">Contact</a>
               <a href="/security">Security</a>
