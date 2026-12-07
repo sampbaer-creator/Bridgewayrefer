@@ -108,8 +108,10 @@ public static class ReferralSearch
             if (!DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) || date.Year < 2000 || date.Year > 9998)
                 throw new ApiError(400, "Choose valid received dates.");
             if (name == "@to") date = date.AddDays(1);
+            // Received dates are calendar days in Mountain Time, matching the reports.
+            var boundary = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(date, DateTimeKind.Unspecified), OfficeTime);
             text += $" AND c.createdAt {comparison} {name}";
-            parameters[name] = date.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
+            parameters[name] = boundary.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
         }
         if (!string.IsNullOrEmpty(from) && !string.IsNullOrEmpty(to) && string.CompareOrdinal(from, to) > 0) throw new ApiError(400, "The start date must be before the end date.");
         return (text, parameters);

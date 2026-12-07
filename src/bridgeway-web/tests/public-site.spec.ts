@@ -88,7 +88,8 @@ test("unavailable Managed Calling asks the customer to contact BridgeWay; the ch
     return route.fulfill({ json: { signedIn: true, enabled: true, plans: { workspace: { amountUsd: 50, available: true }, managedCalling: { amountUsd: 400, available: false } } } });
   });
   await page.goto("/signup?plan=managed-calling");
-  await expect(page.getByRole("status")).toContainText("This plan requires help from BridgeWay");
+  // The sign-in slab adds its own progress status; check the plan message itself.
+  await expect(page.getByRole("status").filter({ hasText: "This plan requires help from BridgeWay" })).toBeVisible();
   await expect(page.getByRole("button", { name: /continue to stripe/i })).toHaveCount(0);
   await expect(page.getByRole("radio")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Business signup" }).getByRole("link", { name: "Contact BridgeWay" }).last()).toHaveAttribute("href", "/#walkthrough");

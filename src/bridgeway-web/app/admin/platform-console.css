@@ -342,8 +342,6 @@ main.admin-console.phase-one.platform-rail-collapsed { --platform-rail: 76px; }
   .admin-console.platform-v3 .admin-more-group > button[aria-current="page"] { background: var(--pale); }
 }
 
-.platform-loading { box-shadow: none; border-radius: 14px; }
-.platform-loading .eyebrow { color: var(--phase-ink); }
 .platform-v3 .admin-more-sheet[open] { overscroll-behavior: contain; }
 
 .platform-v3 .admin-finance .admin-finance-metrics dd {

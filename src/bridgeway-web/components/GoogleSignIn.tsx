@@ -24,9 +24,10 @@ export default function GoogleSignIn({ signup = false, admin = false, outlined =
   if (available === false && liveHref) {
     return <ProviderButton provider="google" signup={signup} plan={plan} hrefOverride={liveHref} />;
   }
+  if (available === null && outlined) return <ProviderButton provider="google" signup={signup} plan={plan} admin={admin} pending />;
   if (!available) return null;
 
-  if (outlined) return <ProviderButton provider="google" signup={signup} plan={plan} />;
+  if (outlined) return <ProviderButton provider="google" signup={signup} plan={plan} admin={admin} />;
 
   return (
     <div>
@@ -37,17 +38,18 @@ export default function GoogleSignIn({ signup = false, admin = false, outlined =
   );
 }
 
-export function ProviderButton({ provider, signup = false, plan, hrefOverride }: { provider: "microsoft" | "google"; signup?: boolean; plan?: "workspace" | "managed-calling"; hrefOverride?: string }) {
+export function ProviderButton({ provider, signup = false, admin = false, pending = false, plan, hrefOverride }: { provider: "microsoft" | "google"; signup?: boolean; admin?: boolean; pending?: boolean; plan?: "workspace" | "managed-calling"; hrefOverride?: string }) {
   const query = new URLSearchParams();
+  if (admin) query.set("flow", "admin");
   if (signup) {
     query.set("flow", "signup");
     if (plan) query.set("plan", plan);
   }
   query.set("provider", provider);
-  const href = hrefOverride ?? `/staff/login?${query}`;
+  const href = hrefOverride ?? (admin && provider === "microsoft" ? "/admin/login" : `/staff/login?${query}`);
 
   return (
-    <a className="bw-auth-provider" href={href}>
+    <a className={pending ? "bw-auth-provider is-pending" : "bw-auth-provider"} data-provider={provider} href={pending ? undefined : href} aria-hidden={pending || undefined} tabIndex={pending ? -1 : undefined}>
       {provider === "microsoft" ? (
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20">
           <path fill="#F25022" d="M0 0h9.5v9.5H0z" />

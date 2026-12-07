@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { CopyButton } from "./CopyButton";
 import MailboxSettings from "./MailboxSettings";
 import { api } from "../lib/api";
 
@@ -17,7 +18,7 @@ const emailLabels: Record<string, string> = {
 
 export default function AdminOnboarding() {
   const [customers, setCustomers] = useState<Customer[] | null>(null), [config, setConfig] = useState<Config | null>(null);
-  const [error, setError] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<Issued | null>(null), [copied, setCopied] = useState(false);
+  const [error, setError] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<Issued | null>(null)
   const [plan, setPlan] = useState("workspace"), [sendEmail, setSendEmail] = useState(true);
 
   const load = useCallback(async () => {
@@ -28,7 +29,7 @@ export default function AdminOnboarding() {
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
-    setBusy("create"); setError(""); setIssued(null); setCopied(false);
+    setBusy("create"); setError(""); setIssued(null);
     try {
       const result = await api<{ businessId: string; link: string | null; email: string }>("/api/admin/onboarding", { method: "POST", body: JSON.stringify({
         name: data.get("name"), ownerName: data.get("ownerName"), ownerEmail: data.get("ownerEmail"), notes: data.get("notes") || null, alertEmail: data.get("alertEmail") || null, industry: data.get("industry"), specialty: data.get("specialty"), plan, sendEmail: plan !== "corporate" && sendEmail,
@@ -40,7 +41,7 @@ export default function AdminOnboarding() {
   }
 
   async function newLink(customer: Customer, sendEmail: boolean) {
-    setBusy(customer.businessId); setError(""); setIssued(null); setCopied(false);
+    setBusy(customer.businessId); setError(""); setIssued(null);
     try {
       const result = await api<Issued>(`/api/admin/onboarding/${encodeURIComponent(customer.businessId)}/link`, { method: "POST", body: JSON.stringify({ sendEmail }) });
       setIssued(result); await load();
@@ -87,7 +88,7 @@ export default function AdminOnboarding() {
     {issued && <div className="admin-onboarding-issued" role="status">
       <p><strong>Payment link ready.</strong> {emailLabels[issued.email] ?? ""} Any earlier link for this customer no longer works.</p>
       <div className="admin-onboarding-link"><input readOnly value={issued.link} aria-label="Payment link" onFocus={e => e.currentTarget.select()} />
-        <button type="button" className="secondary" onClick={() => { void navigator.clipboard.writeText(issued.link); setCopied(true); }}>{copied ? "Copied" : "Copy link"}</button></div>
+        <CopyButton value={issued.link} label="Copy link" name="Copy payment link" copiedName="Payment link copied" /></div>
       <p className="hint">For security only a fingerprint of this link is stored. Copy it now; later use Resend or New link.</p>
     </div>}
 

@@ -158,8 +158,8 @@ test("a workspace invitation stays in the tab through sign-in and requires expli
   await page.goto("/staff#invite=" + token + "&workspace=business-a");
   await expect(page.getByRole("heading", { name: "Workspace invitation" })).toBeVisible();
   await expect(page).toHaveURL(/\/staff$/);
-  await page.getByRole("link", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/sign-in$/);
+  // The invitation offers the account choices directly instead of a separate sign-in page.
+  await expect(page.getByRole("link", { name: "Sign in with Microsoft" })).toHaveAttribute("href", "/staff/login?provider=microsoft");
   signedIn = true;
   await page.goto("/staff");
   await expect(page.getByRole("button", { name: "Accept invitation" })).toBeVisible();

@@ -77,3 +77,4 @@ test("platform dock keeps its selection marker and keeps records outside its mat
   expect(chrome).toBe("none");
   await expect(page.locator("main canvas")).toHaveCount(0);
 });
+

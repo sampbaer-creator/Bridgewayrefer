@@ -2,7 +2,9 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, WORKSPACE_KEY } from "../lib/api";
-import { WorkspaceSessionLoading } from "./DashboardMotion";
+import { SessionLoader } from "./SessionLoader";
+import AuthSlab from "./AuthSlab";
+import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
 
 const INVITE_KEY = "bridgeway.staff-invite";
 
@@ -53,23 +55,25 @@ export default function StaffInvitation({ children }: { children: ReactNode }) {
     }
   }
 
-  if (invite === null) return <WorkspaceSessionLoading />;
+  if (invite === null) return <SessionLoader badge="Invitation" title="Opening your invitation…" />;
   if (!invite) return children;
 
-  return (
-    <main className="dashboard" id="main-content">
-      <section className="card no-workspace">
-        <img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} />
-        <h1>Workspace invitation</h1>
-        <p>Sign in with the email address that received this invitation.</p>
-        {state === "checking" && <p role="status">Checking your session…</p>}
-        {state === "signed-out" && <a className="session-sign-in" href="/sign-in">Sign in</a>}
-        {state === "signed-in" && <button className="primary" disabled={busy} onClick={() => void accept()}>{busy ? "Accepting…" : "Accept invitation"}</button>}
-        {state === "unavailable" && <p role="alert">Could not check your access. Refresh or sign in again.</p>}
-        {(state === "unavailable" || error) && <p><a href="/sign-in">Use another account</a></p>}
-        {error && <p role="alert">{error}</p>}
-        <p><button className="secondary" disabled={busy} onClick={() => { sessionStorage.removeItem(INVITE_KEY); setInvite(""); }}>Dismiss invitation</button></p>
-      </section>
-    </main>
-  );
+  const progress = busy ? { value: 8, label: "Joining the workspace…" }
+    : state === "signed-in" ? { value: 6, label: "Signed in. Accept to join the workspace." }
+    : state === "checking" ? { value: 2, label: "Checking your session…" }
+    : state === "unavailable" ? { value: 2, label: "Could not check your access." }
+    : { value: 2, label: "Invitation found. Sign in to accept it." };
+  return <AuthSlab label="Workspace invitation" badge="Invitation" pane={{
+    title: "Workspace invitation",
+    description: "Sign in with the email address that received this invitation.",
+    progress,
+    body: <>
+      {state === "signed-out" && <div className="bw-auth-providers"><ProviderButton provider="microsoft" /><GoogleSignIn outlined /></div>}
+      {state === "signed-in" && <button className="primary" disabled={busy} onClick={() => void accept()}>{busy ? "Accepting…" : "Accept invitation"}</button>}
+      {state === "unavailable" && <p role="alert">Could not check your access. Refresh or sign in again.</p>}
+      {(state === "unavailable" || error) && <a className="bw-slab-button" href="/sign-in">Use another account</a>}
+      {error && <p role="alert">{error}</p>}
+      <button className="secondary" disabled={busy} onClick={() => { sessionStorage.removeItem(INVITE_KEY); setInvite(""); }}>Dismiss invitation</button>
+    </>,
+  }} />;
 }

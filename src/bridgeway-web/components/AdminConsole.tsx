@@ -3,18 +3,24 @@
 import BillingAnomalies from "./BillingAnomalies";
 import PlatformOffices from "./PlatformOffices";
 import SupportInspection from "./SupportInspection";
-import { CountSync, DashboardIndicator, DashboardCount, DashboardSkeleton, useCountSync } from "./DashboardMotion";
+import { CountSync, DashboardIndicator, DashboardCount, useCountSync } from "./DashboardMotion";
+import { SessionLoader } from "./SessionLoader";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, Check, ClipboardList, Copy, CreditCard, DollarSign, ExternalLink, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, Check, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
 import AdminOnboarding from "./AdminOnboarding";
 import { planCopy } from "../lib/plan-copy";
-import GoogleSignIn from "./GoogleSignIn";
+import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
+import AuthSlab from "./AuthSlab";
 import AdminStripeSubscription from "./AdminStripeSubscription";
 import PatientForm from "./PatientForm";
 import AccountMenu from "./AccountMenu";
+import { useBackgroundVisibility } from "../lib/appearance";
 import { DashboardMetric } from "./DashboardMetric";
 import { signOut, type Account } from "../lib/account";
 import { api, ApiError, type PublicConfig, type PatientFormDesign } from "../lib/api";
+import { useConfirm } from "./ConfirmDialog";
+import { CopyButton } from "./CopyButton";
+import { markSession, rememberReturn, restoreReturn, useHistoryDismiss } from "../lib/navigation";
 
 type AdminSession = { email: string; account?: Account; acceptingGlobally: boolean; smtpConfigured: boolean; stripeConfigured: boolean; monthlyPriceUsd: number; publicOrigin?: string; canonicalOriginReady?: boolean };
 type BusinessSummary = { businessId: string; name: string; createdAt: string; suspended: boolean; archived?: boolean; logoUrl?: string; officeName?: string; patientForm?: PatientFormDesign | null; patientCardCode?: string; welcomeText?: string; phone?: string; acceptReferrals: boolean; billingExempt: boolean; billingStatus: string; plan?: string; monthlyPriceUsd?: number; monthlyRecurringUsd?: number | null; hasStripeSubscription?: boolean; intakeOpen?: boolean; checkoutExpiresAt?: string; alertEmail: string; cards: number; taps: number; referrals: number; etag: string };
@@ -84,8 +90,33 @@ function sumRevenue(values: (number | undefined | null)[]) {
     ? null : values.reduce<number>((total, value) => total + (value ?? 0), 0);
 }
 
-export default function AdminConsole({ signInFailed = false }: { signInFailed?: boolean }) {
-  const [tab, setTab] = useState<"businesses" | "offices" | "cards" | "create" | "website" | "financial" | "requests" | "signup" | "onboarding">("businesses");
+const adminTabs = ["businesses", "offices", "cards", "create", "website", "financial", "requests", "signup", "onboarding"] as const;
+const workspaceViews = ["cards", "offices", "partners", "inspection", "patient", "settings", "people", "activity"] as const;
+type AdminTab = typeof adminTabs[number];
+type WorkspaceView = typeof workspaceViews[number];
+type AdminRoute = { tab: AdminTab; selected?: string; view?: WorkspaceView };
+
+/** Admin sections and workspace panels are addressable: #financial, #workspace/<id>/patient. */
+function parseAdminRoute(hash: string): AdminRoute {
+  const parts = hash.replace(/^#/, "").split("/").map(part => { try { return decodeURIComponent(part); } catch { return ""; } });
+  if (parts[0] === "workspace" && parts[1]) {
+    const view = (workspaceViews as readonly string[]).includes(parts[2]) ? parts[2] as WorkspaceView : "cards";
+    return { tab: "cards", selected: parts[1], view };
+  }
+  return { tab: (adminTabs as readonly string[]).includes(parts[0]) ? parts[0] as AdminTab : "businesses" };
+}
+function formatAdminRoute(tab: AdminTab, selected: string, view: WorkspaceView) {
+  if (tab === "cards" && selected) return `#workspace/${encodeURIComponent(selected)}/${view}`;
+  return tab === "businesses" ? "" : `#${tab}`;
+}
+
+export default function AdminConsole({ signInFailed = false, signedOut = false }: { signInFailed?: boolean; signedOut?: boolean }) {
+  const [tab, setTab] = useState<AdminTab>("businesses");
+  const [routeLoaded, setRouteLoaded] = useState(false);
+  const [patientDirty, setPatientDirty] = useState(false);
+  const [patientDraftVersion, setPatientDraftVersion] = useState(0);
+  const [confirm, confirmDialog] = useConfirm();
+  const patientFormKey = useRef("");
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [directoryPage, setDirectoryPage] = useState(0);
   const [directorySort, setDirectorySort] = useState("name");
@@ -94,17 +125,11 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   const [requestQuery, setRequestQuery] = useState("");
   const [requestStatus, setRequestStatus] = useState("");
   const [requests, setRequests] = useState<WalkthroughRequest[] | null>(null);
-  const [workspaceView, setWorkspaceView] = useState<"cards" | "offices" | "partners" | "inspection" | "patient" | "settings" | "people" | "activity">("cards");
-  const [state, setState] = useState<"loading" | "ready" | "signin" | "denied">("loading");
+  const [workspaceView, setWorkspaceView] = useState<WorkspaceView>("cards");
+  const [state, setState] = useState<"loading" | "ready" | "signin" | "denied">(signedOut ? "signin" : "loading");
   const [session, setSession] = useState<AdminSession | null>(null), [businesses, setBusinesses] = useState<BusinessSummary[]>([]), [totals, setTotals] = useState<Totals | null>(null), [stripeFinance, setStripeFinance] = useState<StripeFinance | null>(null);
   const [selected, setSelected] = useState(""), [detail, setDetail] = useState<Detail | null>(null);
   const [search, setSearch] = useState(""), [liveFilter, setLiveFilter] = useState("");
-  const [copiedText, setCopiedText] = useState("");
-  useEffect(() => {
-    if (!copiedText) return;
-    const timeout = window.setTimeout(() => setCopiedText(""), 1600);
-    return () => window.clearTimeout(timeout);
-  }, [copiedText]);
   const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<{ label: string; url: string }[]>([]);
 
   const [notificationHealth, setNotificationHealth] = useState<{ businessId: string; failedNotifications: number }[] | null>(null);
@@ -117,6 +142,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   const [deleteError, setDeleteError] = useState("");
   const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState<{ workspace: string; config: PublicConfig } | null>(null);
+  useBackgroundVisibility(); // applies the saved background setting even before a control is opened
   const [moreSectionsOpen, setMoreSectionsOpen] = useState(false);
   const detailRequest = useRef(0);
   const fail = useCallback((e: unknown) => {
@@ -143,7 +169,62 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     }
   }, [fail]);
 
-  useEffect(() => { if (new URLSearchParams(window.location.search).has("mailbox")) setTab("onboarding"); }, []);
+  // Unsaved patient-form edits survive workspace tabs; leaving the workspace asks first.
+  const leaveDraft = useCallback(async () => {
+    if (!patientDirty) return true;
+    const discard = await confirm({ title: "Discard unsaved patient form changes?", body: <p>Your edits to this workspace's patient form have not been saved.</p>, confirmLabel: "Discard changes", cancelLabel: "Keep editing", destructive: true });
+    if (discard) { setPatientDirty(false); setPatientDraftVersion(version => version + 1); }
+    return discard;
+  }, [confirm, patientDirty]);
+  const currentRoute = useRef("");
+  currentRoute.current = formatAdminRoute(tab, selected, workspaceView);
+  const applyRoute = useCallback((route: AdminRoute) => {
+    setTab(route.tab);
+    if (route.selected !== undefined) setSelected(route.selected);
+    if (route.view) setWorkspaceView(route.view);
+  }, []);
+  useEffect(() => {
+    restoreReturn("/admin");
+    if (new URLSearchParams(window.location.search).has("mailbox") && !window.location.hash) setTab("onboarding");
+    else applyRoute(parseAdminRoute(window.location.hash));
+    setRouteLoaded(true);
+  }, [applyRoute]);
+  const leaveDraftRef = useRef(leaveDraft);
+  leaveDraftRef.current = leaveDraft;
+  useEffect(() => {
+    async function onHistory() {
+      const next = parseAdminRoute(window.location.hash);
+      const before = parseAdminRoute(currentRoute.current);
+      const leavingDraft = before.tab === "cards" && (next.tab !== "cards" || next.selected !== before.selected);
+      if (leavingDraft && !await leaveDraftRef.current()) {
+        window.history.pushState(window.history.state, "", window.location.pathname + window.location.search + currentRoute.current);
+        return;
+      }
+      applyRoute(next);
+    }
+    const listener = () => { void onHistory(); };
+    window.addEventListener("popstate", listener);
+    window.addEventListener("hashchange", listener);
+    return () => { window.removeEventListener("popstate", listener); window.removeEventListener("hashchange", listener); };
+  }, [applyRoute]);
+  useEffect(() => {
+    if (!routeLoaded) return;
+    const next = formatAdminRoute(tab, selected, workspaceView);
+    if (next === window.location.hash || (!next && !window.location.hash)) return;
+    window.history.pushState(window.history.state, "", window.location.pathname + window.location.search + next);
+  }, [routeLoaded, tab, selected, workspaceView]);
+  useEffect(() => {
+    if (!patientDirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [patientDirty]);
+  useEffect(() => {
+    if (state === "signin") rememberReturn();
+    markSession(state === "loading" ? "checking" : state === "signin" ? "signed-out" : "signed-in");
+  }, [state]);
+  const closePreview = useCallback(() => setPreview(null), []);
+  useHistoryDismiss(Boolean(preview), closePreview);
   useEffect(() => { void loadList(); }, [loadList]);
   useEffect(() => {
     if (tab !== "requests") return;
@@ -163,18 +244,23 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     const controller = new AbortController();
     setIssued([]);
     setPreview(null);
-    setCopiedText("");
+    setPatientDirty(false);
     void loadDetail(selected, controller.signal);
     return () => controller.abort();
   }, [selected, loadDetail]);
 
   async function run(key: string, action: () => Promise<void>) {
     setBusy(key); setError(""); setNotice("");
-    try { await action(); } catch (e) { fail(e); } finally { setBusy(""); }
+    try { await action(); return true; } catch (e) { fail(e); return false; } finally { setBusy(""); }
   }
   const refreshAll = async () => { await loadList(); await loadDetail(selected); };
+  async function selectWorkspace(businessId: string) {
+    if (businessId !== selected && !await leaveDraft()) return;
+    setSelected(businessId);
+  }
 
-  function navigateAdminTab(next: typeof tab) {
+  async function navigateAdminTab(next: AdminTab) {
+    if (next !== tab && !await leaveDraft()) return;
     setTab(next);
     setMoreSectionsOpen(false);
     requestAnimationFrame(() => {
@@ -190,9 +276,9 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
       form.reset(); setNotice(`${created.name} created. Send the business admin this sign-in link: ${created.inviteUrl}`); await loadList(); setSelected(created.businessId); setWorkspaceView("cards"); setTab("cards");
     });
   }
-  function updateBusiness(changes: { suspended?: boolean; billingExempt?: boolean; alertEmail?: string; logoUrl?: string; archived?: boolean; acceptReferrals?: boolean; welcomeText?: string; phone?: string; patientCardCode?: string; patientForm?: PatientFormDesign }) {
-    if (!detail) return;
-    void run("update", async () => { await api("/api/admin/businesses/" + detail.business.businessId, { method: "PATCH", body: JSON.stringify({ ...changes, etag: detail.business.etag }) }); if (changes.archived !== undefined) {
+  async function updateBusiness(changes: { suspended?: boolean; billingExempt?: boolean; alertEmail?: string; logoUrl?: string; archived?: boolean; acceptReferrals?: boolean; welcomeText?: string; phone?: string; patientCardCode?: string; patientForm?: PatientFormDesign }) {
+    if (!detail) return false;
+    return run("update", async () => { await api("/api/admin/businesses/" + detail.business.businessId, { method: "PATCH", body: JSON.stringify({ ...changes, etag: detail.business.etag }) }); if (changes.archived !== undefined) {
         setNotice(changes.archived ? "Business archived. Use the Archived filter to find it." : "Business restored.");
         setSelected("");
         setLiveFilter("");
@@ -235,7 +321,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
 
   function savePatientForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    updateBusiness(patientDraft(event.currentTarget));
+    void updateBusiness(patientDraft(event.currentTarget)).then(saved => { if (saved) setPatientDirty(false); });
   }
 
   function previewPatientDraft(form: HTMLFormElement | null) {
@@ -304,8 +390,8 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     event.preventDefault(); if (!detail) return; const form = event.currentTarget; const data = new FormData(form);
     void run("invite", async () => { const result = await api<{ inviteUrl: string; email: string }>("/api/admin/businesses/" + detail.business.businessId + "/invitations", { method: "POST", body: JSON.stringify({ email: data.get("email"), role: data.get("role") }) }); form.reset(); setNotice(`Invite ready for ${result.email}. They sign in at ${result.inviteUrl}`); await loadDetail(selected); });
   }
-  function updateMember(business: BusinessSummary, member: Detail["members"][number], action: { role?: string; revoke?: boolean }) {
-    if (action.revoke && !window.confirm("Remove access for " + member.email + "?")) return;
+  async function updateMember(business: BusinessSummary, member: Detail["members"][number], action: { role?: string; revoke?: boolean }) {
+    if (action.revoke && !await confirm({ title: "Remove workspace access?", body: <p>{member.email} will lose access to {business.name} immediately.</p>, confirmLabel: "Remove access", destructive: true })) return;
     void run("team", async () => {
       await api(`/api/admin/businesses/${business.businessId}/members/${member.id}`, {
         method: "PATCH", body: JSON.stringify({ etag: member.etag, ...action }),
@@ -315,8 +401,10 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     });
   }
 
-  function updateInvitation(business: BusinessSummary, invite: Detail["invitations"][number], replace: boolean) {
-    if (!window.confirm(replace ? "Replace this invitation and invalidate its previous link?" : "Revoke this invitation?")) return;
+  async function updateInvitation(business: BusinessSummary, invite: Detail["invitations"][number], replace: boolean) {
+    if (!await confirm(replace
+      ? { title: "Resend this invitation?", body: <p>A new link is sent to {invite.email}. The previous link stops working.</p>, confirmLabel: "Resend invite" }
+      : { title: "Revoke this invitation?", body: <p>The link sent to {invite.email} stops working.</p>, confirmLabel: "Revoke invite", destructive: true })) return;
     void run("team", async () => {
       const result = await api<{ inviteUrl?: string; sent?: boolean }>(`/api/admin/businesses/${business.businessId}/invitations/${invite.id}`, {
         method: "PATCH", body: JSON.stringify({ etag: invite.etag, replace }),
@@ -326,6 +414,12 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     });
   }
 
+  useEffect(() => {
+    if (state !== "ready" || tab !== "cards" || workspaceView !== "activity" || !selected || activityBusiness === selected) return;
+    showActivity(selected);
+    // showActivity is recreated each render; loading is keyed by the route.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, tab, workspaceView, selected]);
   function showActivity(businessId: string) {
     setWorkspaceView("activity");
     setActivityBusiness("");
@@ -358,9 +452,9 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     });
   }
 
-  function updateDirectoryAccess(collection: "offices" | "partners", row: { id: string; active: boolean; etag?: string }) {
+  async function updateDirectoryAccess(collection: "offices" | "partners", row: { id: string; active: boolean; etag?: string }) {
     if (!selected || !row.etag) return;
-    if (row.active && !window.confirm("Pause intake for cards assigned to this entry? Existing records and links are retained.")) return;
+    if (row.active && !await confirm({ title: "Pause intake for this entry?", body: <p>Cards assigned to this entry stop accepting referrals. Existing records and links are retained.</p>, confirmLabel: "Pause intake", destructive: true })) return;
     void run("directory:" + row.id, async () => {
       await api(`/api/admin/businesses/${encodeURIComponent(selected)}/directory/${collection}/${encodeURIComponent(row.id)}`, {
         method: "PATCH", body: JSON.stringify({ active: !row.active, etag: row.etag }),
@@ -372,14 +466,13 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
   function toggleCard(card: AdminCard) {
     void run(card.id, async () => { await api("/api/admin/cards/" + card.id, { method: "PATCH", body: JSON.stringify({ active: !card.active, etag: card.etag }) }); await loadDetail(selected); });
   }
-  function retireCard(card: AdminCard) {
-    if (!window.confirm("Permanently retire this card? Its link and identifier stay reserved.")) return;
+  async function retireCard(card: AdminCard) {
+    if (!await confirm({ title: "Retire this card permanently?", body: <p>The card stops working. Its link and identifier stay reserved and cannot be reissued.</p>, confirmLabel: "Retire card", destructive: true })) return;
     void run(card.id, async () => {
       await api("/api/admin/cards/" + card.id, { method: "PATCH", body: JSON.stringify({ active: false, etag: card.etag, retire: true }) });
       await loadDetail(selected);
     });
   }
-  function copy(text: string) { void navigator.clipboard.writeText(text).then(() => { setCopiedText(text); setNotice("Copied."); }).catch(() => setError("Copy unavailable. Select the text to copy it manually.")); }
   function markRequestContacted(request: WalkthroughRequest) {
     void run("contact-request", async () => {
       await api("/api/admin/demo-requests/" + request.id + "/contacted", { method: "PATCH" });
@@ -388,8 +481,8 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     });
   }
 
-  function deleteRequest(request: WalkthroughRequest) {
-    if (!window.confirm(`Delete the walkthrough request from ${request.name}?`)) return;
+  async function deleteRequest(request: WalkthroughRequest) {
+    if (!await confirm({ title: "Delete this walkthrough request?", body: <p>The request from {request.name} is removed from this list.</p>, confirmLabel: "Delete request", destructive: true })) return;
     void run("delete-request", async () => {
       await api("/api/admin/demo-requests/" + request.id, { method: "DELETE" });
       setRequests(rows => rows?.filter(row => row.id !== request.id) ?? null);
@@ -406,9 +499,22 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
 
   // Every number on the open tab counts up together once its data has loaded.
   const counts = useCountSync(tab === "financial" ? stripeFinance !== null : totals !== null, tab);
-  if (state === "signin") return <main className="dashboard" id="main-content"><section className="card session-expired"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><h1>Platform admin sign-in</h1><p>Sign in with your BridgeWay admin account.</p>{signInFailed && <p role="alert">Sign-in could not be completed. Choose your admin account and try again.</p>}<a className="session-sign-in" href="/admin/login">Continue with Microsoft</a><GoogleSignIn admin /></section></main>;
-  if (state === "denied") return <main className="dashboard" id="main-content"><section className="card session-expired" role="alert"><img className="session-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={100} height={34} /><h1>Access denied</h1><p>This account is not a platform administrator.</p><p>Choose an approved BridgeWay admin account to continue.</p><a className="session-sign-in" href="/admin/login">Continue with Microsoft</a><GoogleSignIn admin /><p><a href="/staff">Go to the staff dashboard</a></p><button type="button" className="secondary" onClick={() => void signOut("/admin")}>Sign out and use another account</button></section></main>;
-  if (state === "loading") return <main className="dashboard" id="main-content" aria-busy="true"><section className="card session-check platform-loading"><p className="eyebrow">PLATFORM ADMIN</p><h1>Checking workspace access…</h1><DashboardSkeleton /><p role="status">Your admin session is being verified before the directory loads.</p>{error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(""); void loadList(); }}>Retry</button></>}</section></main>;
+  const adminProviders = <div className="bw-auth-providers"><ProviderButton provider="microsoft" admin /><GoogleSignIn admin outlined /></div>;
+  if (state === "signin") return <AuthSlab label="Platform admin sign-in" badge="Platform admin" pane={{
+    title: "Platform admin sign-in",
+    description: "Sign in with your BridgeWay admin account.",
+    body: <>{signInFailed && <p role="alert">Sign-in could not be completed. Choose your admin account and try again.</p>}{adminProviders}</>,
+    progress: { value: 0, label: "Choose your BridgeWay admin account." },
+  }} />;
+  if (state === "denied") return <AuthSlab label="Access denied" badge="Platform admin" alert pane={{
+    title: "Access denied",
+    description: "This account is not a platform administrator. Choose an approved BridgeWay admin account to continue.",
+    body: <>{adminProviders}<button type="button" className="secondary" onClick={() => void signOut("/admin")}>Sign out and use another account</button><p><a href="/staff">Go to the staff dashboard</a></p></>,
+    progress: { value: 0, label: "Choose an approved admin account." },
+  }} />;
+  if (state === "loading") return <SessionLoader badge="Platform admin" title="Checking admin access…">
+    {error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(""); void loadList(); }}>Retry</button></>}
+  </SessionLoader>;
 
   const b = detail?.business.businessId === selected ? detail.business : undefined;
   const activationSteps = b && detail ? [
@@ -420,6 +526,8 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     { label: "Referral intake", ready: b.intakeOpen === true, status: typeof b.intakeOpen === "boolean" ? b.intakeOpen ? "Open" : "Closed" : "Unavailable" },
   ] : [];
   const activationReadyCount = activationSteps.filter(step => step.ready).length;
+  // A dirty draft keeps its form instance even when other settings change the record.
+  if (b && !patientDirty) patientFormKey.current = `${b.businessId}:${b.etag}:${patientDraftVersion}`;
   const routingCard = detail?.cards.find(card => card.id === b?.patientCardCode && card.active);
   const routingOffice = detail?.offices.find(office => office.id === routingCard?.officeId);
   const effectiveLogo = b?.logoUrl || routingOffice?.logoUrl;
@@ -558,6 +666,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         </div>
       </form>
     </dialog>}
+    {confirmDialog}
     {preview?.workspace === selected && <dialog className="admin-patient-preview" aria-label="Patient form preview"
       ref={node => { if (node && !node.open) node.showModal(); }} onClose={() => setPreview(null)}>
       <form method="dialog" className="admin-preview-bar"><strong>Preview only</strong><button className="secondary">Close preview</button></form>
@@ -566,12 +675,12 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     <header className="admin-page-heading">
       <div>
         {b && tab === "cards"
-          ? <button type="button" className="admin-back-link" onClick={() => setTab("businesses")}><ArrowLeft size={15} aria-hidden="true" />Back to businesses</button>
+          ? <button type="button" className="admin-back-link" onClick={() => void navigateAdminTab("businesses")}><ArrowLeft size={15} aria-hidden="true" />Back to businesses</button>
           : <p className="eyebrow">Platform admin</p>}
         <h1 ref={pageHeading} tabIndex={-1}>{sectionTitle}</h1>
       </div>
       {tab === "cards" && <label className="business-switcher-light" htmlFor="admin-workspace">Workspace
-        <select id="admin-workspace" value={selected} disabled={Boolean(busy)} onChange={event => setSelected(event.target.value)}>
+        <select id="admin-workspace" value={selected} disabled={Boolean(busy)} onChange={event => void selectWorkspace(event.target.value)}>
           <option value="">Choose a workspace</option>
           {businesses.map(business => <option key={business.businessId} value={business.businessId}>{business.name}{businesses.some(other => other.businessId !== business.businessId && other.name.toLowerCase() === business.name.toLowerCase()) ? " / " + business.businessId.slice(-10) : ""}{business.archived ? " (archived)" : ""}</option>)}
         </select>
@@ -600,10 +709,10 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
     {tab === "website" && <section className="card" aria-labelledby="notification-health-title">
       <h2 id="notification-health-title">Referral notification failures</h2>
       {notificationError ? <p role="status">Notification status is unavailable.</p> : notificationHealth === null
-        ? <p role="status">Loading notification status?</p> : !notificationHealth.length
+        ? <p role="status">Loading notification status…</p> : !notificationHealth.length
         ? <p>No exhausted referral notifications recorded.</p>
         : <ul>{notificationHealth.map(item => <li key={item.businessId}>
-          {businesses.find(business => business.businessId === item.businessId)?.name ?? "Workspace"} ? {item.failedNotifications} failed
+          {businesses.find(business => business.businessId === item.businessId)?.name ?? "Workspace"} · {item.failedNotifications} failed
         </li>)}</ul>}
     </section>}
     {tab === "financial" && <BillingAnomalies />}
@@ -647,7 +756,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
           <p className="muted">{plan.detail}</p>
           <code title={url}>{url.replace(/^https?:\/\//, "")}</code>
           <div className="admin-signup-actions">
-            <button type="button" className="admin-primary-action" aria-label={`Copy ${plan.name} link`} onClick={() => copy(url)}>Copy link</button>
+            <CopyButton value={url} label="Copy link" name={`Copy ${plan.name} link`} copiedName={`${plan.name} link copied`} className="admin-primary-action" />
             <a className="secondary" href={plan.path} target="_blank" rel="noopener noreferrer" aria-label={`Preview ${plan.name} page (new tab)`}>Preview <ExternalLink size={14} aria-hidden="true" /></a>
           </div>
         </article>;
@@ -661,7 +770,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         <select aria-label="Filter walkthrough status" value={requestStatus} onChange={event => setRequestStatus(event.target.value)}>
           <option value="">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option>
         </select>
-        <button type="button" className="secondary" onClick={() => copy(new URL("/signup", window.location.origin).href)}>Copy signup link</button>
+        <CopyButton value={typeof window === "undefined" ? "/signup" : new URL("/signup", window.location.origin).href} label="Copy signup link" />
       </div>
       <div className="admin-table"><table className="office-table"><thead><tr><th>Received</th><th>Name</th><th>Business</th><th>Email</th><th>Phone</th><th>Notes</th><th>Status and actions</th></tr></thead><tbody>
         {(visibleRequests ?? []).map(r => <tr key={r.id}><td data-label="Received">{new Date(r.createdAt).toLocaleString()}</td><td data-label="Name">{r.name}</td><td data-label="Business">{r.businessName}</td><td data-label="Email"><a href={"mailto:" + r.email}>{r.email}</a></td><td data-label="Phone">{r.phone ? <a href={"tel:" + r.phone}>{r.phone}</a> : "—"}</td><td data-label="Notes">{r.notes || "—"}</td>
@@ -795,7 +904,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
       <div className="admin-workspace-bar">
         <nav aria-label="Workspace sections" className="admin-workspace-tabs" data-glass="segmented">
           {([["cards", "Cards"], ["offices", "Offices"], ["partners", "Partners"], ["inspection", "Inspection"], ["patient", "Patient form"], ["settings", "Business settings"], ["people", "People"], ["activity", "Activity"]] as const).map(([key, label]) =>
-            <button type="button" key={key} aria-current={workspaceView === key ? "page" : undefined} onClick={() => key === "activity" ? showActivity(b.businessId) : setWorkspaceView(key)}>
+            <button type="button" key={key} aria-current={workspaceView === key ? "page" : undefined} onClick={() => setWorkspaceView(key)}>
               {workspaceView === key && <DashboardIndicator group="admin-workspace-section" />}
               <span>{label}</span>
             </button>)}
@@ -862,15 +971,15 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
           <label className="span-two" htmlFor="card-label">Label<input id="card-label" name="label" maxLength={80} placeholder="e.g. Dr. Lee front desk"/></label>
           <button className="primary span-two" disabled={busy === "cards"}>{busy === "cards" ? "Issuing…" : "Issue card links"}</button>
         </form>
-        {issued.length > 0 && <div className="notice"><strong>Write these URLs to NFC tags:</strong>{issued.map(c => <div className="card-row" key={c.url}><div><strong>{c.label || "Card"}</strong><small>{c.url}</small></div><button className="secondary" onClick={() => copy(c.url)}>Copy</button></div>)}<button className="secondary" onClick={() => copy(issued.map(c => c.url).join("\n"))}>Copy all</button></div>}
+        {issued.length > 0 && <div className="notice"><strong>Write these URLs to NFC tags:</strong>{issued.map(c => <div className="card-row" key={c.url}><div><strong>{c.label || "Card"}</strong><small>{c.url}</small></div><CopyButton value={c.url} name={`Copy ${c.label || "card"} link`} /></div>)}<CopyButton value={issued.map(c => c.url).join("\n")} label="Copy all" /></div>}
         <div className="section-heading" style={{ marginTop: 24 }}><p className="eyebrow">ISSUED CARDS</p>{detail.cards.length > 0 && <button className="secondary" onClick={downloadCsv}>Download CSV</button>}</div>
-        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName} → {card.officeName}</strong><dl className="facts">{[["Status", card.retired ? "Retired" : card.active ? "Active" : "Inactive"], ["Link opens", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><button type="button" className="secondary v3-copy-button" onClick={() => copy(card.url)}>{copiedText === card.url ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}<span>{copiedText === card.url ? "Copied" : "Copy NFC link"}</span></button>{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}{!card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button>}{!card.active && !card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => retireCard(card)}>Retire card</button>}</div></article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
+        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName} → {card.officeName}</strong><dl className="facts">{[["Status", card.retired ? "Retired" : card.active ? "Active" : "Inactive"], ["Link opens", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><CopyButton value={card.url} label="Copy NFC link" copiedName="NFC link copied" />{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}{!card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button>}{!card.active && !card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => retireCard(card)}>Retire card</button>}</div></article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
       </section>}
-      {workspaceView === "patient" && <div className="admin-settings-grid">
+      <div className="admin-settings-grid" hidden={workspaceView !== "patient"}>
         <section className="card">
           <h2>Patient form</h2>
           <p className="muted">Saved changes apply to this workspace's NFC cards and unique patient page.</p>
-          <form key={b.businessId + ":" + b.etag} className="admin-field-stack" onSubmit={savePatientForm}>
+          <form key={patientFormKey.current} className="admin-field-stack" onSubmit={savePatientForm} onInput={() => setPatientDirty(true)} onChange={() => setPatientDirty(true)}>
             <label htmlFor="admin-patient-template">Default wording</label>
             <select id="admin-patient-template" name="template" defaultValue={b.patientForm?.template ?? "general"}>
               <option value="general">General referral</option>
@@ -917,19 +1026,20 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
             <div><dt>Routing</dt><dd>{routingCard ? routingCard.officeName + " / " + routingCard.partnerName : "Choose an active card"}</dd></div>
             <div><dt>Logo</dt><dd>{effectiveLogo ? logoCheck?.url === effectiveLogo ? (logoCheck.loaded ? "Loads" : "Could not load") : "Checking" : "Office name in text"}</dd></div>
           </dl>
-          {effectiveLogo && <img className="admin-business-logo" src={effectiveLogo} alt="Patient form logo"
+          {effectiveLogo && workspaceView === "patient" && <img className="admin-business-logo" src={effectiveLogo} alt="Patient form logo"
             referrerPolicy="no-referrer" onLoad={() => setLogoCheck({ url: effectiveLogo, loaded: true })}
             onError={event => { event.currentTarget.hidden = true; setLogoCheck({ url: effectiveLogo, loaded: false }); }} key={effectiveLogo} />}
           {routingCard && <div className="admin-patient-link">
             <p className="card-url">{patientLink}</p>
             <a href={patientLink} target="_blank" rel="noreferrer">Open patient link</a>
-            <button type="button" className="secondary" onClick={() => copy(new URL(patientLink, window.location.origin).href)}>Copy patient link</button>
+            <CopyButton value={new URL(patientLink, window.location.origin).href} label="Copy patient link" />
             <button type="button" className="secondary" disabled={Boolean(busy)} onClick={() => {
-              if (window.confirm("Unpublish this workspace's unique patient page? Existing NFC card links will stay active.")) updateBusiness({ patientCardCode: "" });
+              void confirm({ title: "Unpublish the patient page?", body: <p>The unique patient page for {b.name} stops working. Existing NFC card links stay active.</p>, confirmLabel: "Unpublish", destructive: true })
+                .then(confirmed => { if (confirmed) updateBusiness({ patientCardCode: "" }); });
             }}>Unpublish patient page</button>
           </div>}
         </section>
-      </div>}
+      </div>
       {workspaceView === "settings" && <div className="admin-settings-grid">
         <section className="card">
           <h2>Business branding</h2>
@@ -956,9 +1066,18 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
             ? <AdminStripeSubscription key={b.businessId} businessId={b.businessId} />
             : <p className="muted">No Stripe subscription linked.</p>}
           <div className="billing-actions">
-            <button className="secondary" disabled={Boolean(busy)} onClick={() => updateBusiness({ acceptReferrals: !b.acceptReferrals })}>{b.acceptReferrals ? "Turn intake off" : "Turn intake on"}</button>
-            <button className="secondary" disabled={busy === "update"} onClick={() => updateBusiness({ suspended: !b.suspended })}>{b.suspended ? "Reactivate business" : "Suspend business"}</button>
-            <button className="secondary" disabled={busy === "update"} onClick={() => updateBusiness({ billingExempt: !b.billingExempt })}>{b.billingExempt ? "Require payment" : "Mark billing exempt"}</button>
+            <button className="secondary" disabled={Boolean(busy)} onClick={() => void confirm(b.acceptReferrals
+              ? { title: `Turn intake off for ${b.name}?`, body: <p>Its NFC cards and patient page show a closed form until intake is turned back on.</p>, confirmLabel: "Turn intake off", destructive: true }
+              : { title: `Turn intake on for ${b.name}?`, body: <p>Its NFC cards and patient page start accepting referrals if billing allows.</p>, confirmLabel: "Turn intake on" })
+              .then(confirmed => { if (confirmed) updateBusiness({ acceptReferrals: !b.acceptReferrals }); })}>{b.acceptReferrals ? "Turn intake off" : "Turn intake on"}</button>
+            <button className="secondary" disabled={busy === "update"} onClick={() => void confirm(b.suspended
+              ? { title: `Reactivate ${b.name}?`, body: <p>Staff access and referral intake resume with the previous settings.</p>, confirmLabel: "Reactivate business" }
+              : { title: `Suspend ${b.name}?`, body: <p>Referral links show a closed form until BridgeWay reactivates the workspace.</p>, confirmLabel: "Suspend business", destructive: true })
+              .then(confirmed => { if (confirmed) updateBusiness({ suspended: !b.suspended }); })}>{b.suspended ? "Reactivate business" : "Suspend business"}</button>
+            <button className="secondary" disabled={busy === "update"} onClick={() => void confirm(b.billingExempt
+              ? { title: `Require payment from ${b.name}?`, body: <p>Intake opens only while the workspace has an active subscription.</p>, confirmLabel: "Require payment", destructive: true }
+              : { title: `Mark ${b.name} billing exempt?`, body: <p>The workspace stays open without a subscription. Use this for pilots and comped accounts.</p>, confirmLabel: "Mark billing exempt" })
+              .then(confirmed => { if (confirmed) updateBusiness({ billingExempt: !b.billingExempt }); })}>{b.billingExempt ? "Require payment" : "Mark billing exempt"}</button>
           </div>
           <form className="inline" onSubmit={saveAlert}><label htmlFor="admin-alert">Alert email<input id="admin-alert" name="alertEmail" type="email" maxLength={254} defaultValue={b.alertEmail} key={b.etag}/></label><button className="secondary" disabled={busy === "update"}>Save</button></form>
         </section>
@@ -966,7 +1085,8 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
           <h2>Workspace access</h2>
           <p className="muted">Archiving hides the business from the default list, blocks staff access and stops new referrals. Records and billing are preserved.</p>
           <div className="billing-actions"><button className="secondary" disabled={Boolean(busy)} onClick={() => {
-            if (window.confirm(`Archive ${b.name} and pause staff access and intake?`)) updateBusiness({ archived: true });
+            void confirm({ title: `Archive ${b.name}?`, body: <p>Staff lose access and new referrals stop. Records and billing are preserved, and you can restore the business later.</p>, confirmLabel: "Archive business", destructive: true })
+              .then(confirmed => { if (confirmed) updateBusiness({ archived: true }); });
           }}>Archive business</button>
             <button className="admin-destructive" disabled={Boolean(busy) || checkoutOpen} onClick={() => requestDeletion(b)}>Delete workspace</button>
           </div>
@@ -980,7 +1100,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
             {detail.members.map(member => {
               const lastAdmin = member.role === "Admin" && detail.members.filter(person => person.role === "Admin").length < 2;
               return <div className="card-row" key={member.id}>
-                <div><strong>{member.email}</strong><small>{member.role}{lastAdmin ? " ? Last admin" : ""}</small></div>
+                <div><strong>{member.email}</strong><small>{member.role}{lastAdmin ? " · Last admin" : ""}</small></div>
                 <div className="card-row-actions">
                   <button className="secondary" disabled={!member.id || lastAdmin || Boolean(busy)}
                     onClick={() => updateMember(b, member, { role: member.role === "Admin" ? "Staff" : "Admin" })}>
@@ -1006,7 +1126,7 @@ export default function AdminConsole({ signInFailed = false }: { signInFailed?: 
         {activityBusiness === b.businessId && (activity.length ? <ol className="admin-service-list">
           {activity.map(event => <li key={event.id}>
             <strong>{(typeof event.action === "string" && event.action.trim() ? event.action : "Activity recorded").replace(/^platform-/, "").replaceAll("-", " ")}</strong>
-            <div>{event.actor} ? <time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString()}</time></div>
+            <div>{event.actor} · <time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString()}</time></div>
           </li>)}
         </ol> : <p>No recent activity.</p>)}
       </section>}

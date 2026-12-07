@@ -13,7 +13,21 @@ public class AuditReadinessTests
         Assert.DoesNotContain("' OR true --", query.QueryText);
         Assert.DoesNotContain("TOP 501", query.QueryText);
         Assert.Equal("business-a", query.GetQueryParameters().Single(p => p.Name == "@business").Value);
-        Assert.Equal("2026-02-01T00:00:00", query.GetQueryParameters().Single(p => p.Name == "@to").Value);
+        // Received dates are Mountain Time calendar days (MST is UTC-7).
+        Assert.Equal("2026-01-01T07:00:00", query.GetQueryParameters().Single(p => p.Name == "@from").Value);
+        Assert.Equal("2026-02-01T07:00:00", query.GetQueryParameters().Single(p => p.Name == "@to").Value);
+    }
+
+    [Fact]
+    public void ReferralReceivedDatesFollowMountainDaylightSavingTime()
+    {
+        var summer = ReferralSearch.Build("business-a", null, null, null, "2026-07-01", "2026-07-01", false);
+        Assert.Equal("2026-07-01T06:00:00", summer.GetQueryParameters().Single(p => p.Name == "@from").Value);
+        Assert.Equal("2026-07-02T06:00:00", summer.GetQueryParameters().Single(p => p.Name == "@to").Value);
+        // The day clocks spring forward still ends at the next Mountain midnight.
+        var shift = ReferralSearch.Build("business-a", null, null, null, "2026-03-08", "2026-03-08", false);
+        Assert.Equal("2026-03-08T07:00:00", shift.GetQueryParameters().Single(p => p.Name == "@from").Value);
+        Assert.Equal("2026-03-09T06:00:00", shift.GetQueryParameters().Single(p => p.Name == "@to").Value);
     }
 
     [Fact]

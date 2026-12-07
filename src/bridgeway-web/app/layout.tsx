@@ -13,6 +13,7 @@ import "./liquid-materials.css";
 import "./redesign.css";
 import "./walkthrough.css";
 import "./workspace-glass.css";
+import "./auth-slab.css";
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FDFDFE" };
 

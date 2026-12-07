@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
 import Link from "next/link";
 import { api, WORKSPACE_KEY } from "../lib/api";
+import { useAuthProgress } from "./AuthSlab";
 
 import { planCopy } from "../lib/plan-copy";
 import { healthcareSpecialties, tradeSpecialties } from "../lib/business-specialties";
@@ -11,13 +12,14 @@ import { healthcareSpecialties, tradeSpecialties } from "../lib/business-special
 type Plan = "workspace" | "managed-calling";
 type SignupState = { signedIn: boolean; enabled: boolean; plans: { workspace: { amountUsd: number; available: boolean }; managedCalling: { amountUsd: number; available: boolean } } };
 
-export default function SignupForm() {
+export default function SignupForm({ embedded = false }: { embedded?: boolean }) {
   const [state, setState] = useState<SignupState>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [industry, setIndustry] = useState("");
   const [specialty, setSpecialty] = useState("");
   const [plan, setPlan] = useState<Plan>("workspace");
+  const [nameFilled, setNameFilled] = useState(false);
 
   const [attempt, setAttempt] = useState(0);
   // A plan-specific link (?plan=…) shows only that plan; /signup with no plan keeps the chooser.
@@ -42,6 +44,17 @@ export default function SignupForm() {
   }, [attempt]);
 
   const available = state?.enabled && (plan === "managed-calling" ? state.plans.managedCalling.available : state.plans.workspace.available);
+  // Drives the sign-in slab dial: plan (2), signed in (4), each required detail (+1), checkout (8).
+  const details = Number(nameFilled) + Number(Boolean(industry)) + Number(Boolean(specialty));
+  useAuthProgress(!embedded ? null
+    : busy ? { value: 8, label: "Opening Stripe checkout…" }
+    : !state ? { value: 2, label: error ? "Could not check signup availability." : "Checking plan availability…" }
+    : !available ? { value: 2, label: "Contact BridgeWay to finish setup." }
+    : !state.signedIn ? { value: 2, label: "Plan chosen. Sign in to continue." }
+    : { value: 4 + details, label: details === 3 ? "Ready for checkout." : `Signed in. ${3 - details} business ${3 - details === 1 ? "detail" : "details"} left.` });
+  const Heading = embedded ? "h2" : "h1";
+  const Wrapper = embedded ? "div" : "section";
+  const wrapperProps = embedded ? { className: "bw-signup-body" } : { className: "bw-access-card", "aria-label": "Business signup" };
 
   function choosePlan(nextPlan: Plan) {
     const url = new URL(window.location.href);
@@ -81,18 +94,19 @@ export default function SignupForm() {
   }
 
   if (fixedPlan === "corporate") return (
-    <section className="bw-access-card" aria-label="Business signup">
-      <h1>Corporate plans</h1>
+    <Wrapper {...wrapperProps}>
+      <Heading>Corporate plans</Heading>
       <p>Corporate pricing is custom. Tell us about your organization and BridgeWay will put together a quote.</p>
       <div className="bw-plan-single" id="corporate"><b>Corporate · Custom pricing</b><small>Multiple locations, custom onboarding and invoicing, arranged directly with BridgeWay.</small></div>
       <div className="bw-signup-actions"><Link className="bw-btn bw-btn-primary" href="/#walkthrough">Request a quote</Link></div>
-    </section>
+    </Wrapper>
   );
 
   const single = fixedPlan === "workspace" || fixedPlan === "managed-calling";
   return (
-    <section className="bw-access-card" aria-label="Business signup">
-      <h1>{single ? `Set up ${plan === "managed-calling" ? planCopy.managedCalling.name : planCopy.workspace.name}` : "Set up your BridgeWay account"}</h1>
+    <Wrapper {...wrapperProps}>
+      {/* Inside the sign-in slab the slab title already says "Create your account"; keep only plan-specific headings. */}
+      {(!embedded || single) && <Heading>{single ? `Set up ${plan === "managed-calling" ? planCopy.managedCalling.name : planCopy.workspace.name}` : "Set up your BridgeWay account"}</Heading>}
       <p>{single ? "Sign in, add your business details, and complete payment." : "Choose a plan, sign in, and set up your business."}</p>
         {single ? <>
           <div className="bw-plan-single">
@@ -137,7 +151,10 @@ export default function SignupForm() {
           <GoogleSignIn signup outlined plan={plan} />
         </div>
       </>}
-      {available && state?.signedIn && <form onSubmit={startCheckout} className="bw-contact-form">
+      {available && state?.signedIn && <form onSubmit={startCheckout} className="bw-contact-form" onInput={event => {
+        const name = event.currentTarget.elements.namedItem("name");
+        setNameFilled(name instanceof HTMLInputElement && name.value.trim().length >= 2);
+      }}>
 
         <label className="bw-field">Business name<input name="name" autoComplete="organization" minLength={2} maxLength={120} required /></label>
         <label className="bw-field"><span id="signup-industry-label">Industry</span>
@@ -167,6 +184,6 @@ export default function SignupForm() {
         </div>
         <button className="bw-btn bw-btn-primary bw-btn-lg" disabled={busy}>{busy ? "Opening checkout…" : "Continue to Stripe checkout →"}</button>
       </form>}
-    </section>
+    </Wrapper>
   );
 }

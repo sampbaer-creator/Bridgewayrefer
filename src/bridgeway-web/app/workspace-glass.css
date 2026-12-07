@@ -11,7 +11,13 @@
   --glass-depth: inset 0 1px 0 var(--glass-edge), 0 10px 30px rgb(36 59 90 / 9%);
   --glass-radius: 20px;
   --glass-structure: rgb(245 249 253 / 70%);
-  --glass-panel: rgb(250 252 255 / 64%);
+  /* Background visibility (0-100, set per device from the account menu or Settings).
+     0 nearly hides the photo, 100 shows the most; the default is 40. Only the wash and
+     the glass cards follow it: tables and forms keep --glass-operation for readability. */
+  --glass-visibility: var(--bw-photo-visibility, 40);
+  --glass-wash: calc(95% - var(--glass-visibility) * 0.75%);
+  --glass-wash-mid: calc(var(--glass-wash) * 0.78);
+  --glass-panel: rgb(250 252 255 / calc(74% - var(--glass-visibility) * 0.25%));
   --glass-operation: rgb(253 253 254 / 94%);
   --glass-floating: rgb(253 253 254 / 98%);
   --glass-selected: #dae5ec;
@@ -30,8 +36,12 @@
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(155deg, rgb(222 235 247 / 76%), rgb(244 240 241 / 59%) 65%, rgb(222 234 242 / 76%)),
+    linear-gradient(155deg, rgb(222 235 247 / var(--glass-wash)), rgb(244 240 241 / var(--glass-wash-mid)) 65%, rgb(222 234 242 / var(--glass-wash))),
     var(--glass-photo) var(--glass-photo-position) / cover;
+}
+
+@media (prefers-contrast: more) {
+  [data-workspace-material="glass"] { --glass-visibility: 0; }
 }
 
 @media (max-width: 760px) {
@@ -52,12 +62,13 @@ body [data-workspace-material="glass"].phase-one:is(.workspace-v3, .platform-v3)
   background: var(--glass-structure);
 }
 
+/* Data, tables and forms sit on near-opaque surfaces; glass stays in the shell, metrics and overlays. */
 body [data-workspace-material="glass"] :is([data-bw-surface="operation"], [data-bw-surface="dock"]),
-body [data-workspace-material="glass"].phase-one :is(.v3-referral-panel, [aria-labelledby="settings-title"] .v3-screen-panel, #billing .v3-screen-panel, .admin-workspace-content .card) {
+body [data-workspace-material="glass"].phase-one :is(.v3-referral-panel, .v3-screen-panel, .admin-workspace-content .card) {
   background: var(--glass-operation);
 }
 
-body [data-workspace-material="glass"].phase-one :is(dialog[open], .account-menu-panel:not([hidden])) {
+body [data-workspace-material="glass"].phase-one :is(dialog[open], .account-menu-panel:not([hidden]), .v3-chart-help-popover) {
   background: var(--glass-floating);
   color: var(--glass-navy);
   border: 1px solid var(--glass-border);
@@ -122,6 +133,9 @@ body [data-workspace-material="glass"].phase-one .v3-overview-heading h1,
 body [data-workspace-material="glass"].phase-one .staff-overview :is(.workbench-queues) h2,
 body [data-workspace-material="glass"].phase-one .v3-overview-activity .phase-metric > strong { font-family: var(--font-body); font-weight: 650; }
 body [data-workspace-material="glass"].phase-one .v3-chart-line { stroke: var(--glass-chart); }
+body [data-workspace-material="glass"].phase-one .v3-chart-line.v3-chart-opens { stroke: var(--glass-teal); }
+body [data-workspace-material="glass"].phase-one .v3-chart-area { fill: rgb(52 99 142 / 14%); }
+body [data-workspace-material="glass"].phase-one .v3-chart-point { fill: var(--glass-chart); }
 body [data-workspace-material="glass"].phase-one :is(.staff-referral-table, .office-table) { background: var(--glass-paper); }
 body [data-workspace-material="glass"].phase-one:is(.workspace-v3, .platform-v3) { transition: none; }
 
@@ -173,6 +187,7 @@ body [data-workspace-material="glass"].phase-one:is(.workspace-v3, .platform-v3)
   .workspace-v3 .workbench-queues .workbench-recent { grid-row: span 2; }
 }
 
+/* The lab overlays can use the already-blurred canvas as well. */
 body [data-workspace-material="glass"] :is([data-bw-surface="structure"], [data-bw-surface="dock"]) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -240,4 +255,5 @@ body [data-workspace-material="glass"].phase-one.workspace-v3 .staff-topbar { --
   }
   body [data-workspace-material="glass"].phase-one.platform-v3 .admin-page-heading { margin: 14px 0; padding: 12px 16px; }
 }
-body [data-workspace-material="glass"].phase-one :is(h1, h2)[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+/* Section headings take focus only so screen readers announce the new section; they are not controls. */
+body [data-workspace-material="glass"].phase-one :is(h1, h2)[tabindex="-1"]:focus { outline: none; }

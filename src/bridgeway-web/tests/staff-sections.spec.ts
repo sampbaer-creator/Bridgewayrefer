@@ -62,11 +62,12 @@ test("Analytics exposes exact monthly outcome data and reviews prior intervals",
   await page.emulateMedia({ reducedMotion: "reduce" });
   await workspace(page);
   await page.goto("/staff#office-report");
-  await expect(page.getByText("2026-11 · 5 submissions · 2 first completions")).toBeVisible();
+  const activity = page.getByRole("region", { name: "Referral activity", exact: true });
+  await expect(activity.locator(".v3-chart-controls output")).toHaveText("Nov 2026 · 5 submissions");
   await page.getByRole("button", { name: "Previous chart interval" }).click();
-  await expect(page.getByText("2026-10 · 4 submissions · 1 first completions")).toBeVisible();
-  await page.getByText("View chart data").click();
-  await expect(page.getByRole("row", { name: "2026-10 4 1" })).toBeVisible();
+  await expect(activity.locator(".v3-chart-controls output")).toHaveText("Oct 2026 · 4 submissions");
+  await activity.getByText("View chart data").click();
+  await expect(activity.getByRole("row", { name: "Oct 2026 4 6 1" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Link opens by partner" })).toContainText("8");
   await page.getByRole("button", { name: "Yearly", exact: true }).click();
   await expect(page.getByLabel("Reporting year")).toHaveValue("2026");
@@ -126,7 +127,7 @@ test("Billing invokes the existing customer portal contract", async ({ page }) =
   const writes = await workspace(page);
   await page.goto("/staff#billing");
   await expect(page.getByText("$150.00", { exact: true })).toBeVisible();
-  await expect(page.getByText("3 offices ? $50.00 per office / month")).toBeVisible();
+  await expect(page.getByText("3 offices × $50.00 per office / month")).toBeVisible();
   await expect(page.getByRole("button", { name: "Subscribe" })).toBeDisabled();
   await page.getByRole("button", { name: "Manage Billing" }).click();
   await expect(page).toHaveURL(/fixture=billing/);
