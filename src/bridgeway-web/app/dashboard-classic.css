@@ -753,3 +753,12 @@
 }
 @keyframes bw-bar-grow { from { transform: scaleY(0); } }
 #main-content .v3-report-refresh { margin-top: 16px; }
+
+/* Collapsed rail: icons only. Outranks the older rules that show group titles. */
+#main-content.staff-shell.workspace-v3.v3-rail-collapsed .staff-sidebar-nav .staff-nav-group-title { display: none; }
+#main-content.staff-shell.workspace-v3.v3-rail-collapsed .staff-sidebar .staff-sidebar-brand { display: none; }
+#main-content.staff-shell.workspace-v3.v3-rail-collapsed .v3-workspace-brand { justify-content: center; padding: 0; }
+/* On phones the workspace menu fills the screen as a sheet. */
+@media (max-width: 600px) {
+  #main-content .staff-sidebar { width: 100%; box-shadow: none; }
+}

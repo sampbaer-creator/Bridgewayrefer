@@ -188,7 +188,7 @@ test("staff see the same overview without owner setup and cannot open the owner-
   await page.goto("/staff#overview");
   await expect(page.getByRole("region", { name: "Monthly totals", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Referral activity" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Needs attention", level: 2 })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Follow-up" }).getByRole("heading", { name: "Needs attention", level: 2 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Recent referrals" })).toBeVisible();
   await expect(page.getByText("No referrals need follow-up right now.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Your NFC cards" })).toHaveCount(0);
