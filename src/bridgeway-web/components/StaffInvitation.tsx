@@ -58,15 +58,9 @@ export default function StaffInvitation({ children }: { children: ReactNode }) {
   if (invite === null) return <SessionLoader badge="Invitation" title="Opening your invitation…" />;
   if (!invite) return children;
 
-  const progress = busy ? { value: 8, label: "Joining the workspace…" }
-    : state === "signed-in" ? { value: 6, label: "Signed in. Accept to join the workspace." }
-    : state === "checking" ? { value: 2, label: "Checking your session…" }
-    : state === "unavailable" ? { value: 2, label: "Could not check your access." }
-    : { value: 2, label: "Invitation found. Sign in to accept it." };
   return <AuthSlab label="Workspace invitation" badge="Invitation" pane={{
     title: "Workspace invitation",
     description: "Sign in with the email address that received this invitation.",
-    progress,
     body: <>
       {state === "signed-out" && <div className="bw-auth-providers"><ProviderButton provider="microsoft" /><GoogleSignIn outlined /></div>}
       {state === "signed-in" && <button className="primary" disabled={busy} onClick={() => void accept()}>{busy ? "Accepting…" : "Accept invitation"}</button>}

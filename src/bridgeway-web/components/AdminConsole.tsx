@@ -16,7 +16,6 @@ import AuthSlab from "./AuthSlab";
 import AdminStripeSubscription from "./AdminStripeSubscription";
 import PatientForm from "./PatientForm";
 import AccountMenu from "./AccountMenu";
-import { useBackgroundVisibility } from "../lib/appearance";
 import { DashboardMetric } from "./DashboardMetric";
 import { signOut, type Account } from "../lib/account";
 import { api, ApiError, type PublicConfig, type PatientFormDesign } from "../lib/api";
@@ -146,7 +145,6 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
   const [deleteError, setDeleteError] = useState("");
   const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState<{ workspace: string; config: PublicConfig } | null>(null);
-  useBackgroundVisibility(); // applies the saved background setting even before a control is opened
   const [moreSectionsOpen, setMoreSectionsOpen] = useState(false);
   const detailRequest = useRef(0);
   const fail = useCallback((e: unknown) => {
@@ -509,13 +507,11 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
     title: "Platform admin sign-in",
     description: "Sign in with your BridgeWay admin account.",
     body: <>{signInFailed && <p role="alert">Sign-in could not be completed. Choose your admin account and try again.</p>}{adminProviders}</>,
-    progress: { value: 0, label: "Choose your BridgeWay admin account." },
   }} />;
   if (state === "denied") return <AuthSlab label="Access denied" badge="Platform admin" alert pane={{
     title: "Access denied",
     description: "This account is not a platform administrator. Choose an approved BridgeWay admin account to continue.",
     body: <>{adminProviders}<button type="button" className="secondary" onClick={() => void signOut("/admin")}>Sign out and use another account</button><p><a href="/staff">Go to the staff dashboard</a></p></>,
-    progress: { value: 0, label: "Choose an approved admin account." },
   }} />;
   if (state === "loading") return <SessionLoader badge="Platform admin" title="Checking admin access…">
     {error && <><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(""); void loadList(); }}>Retry</button></>}
@@ -581,8 +577,8 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
     { label: "Exempt", count: exemptBilling.length },
   ];
   const maxPipelineCount = Math.max(1, ...pipeline.map(item => item.count));
-  return <main className={`dashboard dashboard-wide admin-workspace admin-console phase-one platform-v3${railCollapsed ? " platform-rail-collapsed" : ""}`} data-workspace-material="glass" id="main-content">
-    <nav id="platform-section-navigation" data-glass="rail" className="section-nav admin-tabs" aria-label="Admin sections">
+  return <main className={`dashboard dashboard-wide admin-workspace admin-console phase-one platform-v3${railCollapsed ? " platform-rail-collapsed" : ""}`} id="main-content">
+    <nav id="platform-section-navigation" className="section-nav admin-tabs" aria-label="Admin sections">
       <div className="platform-brand">
         <a className="admin-rail-brand" href="/" aria-label="BridgeWayRefer home"><img src="/brand-logo.png" alt="" /></a>
         <button className="platform-collapse" type="button" aria-label={railCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-controls="platform-section-navigation" aria-expanded={!railCollapsed} onClick={() => setRailCollapsed(!railCollapsed)}>
@@ -605,7 +601,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       </div>
       <a className="platform-workspace-link" href="/staff" aria-label="Business workspace"><Building2 size={17} aria-hidden="true" /><span>Business workspace</span></a>
     </nav>
-    <nav data-glass="dock" className="admin-mobile-tabs" aria-label="Primary admin sections">
+    <nav className="admin-mobile-tabs" aria-label="Primary admin sections">
       {([
         ["businesses", "Business", Building2],
         ["cards", "Cards", CreditCard],
@@ -616,7 +612,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       <button type="button" aria-haspopup="dialog" aria-expanded={moreSectionsOpen} aria-current={isMobileOverflowSection ? "page" : undefined}
         onClick={() => setMoreSectionsOpen(true)}>{isMobileOverflowSection && <DashboardIndicator group="platform-dock" />}<MoreHorizontal size={20} aria-hidden="true" /><span>More</span></button>
     </nav>
-    <dialog data-glass="sheet" className="admin-more-sheet" ref={node => {
+    <dialog className="admin-more-sheet" ref={node => {
       if (!node) return;
       if (moreSectionsOpen && !node.open) node.showModal();
       if (!moreSectionsOpen && node.open) node.close();
@@ -908,7 +904,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
     </section>}
     {b && !b.archived && detail && shownTab === "cards" && <div id="admin-cards" className="admin-workspace-detail">
       <div className="admin-workspace-bar">
-        <nav aria-label="Workspace sections" className="admin-workspace-tabs" data-glass="segmented">
+        <nav aria-label="Workspace sections" className="admin-workspace-tabs">
           {([["cards", "Cards"], ["offices", "Offices"], ["partners", "Partners"], ["inspection", "Inspection"], ["patient", "Patient form"], ["settings", "Business settings"], ["people", "People"], ["activity", "Activity"]] as const).map(([key, label]) =>
             <button type="button" key={key} aria-current={workspaceView === key ? "page" : undefined} onClick={() => setWorkspaceView(key)}>
               {workspaceView === key && <DashboardIndicator group="admin-workspace-section" />}

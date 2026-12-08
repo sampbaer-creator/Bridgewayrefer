@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useMotionValue, useTransform, animate, type MotionValue } from "motion/react";
 import { CircleHelp } from "lucide-react";
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import type { Report } from "../lib/api";
 import { motionPreset, motionTiming } from "../lib/motion";
 import { useReducedMotionPreference } from "../lib/reduced-motion";
@@ -153,7 +153,7 @@ const chartMetrics = ["Submissions", "Referral link opens", "Completed referrals
 const metricFieldFor = (metric: ChartMetric) => metric === "Referral link opens" ? "opens" : metric === "Completed referrals" ? "outcomes" : "total";
 
 export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["trend"]; reportMonth: string }) {
-  const [mode, setMode] = useState<"Bars" | "Dots" | "Line">("Line");
+  const [mode, setMode] = useState<"Bars" | "Dots" | "Line">("Bars");
   const [metric, setMetric] = useState<ChartMetric>("Submissions");
   const reportIndex = Math.max(0, trend.findIndex(row => row.month === reportMonth) >= 0 ? trend.findIndex(row => row.month === reportMonth) : trend.length - 1);
   const [selection, setSelection] = useState({ reportMonth, index: reportIndex });
@@ -273,9 +273,11 @@ export function ReferralActivityChart({ trend, reportMonth }: { trend: Report["t
         {entries.map((row, i) => <circle className={`v3-chart-point${metricField === "opens" ? " v3-chart-opens" : ""}`} key={row.month} cx={x(i)} cy={y(row[metricField])} r="3" />)}
       </>}
       {hasActivity && mode !== "Line" && entries.map((row, i) => {
-        return <g key={row.month} className={"v3-chart-mark" + (metricField === "opens" ? " v3-chart-opens" : "")}>
+        const barWidth = Math.max(6, Math.min(48, spacing * .56));
+        return <g key={row.month} className={"v3-chart-mark" + (metricField === "opens" ? " v3-chart-opens" : "") + (i === index ? " is-selected" : "")}
+          style={{ "--bar-delay": `${i * 40}ms` } as CSSProperties}>
           {mode === "Bars"
-            ? <rect x={x(i) - 3} y={y(row[metricField])} width="6" height={193 - y(row[metricField])} rx="2" />
+            ? <rect x={x(i) - barWidth / 2} y={y(row[metricField])} width={barWidth} height={193 - y(row[metricField])} rx="3" />
             : <circle cx={x(i)} cy={y(row[metricField])} r="3" />}
         </g>;
       })}

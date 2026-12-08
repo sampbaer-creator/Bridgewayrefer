@@ -230,34 +230,6 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
   to { opacity: 0; transform: scaleX(0); }
 }
 
-.workspace-v3 .v3-overview-heading h1,
-.workspace-v3 .staff-overview :is(.workbench-queues) h2 {
-  font-family: Georgia, serif;
-  font-weight: 400;
-  letter-spacing: -.035em;
-}
-
-.workspace-v3 .v3-overview-heading h1 { font-size: clamp(2.5rem, 5vw, 4rem); }
-.workspace-v3 .staff-overview :is(.workbench-queues) h2 { font-size: 1.45rem; }
-
-:is(.workspace-v3, .platform-v3) .phase-metric[data-metric-tone] {
-  --metric-accent: #406576;
-  --metric-tint: var(--bw-dashboard-blue);
-  background: linear-gradient(130deg, var(--linen), var(--metric-tint));
-  border-color: color-mix(in srgb, var(--metric-accent) 28%, var(--linen));
-}
-:is(.workspace-v3 .v3-overview-activity, .platform-v3 .phase-business-summary, .platform-v3 .platform-activity) .phase-metrics {
-  gap: clamp(8px, 1vw, 14px);
-}
-:is(.workspace-v3, .platform-v3) .phase-metric[data-metric-tone="sage"] { --metric-accent: #436957; --metric-tint: var(--bw-dashboard-sage); }
-:is(.workspace-v3, .platform-v3) .phase-metric[data-metric-tone="amber"] { --metric-accent: #7a571e; --metric-tint: var(--bw-dashboard-amber); }
-:is(.workspace-v3, .platform-v3) .phase-metric[data-metric-tone="lavender"] { --metric-accent: #65547d; --metric-tint: var(--bw-dashboard-lavender); }
-.phase-metric[data-metric-tone] .bw-metric-icon {
-  color: var(--metric-accent);
-  background: var(--metric-tint);
-  border-color: color-mix(in srgb, var(--metric-accent) 28%, var(--linen));
-}
-
 .workspace-v3 .v3-partner-ranks li:nth-child(4n + 1) .v3-rank-track span { background: #527f68; }
 .workspace-v3 .v3-partner-ranks li:nth-child(4n + 2) .v3-rank-track span { background: #537d94; }
 .workspace-v3 .v3-partner-ranks li:nth-child(4n + 3) .v3-rank-track span { background: #a47b3b; }
@@ -275,8 +247,6 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
 .workspace-v3 .workbench-recent .staff-badge:is([data-referral-status="Contacted"], [data-referral-status="Scheduled"]) { background: #e7f1f6; color: #406576; }
 .workspace-v3 .workbench-recent .staff-badge[data-referral-status="Completed"] { background: #e7f1e9; color: #436957; }
 
-.platform-v3 .admin-workspace-tabs[data-glass="segmented"] { padding: 4px; }
-.platform-v3 .admin-workspace-tabs[data-glass="segmented"] button[aria-current="page"]:has(.bw-dashboard-indicator) { background: transparent; }
 .platform-v3 .v3-copy-button { display: inline-flex; align-items: center; gap: 8px; }
 .platform-v3 .v3-copy-button:has(svg.lucide-check) { background: #e7f1e9; color: #436957; }
 .platform-v3 .bw-activation-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -295,22 +265,6 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
   .platform-v3 .bw-activation-progress > span { transition: width var(--phase-transition) var(--phase-ease-out); }
 }
 
-@media (min-width: 901px) {
-  body .admin-console.phase-one.platform-v3 .section-nav.admin-tabs[data-glass="rail"] {
-    background: var(--linen);
-    border: 1px solid var(--bw-panel-line);
-    color: var(--charcoal);
-  }
-  body .admin-console.phase-one.platform-v3 .section-nav.admin-tabs :is(button, .admin-nav-group > p, .platform-workspace-link) {
-    color: var(--charcoal);
-  }
-  body .admin-console.phase-one.platform-v3 .section-nav.admin-tabs .platform-workspace-link { border-color: var(--bw-panel-line); }
-  body .admin-console.phase-one.platform-v3 .section-nav.admin-tabs :is(button, a):focus-visible { outline-color: var(--dark-teal); }
-  body .admin-console.phase-one.platform-v3 .section-nav.admin-tabs button:hover { background: var(--bw-panel-tint); }
-  body .admin-console.phase-one.platform-v3 .section-nav.admin-tabs button[aria-current="page"] { background: #e7f1f6; box-shadow: inset 2px 0 #537d94; }
-}
-
-.workspace-v3 .v3-overview-activity .phase-metric > strong { font-family: Georgia, serif; }
 
 .workspace-v3 .bw-intake-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 .bw-intake-switch > .bw-switch-track {
@@ -343,46 +297,6 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
 
 @keyframes bw-check-arrival {
   50% { transform: scale(1.12); }
-}
-
-@media (min-width: 861px) {
-  body .staff-shell.phase-one.workspace-v3 .staff-sidebar[data-glass="rail"],
-  body .admin-console.phase-one.platform-v3 .section-nav.admin-tabs[data-glass="rail"] {
-    top: 12px;
-    width: calc(100% - 12px);
-    height: calc(100dvh - 24px);
-    margin: 12px 0 12px 12px;
-    border-radius: var(--bw-panel-radius);
-    box-shadow: var(--bw-panel-shadow);
-  }
-
-  body .staff-shell.phase-one.workspace-v3 .staff-sidebar[data-glass="rail"] {
-    --dashboard-rail-text: var(--charcoal);
-    --dashboard-rail-heading: var(--charcoal);
-    background: var(--linen);
-    border: 1px solid var(--bw-panel-line);
-    color: var(--charcoal);
-  }
-
-  body .staff-shell.phase-one.workspace-v3 .staff-sidebar :is(.staff-sidebar-nav a, .v3-rail-toggle) {
-    color: var(--charcoal);
-  }
-
-  body .staff-shell.phase-one.workspace-v3 .staff-sidebar :is(a, button):focus-visible {
-    outline-color: var(--dark-teal);
-  }
-
-  /* The expanded rail places the 38px workspace select at top: 90px; keep the "Workspace" label and first link clear of it. */
-  body .staff-shell.phase-one.workspace-v3 .staff-sidebar-nav { padding-top: 30px; }
-  body .staff-shell.phase-one.workspace-v3.v3-rail-collapsed .staff-sidebar-nav { padding-top: 0; }
-
-  body .staff-shell.phase-one.workspace-v3 .staff-sidebar :is(.staff-sidebar-nav a:hover, .v3-rail-toggle:hover) {
-    background: var(--bw-panel-tint);
-  }
-
-  body .staff-shell.phase-one.workspace-v3 .staff-sidebar .staff-sidebar-nav a[aria-current="location"] {
-    background: color-mix(in srgb, var(--muted-teal) 21%, var(--linen));
-  }
 }
 
 @media (max-width: 720px) {

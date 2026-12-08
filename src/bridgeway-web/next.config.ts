@@ -7,6 +7,7 @@ const config: NextConfig = {
     return [
       { source: "/guides/nfc-referral-cards", destination: "/blog/nfc-referral-cards", permanent: true },
       { source: "/guides/:path*", destination: "/blog", permanent: true },
+      { source: "/tools/:path*", destination: "/blog", permanent: true },
       // Keyword URLs consolidate onto one real landing page instead of redirecting away from search intent.
       { source: "/industries/dental", destination: "/industries/healthcare", permanent: true },
       { source: "/referral-tracking-system", destination: "/referral-tracking-software", permanent: true },
