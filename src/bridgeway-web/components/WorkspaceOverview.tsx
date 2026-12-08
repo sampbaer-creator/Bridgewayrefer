@@ -152,7 +152,7 @@ export default function WorkspaceOverview({ report, month, onMonth, refreshing, 
       {periods && <ReceivingOfficeCounts rows={periods.monthOffices} />}
     </> : <ReceivingOfficeCounts rows={period === "Yearly" ? selectedYear?.offices ?? [] : periods?.allTimeOffices ?? []} />}
     {setup}
-    <button className="secondary v3-report-refresh" type="button" onClick={onRefresh} disabled={refreshing}>{refreshing ? "Refreshing…" : "Refresh numbers"}</button>
+    <button className="secondary v3-report-refresh" type="button" aria-label="Refresh numbers" onClick={onRefresh} disabled={refreshing}>{refreshing ? "Refreshing…" : "Refresh numbers"}</button>
     <p className="hint">Link opens include visits from NFC cards and shared referral links. {COMPLETED} count toward the month they were recorded. Older records without status history use their last recorded update.</p>
     {!!report?.invalidDates && <p className="notice">{report.invalidDates} records have invalid dates and were excluded.</p>}
   </section>;
