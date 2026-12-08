@@ -247,7 +247,7 @@ body:has(.staff-shell)>.site-header,body:has(.staff-shell)>.site-footer{display:
 .staff-content>.error-message,.staff-content>.hint[role="status"]{order:8}
 #workspace-setup{order:6}
 #inbox{order:2;margin-top:18px}
-#office-report{order:3;margin-top:18px}
+
 #management{order:7}
 .staff-content>.workspace-empty,.staff-content>.access-form{order:2}
 .staff-content>.notice{order:0}
@@ -296,7 +296,7 @@ body:has(.staff-shell)>.site-header,body:has(.staff-shell)>.site-footer{display:
 .staff-referrals>.empty{margin:0;border:0}
 .staff-sidebar-nav a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media(max-width:1100px){.staff-content{padding-inline:24px}.staff-referral-details{align-items:flex-start;flex-direction:column}}
-@media(max-width:760px){.staff-shell{display:block;min-height:100vh}.staff-sidebar{position:fixed;left:0;top:0;z-index:60;width:min(320px,86vw);min-height:100vh;transform:translateX(-105%);transition:transform .2s ease;box-shadow:12px 0 32px rgba(8, 26, 43, .2)}.staff-sidebar.is-open{transform:translateX(0)}.staff-sidebar-scrim{position:fixed;inset:0;z-index:50;display:block;visibility:hidden;border:0;background:rgba(8, 26, 43, .48);opacity:0;transition:opacity .2s ease,visibility .2s ease}.staff-sidebar-scrim.is-visible{visibility:visible;opacity:1}.staff-topbar{height:60px;padding:0 16px;justify-content:flex-start}.staff-sidebar-admin-link{display:flex}.staff-topbar-user{margin-left:auto;gap:10px;font-size:12px}.staff-topbar-user>span{max-width:35vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.staff-content{padding:20px 16px 40px}#inbox{margin-top:14px}#inbox{padding:14px 12px 10px}#inbox .section-heading{align-items:flex-start;flex-direction:column;padding:0}#inbox .section-heading>button{align-self:flex-start}.staff-inbox-controls{align-items:stretch;flex-direction:column;gap:4px}.staff-inbox-search{flex:auto;width:100%}.staff-inbox-controls .staff-inbox-filters{width:100%}.staff-referral-table{min-width:610px}.staff-referral-table thead th,.staff-referral-table tbody tr.staff-referral-primary-row th,.staff-referral-table tbody tr.staff-referral-primary-row td{padding-inline:10px}.staff-referral-details{gap:8px}.staff-referral-contact,.staff-referral-actions{gap:8px}#office-report{margin-top:14px}}
+@media(max-width:760px){.staff-shell{display:block;min-height:100vh}.staff-sidebar{position:fixed;left:0;top:0;z-index:60;width:min(320px,86vw);min-height:100vh;transform:translateX(-105%);transition:transform .2s ease;box-shadow:12px 0 32px rgba(8, 26, 43, .2)}.staff-sidebar.is-open{transform:translateX(0)}.staff-sidebar-scrim{position:fixed;inset:0;z-index:50;display:block;visibility:hidden;border:0;background:rgba(8, 26, 43, .48);opacity:0;transition:opacity .2s ease,visibility .2s ease}.staff-sidebar-scrim.is-visible{visibility:visible;opacity:1}.staff-topbar{height:60px;padding:0 16px;justify-content:flex-start}.staff-sidebar-admin-link{display:flex}.staff-topbar-user{margin-left:auto;gap:10px;font-size:12px}.staff-topbar-user>span{max-width:35vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.staff-content{padding:20px 16px 40px}#inbox{margin-top:14px}#inbox{padding:14px 12px 10px}#inbox .section-heading{align-items:flex-start;flex-direction:column;padding:0}#inbox .section-heading>button{align-self:flex-start}.staff-inbox-controls{align-items:stretch;flex-direction:column;gap:4px}.staff-inbox-search{flex:auto;width:100%}.staff-inbox-controls .staff-inbox-filters{width:100%}.staff-referral-table{min-width:610px}.staff-referral-table thead th,.staff-referral-table tbody tr.staff-referral-primary-row th,.staff-referral-table tbody tr.staff-referral-primary-row td{padding-inline:10px}.staff-referral-details{gap:8px}.staff-referral-contact,.staff-referral-actions{gap:8px}}
 @media(prefers-reduced-motion:reduce){.staff-sidebar,.staff-sidebar-scrim{transition:none}}
 
 /* Dense staff and admin views retain the same colors with readable type. */
@@ -438,7 +438,7 @@ button.primary:hover{border-color:var(--ink-blue);background:var(--ink-blue);col
 .staff-shell .staff-topbar{justify-content:space-between;padding:0 24px}
 .staff-shell .staff-topbar .staff-workspace-label{margin:0}
 .staff-shell .staff-topbar .staff-workspace-label select{width:auto;min-width:200px;max-width:50vw;margin:0;min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#FDFDFE;color:var(--ink);font-size:14px;font-weight:600}
-.staff-shell :is(#overview,#inbox,#office-report,#workspace-setup,#management,#staff-access,#billing){scroll-margin-top:76px}
+.staff-shell :is(#overview,#inbox,#workspace-setup,#management,#staff-access,#billing){scroll-margin-top:76px}
 @media(max-width:760px){
   .staff-shell .staff-sidebar{width:min(260px,82vw);height:100vh;padding:16px 12px;align-items:stretch;background:#FDFDFE}
   .staff-shell .staff-sidebar-brand{display:flex;width:auto;gap:10px;align-items:center;justify-content:flex-start;height:44px;padding:0 6px;font-weight:700;font-size:18px}
@@ -2250,17 +2250,6 @@ body:not([data-bw-session="signed-in"]) .header-signout { display: none; }
 .bw-auth-provider.is-pending { visibility: hidden; }
 
 /* Background visibility control (account menu and staff Settings). */
-.bw-background-control{display:grid;gap:6px;padding:8px 10px;font-size:13px}
-.bw-background-control-label{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.bw-background-control-label label{color:var(--navy);font-weight:600}
-.bw-background-control-label output{color:var(--muted);font-variant-numeric:tabular-nums}
-.bw-background-control input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--glass-chart,#34638e);cursor:pointer}
-.bw-background-control-foot{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.bw-background-control-foot small{color:var(--muted);font-size:12px;line-height:1.35}
-.bw-background-reset{flex:none;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--navy);font:inherit;font-size:12px;cursor:pointer}
-.bw-background-reset:disabled{opacity:.5;cursor:default}
-.bw-background-reset:focus-visible,.bw-background-control input[type=range]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media (pointer:coarse){.bw-background-control input[type=range]{min-height:44px}.bw-background-reset{min-height:44px}}
 
 @media (prefers-reduced-motion: reduce) {
   .public-header .mobile-menu { transition: opacity var(--bw-motion-feedback) linear; }

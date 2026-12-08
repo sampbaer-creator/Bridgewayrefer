@@ -67,7 +67,6 @@
 .workspace-v3 #inbox .staff-referral-meta { margin-block: 3px; }
 .workspace-v3 .v3-referral-panel .empty { padding: 18px 14px; border-top: 1px solid var(--v3-line); }
 
-.workspace-v3 #office-report { margin: 0; }
 .workspace-v3 .v3-report-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; }
 .workspace-v3 .v3-report-heading .icon-button { min-width: 38px; min-height: 38px; border: 1px solid var(--v3-line); border-radius: 9px; background: var(--v3-paper); }
 .workspace-v3 .v3-outcomes > header { display: flex; align-items: start; justify-content: space-between; gap: 10px; }

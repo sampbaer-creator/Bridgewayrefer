@@ -4,7 +4,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
 import Link from "next/link";
 import { api, WORKSPACE_KEY } from "../lib/api";
-import { useAuthProgress } from "./AuthSlab";
 
 import { planCopy } from "../lib/plan-copy";
 import { healthcareSpecialties, tradeSpecialties } from "../lib/business-specialties";
@@ -19,7 +18,6 @@ export default function SignupForm({ embedded = false }: { embedded?: boolean })
   const [industry, setIndustry] = useState("");
   const [specialty, setSpecialty] = useState("");
   const [plan, setPlan] = useState<Plan>("workspace");
-  const [nameFilled, setNameFilled] = useState(false);
 
   const [attempt, setAttempt] = useState(0);
   // A plan-specific link (?plan=…) shows only that plan; /signup with no plan keeps the chooser.
@@ -44,14 +42,6 @@ export default function SignupForm({ embedded = false }: { embedded?: boolean })
   }, [attempt]);
 
   const available = state?.enabled && (plan === "managed-calling" ? state.plans.managedCalling.available : state.plans.workspace.available);
-  // Drives the sign-in slab dial: plan (2), signed in (4), each required detail (+1), checkout (8).
-  const details = Number(nameFilled) + Number(Boolean(industry)) + Number(Boolean(specialty));
-  useAuthProgress(!embedded ? null
-    : busy ? { value: 8, label: "Opening Stripe checkout…" }
-    : !state ? { value: 2, label: error ? "Could not check signup availability." : "Checking plan availability…" }
-    : !available ? { value: 2, label: "Contact BridgeWay to finish setup." }
-    : !state.signedIn ? { value: 2, label: "Plan chosen. Sign in to continue." }
-    : { value: 4 + details, label: details === 3 ? "Ready for checkout." : `Signed in. ${3 - details} business ${3 - details === 1 ? "detail" : "details"} left.` });
   const Heading = embedded ? "h2" : "h1";
   const Wrapper = embedded ? "div" : "section";
   const wrapperProps = embedded ? { className: "bw-signup-body" } : { className: "bw-access-card", "aria-label": "Business signup" };
@@ -151,10 +141,7 @@ export default function SignupForm({ embedded = false }: { embedded?: boolean })
           <GoogleSignIn signup outlined plan={plan} />
         </div>
       </>}
-      {available && state?.signedIn && <form onSubmit={startCheckout} className="bw-contact-form" onInput={event => {
-        const name = event.currentTarget.elements.namedItem("name");
-        setNameFilled(name instanceof HTMLInputElement && name.value.trim().length >= 2);
-      }}>
+      {available && state?.signedIn && <form onSubmit={startCheckout} className="bw-contact-form">
 
         <label className="bw-field">Business name<input name="name" autoComplete="organization" minLength={2} maxLength={120} required /></label>
         <label className="bw-field"><span id="signup-industry-label">Industry</span>

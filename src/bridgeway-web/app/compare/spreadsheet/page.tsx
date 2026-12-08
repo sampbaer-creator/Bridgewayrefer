@@ -18,7 +18,7 @@ export default function Page() {
     <JsonLd data={breadcrumbJsonLd([["Compare", "/compare/spreadsheet"]])} />
     <article className="bw-doc">
       <h1>BridgeWay vs. a referral tracking spreadsheet</h1>
-      <p>A spreadsheet is a good place to start. Our <a href="/tools/referral-tracker">free referral tracker template</a> is one. Here&apos;s where teams usually outgrow it.</p>
+      <p>A spreadsheet is a good place to start. Here&apos;s where teams usually outgrow it.</p>
       <div className="bw-table-scroll"><table className="bw-compare-table">
         <thead><tr><th scope="col">What matters</th><th scope="col">Spreadsheet</th><th scope="col">BridgeWay</th></tr></thead>
         <tbody>{rows.map(([label, sheet, bridgeway]) => <tr key={label}><th scope="row">{label}</th><td data-label="Spreadsheet">{sheet}</td><td data-label="BridgeWay">{bridgeway}</td></tr>)}</tbody>

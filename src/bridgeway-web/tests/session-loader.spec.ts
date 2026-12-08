@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// First open and refresh show a porcelain session check that matches the sign-in slab,
-// then settle into the sign-in slab without a change of style.
+// First open and refresh show a session check in the same split card as sign-in,
+// then settle into the sign-in card without a change of style.
 
 const loader = (page: Page) => page.getByRole("region", { name: "Checking your session" });
 
@@ -13,7 +13,7 @@ async function holdStaffSession(page: Page) {
   return release;
 }
 
-test("the staff session check uses the slab and hands over to sign-in", async ({ page }) => {
+test("the staff session check uses the sign-in card and hands over to sign-in", async ({ page }) => {
   const release = await holdStaffSession(page);
   await page.goto("/staff");
   await expect(loader(page)).toBeVisible();
@@ -29,7 +29,7 @@ test("the staff session check uses the slab and hands over to sign-in", async ({
   const slab = page.getByRole("alert", { name: "Session ended" });
   await expect(slab.getByRole("link", { name: "Sign in with Microsoft" })).toBeVisible();
   await expect(loader(page)).toHaveCount(0);
-  // Same porcelain slab in the same place: only the contents change.
+  // Same card in the same place: only the contents change.
   const after = (await slab.boundingBox())!;
   expect(Math.abs(after.x - box.x)).toBeLessThan(2);
   expect(Math.abs(after.width - box.width)).toBeLessThan(2);
@@ -47,7 +47,7 @@ test("a slow check offers a refresh", async ({ page }) => {
   await expect(loader(page).getByRole("link", { name: "Sign in again instead" })).toHaveAttribute("href", "/sign-in");
 });
 
-test("the admin check keeps its error and Retry in the slab", async ({ page }) => {
+test("the admin check keeps its error and Retry in the card", async ({ page }) => {
   let down = true;
   await page.route("**/api/admin/**", route => down
     ? route.fulfill({ status: 503, json: { error: "Admin service is unavailable." } })
@@ -84,7 +84,7 @@ test.describe("without a session cookie", () => {
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("the dial rests instead of spinning", async ({ page }) => {
+  test("the spinner rests instead of turning", async ({ page }) => {
     await holdStaffSession(page);
     await page.goto("/staff");
     await expect(loader(page)).toBeVisible();

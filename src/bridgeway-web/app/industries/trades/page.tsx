@@ -18,6 +18,6 @@ export default function Page() {
     <p>For example, when a realtor recommends your team to a new homeowner, the homeowner can tap that realtor’s card to request an estimate. Your office sees the realtor in the inbox and can record the next step after reaching the homeowner.</p>
     <h2>Start with five referring partners</h2>
     <p>Choose five partners who already send you work, test one card or link for each, and agree who will call new requests. At the end of the first month, compare requests by partner and review which ones became a quote or a booked job.</p>
-    <p><a href="/blog/contractor-referral-program">Read how to run a contractor referral program</a> or <a href="/tools/referral-roi">estimate your referral value</a>.</p>
+    <p><a href="/blog/contractor-referral-program">Read how to run a contractor referral program</a> or <a href="/how-it-works">see how BridgeWay works</a>.</p>
   </article></main>;
 }

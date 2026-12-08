@@ -1,16 +1,14 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { Check, Inbox, Radio, Users } from "lucide-react";
 import { useReducedMotionPreference } from "../lib/reduced-motion";
 import { DashboardCount, DashboardIndicator, ReferralActivityChart } from "./DashboardMotion";
-import { DashboardMetric } from "./DashboardMetric";
 import { motionPreset } from "../lib/motion";
 import type { OfficeCounts, PeriodPoint, Report } from "../lib/api";
 
 const monthAbbreviation = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 const monthLong = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-/** One name for the metric everywhere in Analytics. */
+/** One name for the metric everywhere on the Overview. */
 const COMPLETED = "Completed referrals";
 
 function chartMonth(month: string) {
@@ -70,11 +68,16 @@ type Props = {
   compact: boolean;
   onRefresh: () => void;
   availableMonths?: string[];
-  /** Workspace and period: KPI changes animate only within one scope. */
-  scope?: string;
+  /** The monthly KPI cards. */
+  metrics: ReactNode;
+  /** Follow-up cards shown under the chart in every period. */
+  queues?: ReactNode;
+  /** Setup steps for a new workspace, shown last. */
+  setup?: ReactNode;
 };
 
-export default function OfficeReport({ report, month, onMonth, refreshing, onRefresh, compact, availableMonths = report?.availableMonths || [], scope }: Props) {
+/** The staff home page: KPI cards, the activity chart, follow-up queues and the partner breakdown. */
+export default function WorkspaceOverview({ report, month, onMonth, refreshing, onRefresh, compact, availableMonths = report?.availableMonths || [], metrics, queues, setup }: Props) {
   const rows = report?.offices || [];
   const selectedIndex = availableMonths.indexOf(month || report?.month || "");
   const openRanks = rows.filter(row => row.officeId !== "direct" && row.opens > 0).sort((a, b) => b.opens - a.opens);
@@ -90,14 +93,13 @@ export default function OfficeReport({ report, month, onMonth, refreshing, onRef
   const scopeLabel = period === "All time" ? "All time"
     : period === "Yearly" ? selectedYear?.label ?? ""
       : report?.monthLabel ?? (month ? monthLong.format(new Date(month + "-15T12:00:00Z")) : "");
-  const status = report ? "ready" as const : refreshing ? "loading" as const : "unavailable" as const;
   const totals = rows.reduce((sum, row) => ({ count: sum.count + row.count, outcomes: sum.outcomes + row.outcomes, opens: sum.opens + row.opens }), { count: 0, outcomes: 0, opens: 0 });
 
-  return <section id="office-report" className="report-section v3-report" aria-labelledby="report-title">
+  return <section id="overview" className="staff-overview report-section v3-report" aria-labelledby="overview-title">
     <header className="v3-section-heading v3-report-heading">
-      <div className="v3-report-title"><h1 id="report-title" tabIndex={-1}>Analytics</h1><p>{scopeLabel ? `${scopeLabel} · Mountain Time` : "Mountain Time"}</p></div>
+      <div className="v3-report-title"><h1 id="overview-title" tabIndex={-1}>Overview</h1><p>{scopeLabel ? `${scopeLabel} · Mountain Time` : "Mountain Time"}</p></div>
       <div className="v3-report-toolbar">
-        {periods && <div className="chart-switch" data-glass="segmented" role="group" aria-label="Reporting period">
+        {periods && <div className="chart-switch" role="group" aria-label="Reporting period">
           {(["Monthly", "Yearly", "All time"] as const).map(value => <button key={value} type="button" aria-pressed={period === value} onClick={() => setPeriod(value)}>{period === value && <DashboardIndicator group="report-period" />}<span>{value}</span></button>)}
         </div>}
         {/* Fixed-size slot: switching periods never moves the period buttons or the page. */}
@@ -113,51 +115,45 @@ export default function OfficeReport({ report, month, onMonth, refreshing, onRef
         </div>
       </div>
     </header>
-    {period !== "Monthly" ? <>
-      <section className="v3-screen-panel v3-outcomes" aria-labelledby="v3-outcome-title">
-        <h2 id="v3-outcome-title">Referral outcomes over time</h2>
-        <p>{period === "All time" ? `Submissions and ${COMPLETED.toLowerCase()} by year` : `Submissions and ${COMPLETED.toLowerCase()} by month`}</p>
-        {chart.length ? <OutcomeChart key={period + (selectedYear?.label ?? "")} trend={chart} compact={compact} /> : <p role="status">No activity to report.</p>}
+    {period === "Monthly" ? <>
+      <section className="phase-metrics v3-report-metrics" aria-label="Monthly totals">{metrics}</section>
+      <section className="v3-screen-panel v3-activity-panel" aria-labelledby="overview-activity-title">
+        <h2 id="overview-activity-title">Referral activity</h2><p>By event month</p>
+        {!report
+          ? <p className="staff-chart-empty" role="status">{refreshing ? "Loading monthly activity…" : "Monthly activity is not available."}</p>
+          : !report.trend?.length
+            ? <p className="staff-chart-empty">No monthly activity to display.</p>
+            : <ReferralActivityChart key={report.month} trend={report.trend} reportMonth={report.month} />}
       </section>
-      <ReceivingOfficeCounts rows={period === "Yearly" ? selectedYear?.offices ?? [] : periods?.allTimeOffices ?? []} />
-    </> : <>
-    <section className="phase-metrics v3-report-metrics" aria-label="Monthly totals">
-      <DashboardMetric label="Submissions" tone="sage" icon={Inbox} value={report?.total} status={status} scope={scope} primary>
-        {report && (report.hasSubmissions ? `${report.previousTotal} in the previous month` : "No submissions this month")}
-      </DashboardMetric>
-      <DashboardMetric label={COMPLETED} tone="lavender" icon={Check} value={report?.outcomes} status={status} scope={scope}>Counted in the month recorded</DashboardMetric>
-      <DashboardMetric label="Referral link opens" tone="blue" icon={Radio} value={report?.linkOpens} status={status} scope={scope}>Counted separately from submissions</DashboardMetric>
-      <DashboardMetric label="Referring partners" tone="amber" icon={Users} value={report?.referringOffices} status={status} scope={scope}>Partners with submissions</DashboardMetric>
-    </section>
-    <section className="v3-screen-panel v3-activity-panel" aria-labelledby="analytics-activity-title">
-      <h2 id="analytics-activity-title">Referral activity</h2><p>By event month</p>
-      {!report
-        ? <p className="staff-chart-empty" role="status">{refreshing ? "Loading monthly activity…" : "Monthly activity is not available."}</p>
-        : !report.trend?.length
-          ? <p className="staff-chart-empty">No monthly activity to display.</p>
-          : <ReferralActivityChart key={report.month} trend={report.trend} reportMonth={report.month} />}
-    </section>
-    <div className="v3-screen-pair v3-analytics-pair">
-      <section className="v3-screen-panel" aria-labelledby="v3-partner-outcomes">
-        <h2 id="v3-partner-outcomes">Referring partners</h2><p>Activity in the selected month</p>
-        {rows.length ? <div className="table-scroll"><table className="office-table">
-          <thead><tr><th scope="col">Partner</th><th scope="col">Submissions</th><th scope="col">{COMPLETED}</th><th scope="col">Link opens</th></tr></thead>
-          <tbody>{rows.map(row => <tr key={row.officeId}><th scope="row">{row.name}{!row.active && " (inactive)"}</th><td>{row.count}</td><td>{row.outcomes}</td><td>{row.opens}</td></tr>)}</tbody>
-          <tfoot><tr><th scope="row">Total</th><td>{totals.count}</td><td>{totals.outcomes}</td><td>{totals.opens}</td></tr></tfoot>
-        </table></div> : <p className="staff-chart-empty">{refreshing ? "Loading referring partners…" : "No partner breakdown available."}</p>}
-      </section>
-      <section className="v3-screen-panel" aria-labelledby="v3-open-ranks">
-        <h2 id="v3-open-ranks">Link opens by partner</h2><p>Card referral link visits during the period</p>
-        {openRanks.length ? <ul className="v3-partner-ranks">{openRanks.map(row => <li key={row.officeId}>
-          <div><span>{row.name}</span><b><DashboardCount value={row.opens} /></b></div>
-          <div className="v3-rank-track" aria-hidden="true"><span style={{width: `${row.opens / openRanks[0].opens * 100}%`}} /></div>
-        </li>)}</ul> : <p className="staff-chart-empty">{refreshing ? "Loading link opens…" : "No partner link opens in this period."}</p>}
-      </section>
-    </div>
-    {periods && <ReceivingOfficeCounts rows={periods.monthOffices} />}
-    <button className="secondary v3-report-refresh" type="button" onClick={onRefresh} disabled={refreshing} aria-label="Refresh analytics">{refreshing ? "Refreshing…" : "Refresh analytics"}</button>
+    </> : <section className="v3-screen-panel v3-outcomes" aria-labelledby="v3-outcome-title">
+      <h2 id="v3-outcome-title">Referral outcomes over time</h2>
+      <p>{period === "All time" ? `Submissions and ${COMPLETED.toLowerCase()} by year` : `Submissions and ${COMPLETED.toLowerCase()} by month`}</p>
+      {chart.length ? <OutcomeChart key={period + (selectedYear?.label ?? "")} trend={chart} compact={compact} /> : <p role="status">No activity to report.</p>}
+    </section>}
+    {queues}
+    {period === "Monthly" ? <>
+      <div className="v3-screen-pair v3-analytics-pair">
+        <section className="v3-screen-panel" aria-labelledby="v3-partner-outcomes">
+          <h2 id="v3-partner-outcomes">Referring partners</h2><p>Activity in the selected month</p>
+          {rows.length ? <div className="table-scroll"><table className="office-table">
+            <thead><tr><th scope="col">Partner</th><th scope="col">Submissions</th><th scope="col">{COMPLETED}</th><th scope="col">Link opens</th></tr></thead>
+            <tbody>{rows.map(row => <tr key={row.officeId}><th scope="row">{row.name}{!row.active && " (inactive)"}</th><td>{row.count}</td><td>{row.outcomes}</td><td>{row.opens}</td></tr>)}</tbody>
+            <tfoot><tr><th scope="row">Total</th><td>{totals.count}</td><td>{totals.outcomes}</td><td>{totals.opens}</td></tr></tfoot>
+          </table></div> : <p className="staff-chart-empty">{refreshing ? "Loading referring partners…" : "No partner breakdown available."}</p>}
+        </section>
+        <section className="v3-screen-panel" aria-labelledby="v3-open-ranks">
+          <h2 id="v3-open-ranks">Link opens by partner</h2><p>Card referral link visits during the period</p>
+          {openRanks.length ? <ul className="v3-partner-ranks">{openRanks.map(row => <li key={row.officeId}>
+            <div><span>{row.name}</span><b><DashboardCount value={row.opens} /></b></div>
+            <div className="v3-rank-track" aria-hidden="true"><span style={{width: `${row.opens / openRanks[0].opens * 100}%`}} /></div>
+          </li>)}</ul> : <p className="staff-chart-empty">{refreshing ? "Loading link opens…" : "No partner link opens in this period."}</p>}
+        </section>
+      </div>
+      {periods && <ReceivingOfficeCounts rows={periods.monthOffices} />}
+    </> : <ReceivingOfficeCounts rows={period === "Yearly" ? selectedYear?.offices ?? [] : periods?.allTimeOffices ?? []} />}
+    {setup}
+    <button className="secondary v3-report-refresh" type="button" onClick={onRefresh} disabled={refreshing}>{refreshing ? "Refreshing…" : "Refresh numbers"}</button>
     <p className="hint">Link opens include visits from NFC cards and shared referral links. {COMPLETED} count toward the month they were recorded. Older records without status history use their last recorded update.</p>
     {!!report?.invalidDates && <p className="notice">{report.invalidDates} records have invalid dates and were excluded.</p>}
-    </>}
   </section>;
 }

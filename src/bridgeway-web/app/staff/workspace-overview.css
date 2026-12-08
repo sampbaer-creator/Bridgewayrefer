@@ -178,24 +178,6 @@ html:has(.workspace-v3) { scrollbar-gutter: auto; }
   max-width: 1540px;
   padding: 27px var(--v3-gutter) 38px;
 }
-.workspace-v3 .v3-overview-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-.workspace-v3 .v3-overview-heading h1 {
-  margin: 3px 0 7px;
-  font-size: var(--phase-title);
-  font-weight: 680;
-  line-height: 1.08;
-  letter-spacing: -.045em;
-}
-.workspace-v3 :is(.v3-overview-heading) p {
-  margin: 0;
-  color: var(--v3-ink);
-}
 .workspace-v3 .v3-report-period {
   display: flex;
   align-items: center;
@@ -407,7 +389,6 @@ html:has(.workspace-v3) { scrollbar-gutter: auto; }
 }
 @media (max-width: 600px) {
   .staff-shell.phase-one.workspace-v3 { --v3-gutter: 12px; }
-  .workspace-v3 .v3-overview-heading { align-items: start; flex-direction: column; margin-bottom: 15px; }
   .workspace-v3 .v3-report-period :is(span, select) { min-height: 37px; }
   .workspace-v3 .phase-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace-v3 .phase-metric { min-height: 117px; padding: 13px; }

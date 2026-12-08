@@ -54,7 +54,7 @@ for (const width of [390, 1440]) {
   });
 }
 
-test("platform dock keeps its selection marker and keeps records outside its material", async ({ page }) => {
+test("platform dock keeps its selection marker and stays a plain bar", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 820 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/api/admin/**", route => {
@@ -73,9 +73,8 @@ test("platform dock keeps its selection marker and keeps records outside its mat
   await expect(finance).toHaveAttribute("aria-current", "page");
   await expect(finance.locator(".bw-dashboard-indicator")).toHaveCount(1);
   await expect(businesses.locator(".bw-dashboard-indicator")).toHaveCount(0);
-  const chrome = await dock.evaluate(element => getComputedStyle(element).backdropFilter);
-  // The dock is frosted dark glass over the photo.
-  expect(chrome).toMatch(/blur/);
+  // The dock is a plain white bar: no frosted glass.
+  expect(await dock.evaluate(element => getComputedStyle(element).backdropFilter)).toBe("none");
   await expect(page.locator("main canvas")).toHaveCount(0);
 });
 

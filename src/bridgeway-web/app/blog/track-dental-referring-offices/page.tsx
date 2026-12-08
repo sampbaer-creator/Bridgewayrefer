@@ -21,9 +21,8 @@ export default function Page() {
     <p>Referring dentists keep sending patients to practices that tell them what happened. A short monthly note (&quot;we saw four of your patients, thank you&quot;) builds more loyalty than lunch-and-learns alone.</p>
     <h2>Tools that help</h2>
     <ul>
-      <li><a href="/tools/referral-tracker">Free referral tracking spreadsheet</a> to start today</li>
-      <li><a href="/tools/referral-rate">Referral rate calculator</a> to see how many card taps become requests</li>
-      <li><a href="/referring-office-tracking">BridgeWay referring office tracking</a> when the spreadsheet stops keeping up</li>
+      <li><a href="/blog/nfc-referral-cards">NFC referral cards</a> so each office&apos;s referrals are recorded automatically</li>
+      <li><a href="/referring-office-tracking">BridgeWay referring office tracking</a> when a spreadsheet stops keeping up</li>
     </ul>
   </article></main>;
 }

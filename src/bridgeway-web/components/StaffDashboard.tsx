@@ -1,26 +1,24 @@
 "use client";
-import { CountSync, DashboardIndicator, ReferralActivityChart, useCountSync } from "./DashboardMotion";
+import { CountSync, DashboardIndicator, useCountSync } from "./DashboardMotion";
 import { SessionLoader } from "./SessionLoader";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { motionPreset } from "../lib/motion";
 import { motion, AnimatePresence } from "motion/react";
 import { useReducedMotionPreference } from "../lib/reduced-motion";
 import { useSectionExit } from "../lib/section-exit";
-import { ChartNoAxesCombined, Check, Clock3, CreditCard, Ellipsis, Inbox, LayoutDashboard, LogOut, Network, Radio, Settings, Shield, Users, WandSparkles, type LucideIcon } from "lucide-react";
+import { Check, Clock3, CreditCard, Ellipsis, Inbox, LayoutDashboard, LogOut, Network, Radio, Settings, Shield, Users, type LucideIcon } from "lucide-react";
 import AccountMenu from "./AccountMenu";
 import AuthSlab from "./AuthSlab";
 import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
-import { useBackgroundVisibility } from "../lib/appearance";
-import { DashboardMetric } from "./DashboardMetric";
+import { DashboardMetric, MetricChange } from "./DashboardMetric";
 import { signOut as sharedSignOut, type Account } from "../lib/account";
 import { api, ApiError, statuses, WORKSPACE_KEY, type Alerts, type Business, type Partner, type Referral, type ReferralHistory, type ReferralTotals, type Report, type PublicConfig } from "../lib/api";
 import FollowUpEditor from "./FollowUpEditor";
 import { isOverdue as overdueReferral } from "../lib/follow-up";
 import StaffInvitation from "./StaffInvitation";
-import OfficeReport from "./OfficeReport";
+import WorkspaceOverview from "./WorkspaceOverview";
 import PatientForm from "./PatientForm";
 import { CopyButton } from "./CopyButton";
-import { BackgroundVisibilityControl } from "./BackgroundVisibilityControl";
 import { useConfirm } from "./ConfirmDialog";
 import { markSession, rememberReturn, restoreReturn, useHistoryDismiss } from "../lib/navigation";
 
@@ -38,12 +36,9 @@ type Invitation = { id: string; email: string; role: string; state: string; expi
 type Session = { testMode?: boolean; businessId?: string | null; role: string; businesses: Business[]; account?: Account; platformAdmin?: boolean };
 
 const NAV_ICONS: Record<string, LucideIcon> = {
-  cards: Radio,
   settings: Settings,
   overview: LayoutDashboard,
   inbox: Inbox,
-  analytics: ChartNoAxesCombined,
-  setup: WandSparkles,
   management: Network,
   access: Users,
   billing: CreditCard,
@@ -97,7 +92,6 @@ export default function StaffPage({ signedOut = false }: { signedOut?: boolean }
 /** signedOut: the server saw no session cookie, so open on sign-in instead of the session check. */
 function StaffDashboard({ signedOut }: { signedOut: boolean }) {
   const [preview, setPreview] = useState<{ workspace: string; config: PublicConfig } | null>(null);
-  useBackgroundVisibility(); // applies the saved background setting even before a control is opened
   const [referrals, setReferrals] = useState<Referral[]>([]), [partners, setPartners] = useState<Partner[]>([]), [cards, setCards] = useState<CardLink[]>([]), [members, setMembers] = useState<Member[]>([]);
   const [businesses, setBusinesses] = useState<Business[]>([]), [profile, setProfile] = useState<BusinessProfile | null>(null), [billing, setBilling] = useState<Billing | null>(null), [invitations, setInvitations] = useState<Invitation[]>([]), [alerts, setAlerts] = useState<Alerts | null>(null), [report, setReport] = useState<Report | null>(null);
   const [month, setMonth] = useState(""), [workspace, setWorkspace] = useState(""), [partnerFilter, setPartnerFilter] = useState(""), [query, setQuery] = useState(""), [fromDate, setFromDate] = useState(""), [toDate, setToDate] = useState("");
@@ -232,7 +226,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
       } catch (e) {
         if (current()) {
           if (e instanceof ApiError && (e.status === 401 || e.status === 403)) handleError(e);
-          else setError(e instanceof Error ? e.message : "Analytics could not be loaded. The inbox remains available.");
+          else setError(e instanceof Error ? e.message : "Overview numbers could not be loaded. The inbox remains available.");
         }
       }
     } catch (e) { if (current()) handleError(e); }
@@ -439,9 +433,10 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
   useEffect(() => {
     function syncView() {
       let section = window.location.hash.slice(1);
-      const sharedViews = ["overview", "inbox", "office-report"];
+      const sharedViews = ["overview", "inbox"];
       const adminViews = ["network", "settings", "staff-access", "billing"];
-      if (section === "workspace-setup") {
+      // Analytics was merged into the Overview; old links and bookmarks land there.
+      if (["workspace-setup", "office-report", "analytics"].includes(section)) {
         section = "overview";
         window.history.replaceState(window.history.state, "", "#overview");
       }
@@ -496,8 +491,8 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
   );
   const hasFilters = Boolean(query.trim() || partnerFilter || officeFilter || statusFilter || ownerFilter || due || fromDate || toDate || unresolvedOnly || attentionOnly);
   const needsAttentionTotal = totals?.needsAttention ?? null;
-  // Overview and Analytics count up together once their numbers have loaded, and again for each new month.
-  const counts = useCountSync(activeSection === "overview" ? !!selectedReport && totals !== null : !!selectedReport,
+  // The Overview counts up once its numbers have loaded, and again for each new month.
+  const counts = useCountSync(!!selectedReport && totals !== null,
     `${activeSection}:${selectedReport?.month ?? month}`);
   const previousTotal = selectedReport?.previousTotal;
   const referralChange = selectedReport && typeof previousTotal === "number" ? selectedReport.total - previousTotal : null;
@@ -510,7 +505,6 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
     title: session === "expired" ? "Please sign in again" : "Access denied",
     description: session === "expired" ? "Your session has ended. Sign in to continue where you left off." : "Your account does not have access to this workspace. Contact its administrator, or sign in with another account.",
     body: staffProviders,
-    progress: { value: 0, label: session === "expired" ? "Signed out. Choose your account to continue." : "Choose an account with access to this workspace." },
   }} />;
   if (session === "loading") return (
     <SessionLoader badge="Staff access">
@@ -521,7 +515,6 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
     title: "Invitation required",
     description: "You are signed in, but this account has no workspace yet. Ask your workspace administrator to invite the email you sign in with.",
     body: <><a className="bw-slab-button" href="/sign-in">Try another sign-in</a></>,
-    progress: { value: 4, label: "Signed in. Waiting for a workspace invitation." },
   }} />;
 
   function closeReferralDetails(dialog: HTMLDialogElement | null) {
@@ -570,10 +563,11 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
       window.location.hash = "staff-access";
       setSidebarOpen(false);
     } }] : []} />;
-  const sectionName = ({ overview: "Overview", inbox: "Referrals", "office-report": "Analytics", network: "Network", billing: "Billing", settings: "Settings", "staff-access": "Team" } as Record<string, string>)[activeSection];
+  const sectionName = ({ overview: "Overview", inbox: "Referrals", network: "Network", billing: "Billing", settings: "Settings", "staff-access": "Team" } as Record<string, string>)[activeSection];
   const previousMonth = selectedReport ? selectedReport.trend?.filter(entry => entry.month < selectedReport.month).at(-1) : undefined;
   const monthText = (value: string) => new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(value + "-15T12:00:00Z"));
-  const comparison = (change: number | null) => change !== null && previousMonth ? `${change > 0 ? "+" : ""}${change.toLocaleString()} vs ${monthText(previousMonth.month)}` : undefined;
+  const comparison = (change: number | null) => change !== null && previousMonth ? <MetricChange change={change} label={`vs ${monthText(previousMonth.month)}`} /> : undefined;
+  const monthTrend = selectedReport?.trend?.filter(entry => entry.month <= selectedReport.month).slice(-6);
   const setupSteps = [
     { title: "Connect your network", description: "Review the referring partners who send requests to your team.", href: "#network", action: "Open network", complete: partners.length > 0 },
     { title: "Assign NFC referral cards", description: "See which cards are connected to your receiving offices.", href: "#network", action: "View cards", complete: cards.length > 0 },
@@ -581,7 +575,6 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
   ];
   const dockSections = [
     ["overview", "overview", "Overview", "Overview"], ["inbox", "inbox", "Referrals", "Inbox"],
-    ["office-report", "analytics", "Analytics", "Analytics"],
     ...(isAdmin ? [["network", "management", "Network", "Network"]] as const : []),
   ] as const;
   const selectedSetupStep = setupSteps[Math.min(setupStep, setupSteps.length - 1)];
@@ -592,9 +585,9 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
       <span className={overdue ? "staff-badge is-overdue" : "staff-badge"} data-referral-status={!overdue && badge === referral.status ? referral.status : undefined}>{badge}</span>
     </button>;
 
-  return <main className={`staff-shell phase-one workspace-v3${sidebarCollapsed ? " v3-rail-collapsed" : ""}`} data-workspace-material="glass" id="main-content" aria-busy={refreshing}>
+  return <main className={`staff-shell phase-one workspace-v3${sidebarCollapsed ? " v3-rail-collapsed" : ""}`} id="main-content" aria-busy={refreshing}>
     <button className={`staff-sidebar-scrim${sidebarOpen ? " is-visible" : ""}`} aria-label="Dismiss navigation overlay" tabIndex={sidebarOpen ? 0 : -1} onClick={() => { setSidebarOpen(false); sidebarTrigger.current?.focus(); }} />
-    <aside ref={sidebar} id="staff-workspace-navigation" data-glass="rail" className={`staff-sidebar${sidebarOpen ? " is-open" : ""}`} aria-label="Staff workspace navigation">
+    <aside ref={sidebar} id="staff-workspace-navigation" className={`staff-sidebar${sidebarOpen ? " is-open" : ""}`} aria-label="Staff workspace navigation">
       <div className="v3-workspace-brand">
         <a className="staff-sidebar-brand" href="/" aria-label="BridgeWayRefer home">
           <WorkspaceLogo url={profile?.logoUrl} name={workspaceName} />
@@ -613,13 +606,12 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
           {([
             ["overview", "overview", "Overview", "Overview"],
             ["inbox", "inbox", "Referrals", "Referral inbox"],
-            ["office-report", "analytics", "Analytics", "Analytics"],
             ...(isAdmin ? [["network", "management", "Network", "Referral network"]] : []),
             ...(isAdmin ? [["billing", "billing", "Billing", "Billing"]] : []),
             ...(isAdmin ? [["settings", "settings", "Settings", "Settings"]] : []),
           ] as const).map(([section, icon, label, accessible]) => (
             <a key={section} href={`#${section}`} className={activeSection === section ? "is-active" : undefined}
-              aria-current={activeSection === section ? "location" : undefined} aria-label={accessible} title={label} data-dock-link={["overview", "inbox", "office-report", "network"].includes(section) || undefined}
+              aria-current={activeSection === section ? "location" : undefined} aria-label={accessible} title={label} data-dock-link={["overview", "inbox", "network"].includes(section) || undefined}
               onClick={() => setSidebarOpen(false)}>
               {activeSection === section && <DashboardIndicator group="staff-rail" />}
               <NavIcon name={icon} /><span className="staff-nav-label">{label}</span>
@@ -638,7 +630,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
       <button className="staff-sidebar-signout" type="button" aria-label="Sign out" title="Sign out"
         onClick={() => void signOut()}><NavIcon name="signout" /><span className="staff-nav-label">Sign out</span></button>
     </aside>
-    <nav data-glass="dock" className="staff-mobile-tabs" aria-label="Primary staff sections">
+    <nav className="staff-mobile-tabs" aria-label="Primary staff sections">
       {dockSections.map(([section, icon, label, accessible]) => <a key={section} href={`#${section}`} aria-label={accessible}
         aria-current={activeSection === section ? "location" : undefined} onClick={() => setSidebarOpen(false)}>
         {activeSection === section && <DashboardIndicator group="staff-mobile-nav" />}
@@ -666,152 +658,6 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
       <div className="staff-content" key={workspace} data-leaving={sectionLeaving || undefined}>
     {sandboxMode && <p className="notice"><strong>Sandbox workspace</strong> - Stripe payments are simulated. No real money is collected.</p>}
     <p className="error-message" role="alert">{error}</p><p className="hint" role="status">{notice}</p>
-    {shownSection === "overview" && !isAdmin && <section className="staff-overview staff-home" id="overview" aria-labelledby="overview-title">
-      <div className="v3-overview-heading">
-        <div><h1 id="overview-title">Overview</h1>
-          <p role="status">{attentionReferrals.length
-            ? `${attentionReferrals.length.toLocaleString()} ${attentionReferrals.length === 1 ? "referral needs" : "referrals need"} follow-up`
-            : "You're all caught up."}</p>
-        </div>
-      </div>
-      <div className="workbench-queues staff-home-queues">
-        <section className="card staff-attention workbench-attention" aria-labelledby="staff-attention-title">
-          <header><h2 id="staff-attention-title">Needs attention</h2>
-            <a href="#inbox" onClick={() => { clearFilters(); setAttentionOnly(true); }}>Review queue →</a>
-          </header>
-          <ul>{attentionReferrals.slice(0, 8).map(referral => <li key={referral.id}>{referralRow(referral,
-            overdueReferral(referral) ? "Overdue" : referral.status === "New" ? "New" : "Unassigned", overdueReferral(referral))}</li>)}</ul>
-          {!attentionReferrals.length && <p className="muted">Nothing needs follow-up right now.</p>}
-        </section>
-        <section className="card workbench-recent" aria-labelledby="staff-recent-title">
-          <header><h2 id="staff-recent-title">Recent referrals</h2><a href="#inbox" onClick={clearFilters}>Open inbox →</a></header>
-          <ul>{recentReferrals.map(referral => <li key={referral.id}>{referralRow(referral, referral.status)}</li>)}</ul>
-          {!recentReferrals.length && <p className="muted" role="status">No recent referrals.</p>}
-        </section>
-      </div>
-    </section>}
-    {shownSection === "overview" && isAdmin && <CountSync value={counts}><section className="staff-overview" id="overview" aria-labelledby="overview-title">
-      <div className="v3-overview-heading">
-        <div><h1 id="overview-title" tabIndex={-1}>Overview</h1>
-          <p>{(selectedReport?.month || month) ? `${monthText(selectedReport?.month || month)} · Mountain Time` : "Mountain Time"}</p>
-        </div>
-        <div className="v3-report-period" aria-label="Reporting period">
-          <span>Monthly</span>
-          <label className="sr-only" htmlFor="overview-month">Overview month</label>
-          <select id="overview-month" value={month || selectedReport?.month || ""} onChange={e => selectMonth(e.target.value)}
-            disabled={!report?.availableMonths?.length}>
-            {!report?.availableMonths?.length && <option value="">Loading months...</option>}
-            {report?.availableMonths?.map(value => <option key={value} value={value}>{monthText(value)}</option>)}
-          </select>
-        </div>
-      </div>
-      <section className="v3-overview-activity" aria-label="Monthly workspace metrics">
-        <div className="phase-metrics">
-          <DashboardMetric label="Submissions" tone="sage" icon={Inbox} value={selectedReport?.total} status={reportStatus} scope={reportScope} primary>{comparison(referralChange)}</DashboardMetric>
-          <DashboardMetric label="Referral link opens" tone="blue" icon={Radio} value={selectedReport?.linkOpens} status={reportStatus} scope={reportScope}>
-            {selectedReport && previousMonth && comparison(selectedReport.linkOpens - previousMonth.opens)}
-          </DashboardMetric>
-          <DashboardMetric label="Completed referrals" tone="lavender" icon={Check} value={selectedReport?.outcomes} status={reportStatus} scope={reportScope}>
-            {selectedReport && previousMonth && comparison(selectedReport.outcomes - previousMonth.outcomes)}
-          </DashboardMetric>
-          <DashboardMetric label="Needs attention" tone="amber" icon={Clock3} value={needsAttentionTotal} scope={workspace}
-            status={totals ? "ready" : refreshing ? "loading" : "unavailable"}>
-            <a className="bw-metric-link" href="#inbox" onClick={() => { clearFilters(); setAttentionOnly(true); }}>View referral queue</a>
-            {totals?.byStatus.New !== undefined && <span>{totals.byStatus.New.toLocaleString()} new</span>}
-          </DashboardMetric>
-        </div>
-        <a className="bw-partner-link v3-overview-analytics-link" href="#office-report">See analytics <span aria-hidden="true">→</span></a>
-      </section>
-      <section className="v3-screen-panel v3-activity-panel" aria-labelledby="overview-activity-title">
-        <h2 id="overview-activity-title">Referral activity</h2><p>By event month</p>
-        {!selectedReport
-          ? <p className="staff-chart-empty" role="status">{refreshing ? "Loading monthly activity…" : "Monthly activity is not available."}</p>
-          : !selectedReport.trend?.length
-            ? <p className="staff-chart-empty">No monthly activity to display.</p>
-            : <ReferralActivityChart key={selectedReport.month} trend={selectedReport.trend} reportMonth={selectedReport.month} />}
-      </section>
-      <section className="v3-overview-queues" aria-label="Follow-up">
-        <div className="workbench-queues">
-        <section className="card staff-attention workbench-attention" aria-labelledby="staff-attention-title">
-          <header><h2 id="staff-attention-title">Needs attention</h2>
-            <a href="#inbox" onClick={() => { clearFilters(); setAttentionOnly(true); }}>Review queue →</a>
-          </header>
-          <ul>
-              {attentionReferrals.slice(0, 5).map(referral => <li key={referral.id}>
-                <button className="workbench-referral" type="button" aria-haspopup="dialog" onClick={event => showHistory(referral.id, event.currentTarget)}>
-                  <span><strong>{referral.name}</strong><small>{referral.partnerName || "Direct request"}</small></span>
-                  <span className={overdueReferral(referral) ? "staff-badge is-overdue" : "staff-badge"}>
-                    {overdueReferral(referral) ? "Overdue" : referral.status === "New" ? "New" : "Unassigned"}
-                  </span>
-                </button>
-              </li>)}
-          </ul>
-          {!attentionReferrals.length && <p className="muted">You’re all caught up. No referrals need follow-up right now.</p>}
-        </section>
-        {workspace && !selectedBusiness?.signupPending && <section className="card bw-workspace-nfc" aria-labelledby="workspace-nfc-title">
-          <div className="bw-nfc-card-art" aria-hidden="true">
-            <Radio size={18} />
-            <img src="/brand-mark-white.png" alt="" width={36} height={36} />
-            <span>BridgeWayRefer</span>
-          </div>
-          <div>
-            <h2 id="workspace-nfc-title">Your NFC cards</h2>
-            <p>View card assignments, copy referral links, and preview the patient form.</p>
-            <a href="#network">View NFC cards <span aria-hidden="true">→</span></a>
-          </div>
-        </section>}
-        </div>
-      </section>
-      {completedSetupSteps < setupSteps.length && <section className="v3-onboarding-stepper" aria-labelledby="workspace-setup-title">
-        <div className="v3-onboarding-heading">
-          <div>
-            <p className="v3-onboarding-eyebrow">A GOOD START</p>
-            <h2 id="workspace-setup-title">Set up your referral network</h2>
-          </div>
-          <span role="status">{completedSetupSteps} of {setupSteps.length} ready</span>
-        </div>
-        <div
-          className="v3-onboarding-progress"
-          role="progressbar"
-          aria-label="Workspace setup"
-          aria-valuemin={0}
-          aria-valuemax={setupSteps.length}
-          aria-valuenow={completedSetupSteps}
-          aria-valuetext={`${completedSetupSteps} of ${setupSteps.length} steps ready`}
-        >
-          {setupSteps.map((step, index) => (
-            <span key={step.title} className={step.complete ? "is-complete" : ""} aria-hidden="true">
-              {index === setupStep && <motion.span
-                layoutId={reducedMotion ? undefined : "workspace-setup-indicator"}
-                transition={reducedMotion ? motionPreset.instant : motionPreset.snappy}
-              />}
-            </span>
-          ))}
-        </div>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={selectedSetupStep.title}
-            className="v3-onboarding-step"
-            initial={reducedMotion ? false : { opacity: 0, y: 7 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reducedMotion ? undefined : { opacity: 0, y: -5 }}
-            transition={{ duration: reducedMotion ? 0 : .18 }}
-          >
-            <span className="v3-onboarding-number">{String(setupStep + 1).padStart(2, "0")}</span>
-            <div className="v3-onboarding-copy">
-              <p>Step {setupStep + 1} of {setupSteps.length}</p>
-              <h3>{selectedSetupStep.title}</h3>
-              <span>{selectedSetupStep.description}</span>
-            </div>
-            <a href={selectedSetupStep.href}>{selectedSetupStep.action}</a>
-          </motion.div>
-        </AnimatePresence>
-        <div className="v3-onboarding-actions">
-          <button type="button" className="secondary" disabled={setupStep === 0} onClick={() => setSetupStep(step => Math.max(step - 1, 0))}>Back</button>
-          <button type="button" className="secondary" disabled={setupStep === setupSteps.length - 1} onClick={() => setSetupStep(step => Math.min(step + 1, setupSteps.length - 1))}>Next step</button>
-        </div>
-      </section>}
-    </section></CountSync>}
     {!workspace ? <section className="workspace-empty">Choose a workspace to see its referrals.</section> : selectedBusiness?.signupPending ?
       <section className="card access-form">
         <h2>Finish setting up your subscription</h2>
@@ -845,7 +691,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
           </select>}
         </div>
         <div className="v3-inbox-secondary">
-        <div className="staff-inbox-views" data-glass="segmented" role="group" aria-label="Filter by read status">
+        <div className="staff-inbox-views" role="group" aria-label="Filter by read status">
           {(["All", "Unread", "Read"] as const).map(view => (
             <button key={view} type="button" className="staff-inbox-text-button" aria-pressed={readView === view}
               aria-controls="referrals" onClick={() => setReadView(view)}>{readView === view && <DashboardIndicator group="staff-read-view" />}<span>{view}</span></button>
@@ -948,8 +794,97 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
         <PatientForm config={preview.config} preview />
       </dialog>}
       {confirmDialog}
-      {shownSection === "office-report" && <CountSync value={counts}><OfficeReport report={selectedReport} availableMonths={report?.availableMonths}
-        month={month} onMonth={selectMonth} compact={mobileNavigation} refreshing={refreshing} onRefresh={() => void refresh()} scope={reportScope} /></CountSync>}
+      {shownSection === "overview" && <CountSync value={counts}><WorkspaceOverview report={selectedReport} availableMonths={report?.availableMonths}
+        month={month} onMonth={selectMonth} compact={mobileNavigation} refreshing={refreshing} onRefresh={() => void refresh()}
+        metrics={<>
+          <DashboardMetric label="Submissions" tone="sage" icon={Inbox} value={selectedReport?.total} status={reportStatus} scope={reportScope} trend={monthTrend?.map(entry => entry.total)} primary>{comparison(referralChange)}</DashboardMetric>
+          <DashboardMetric label="Referral link opens" tone="blue" icon={Radio} value={selectedReport?.linkOpens} status={reportStatus} scope={reportScope} trend={monthTrend?.map(entry => entry.opens)}>
+            {selectedReport && previousMonth && comparison(selectedReport.linkOpens - previousMonth.opens)}
+          </DashboardMetric>
+          <DashboardMetric label="Completed referrals" tone="lavender" icon={Check} value={selectedReport?.outcomes} status={reportStatus} scope={reportScope} trend={monthTrend?.map(entry => entry.outcomes)}>
+            {selectedReport && previousMonth && comparison(selectedReport.outcomes - previousMonth.outcomes)}
+          </DashboardMetric>
+          <DashboardMetric label="Needs attention" tone="amber" icon={Clock3} value={needsAttentionTotal} scope={workspace}
+            status={totals ? "ready" : refreshing ? "loading" : "unavailable"}>
+            <a className="bw-metric-link" href="#inbox" onClick={() => { clearFilters(); setAttentionOnly(true); }}>View referral queue</a>
+            {totals?.byStatus.New !== undefined && <span>{totals.byStatus.New.toLocaleString()} new</span>}
+          </DashboardMetric>
+        </>}
+        queues={<section className="v3-overview-queues" aria-label="Follow-up"><div className="workbench-queues">
+          <section className="card staff-attention workbench-attention" aria-labelledby="staff-attention-title">
+            <header><h2 id="staff-attention-title">Needs attention</h2>
+              <a href="#inbox" onClick={() => { clearFilters(); setAttentionOnly(true); }}>Review queue →</a>
+            </header>
+            <ul>{attentionReferrals.slice(0, 5).map(referral => <li key={referral.id}>{referralRow(referral,
+              overdueReferral(referral) ? "Overdue" : referral.status === "New" ? "New" : "Unassigned", overdueReferral(referral))}</li>)}</ul>
+            {!attentionReferrals.length && <p className="muted">You’re all caught up. No referrals need follow-up right now.</p>}
+          </section>
+          {isAdmin ? <section className="card bw-workspace-nfc" aria-labelledby="workspace-nfc-title">
+          <div className="bw-nfc-card-art" aria-hidden="true">
+            <Radio size={18} />
+            <img src="/brand-mark-white.png" alt="" width={36} height={36} />
+            <span>BridgeWayRefer</span>
+          </div>
+          <div>
+            <h2 id="workspace-nfc-title">Your NFC cards</h2>
+            <p>View card assignments, copy referral links, and preview the patient form.</p>
+            <a href="#network">View NFC cards <span aria-hidden="true">→</span></a>
+          </div>
+        </section> : <section className="card workbench-recent" aria-labelledby="staff-recent-title">
+            <header><h2 id="staff-recent-title">Recent referrals</h2><a href="#inbox" onClick={clearFilters}>Open inbox →</a></header>
+            <ul>{recentReferrals.map(referral => <li key={referral.id}>{referralRow(referral, referral.status)}</li>)}</ul>
+            {!recentReferrals.length && <p className="muted" role="status">No recent referrals.</p>}
+          </section>}
+        </div></section>}
+        setup={isAdmin && completedSetupSteps < setupSteps.length && <section className="v3-onboarding-stepper" aria-labelledby="workspace-setup-title">
+        <div className="v3-onboarding-heading">
+          <div>
+            <p className="v3-onboarding-eyebrow">A GOOD START</p>
+            <h2 id="workspace-setup-title">Set up your referral network</h2>
+          </div>
+          <span role="status">{completedSetupSteps} of {setupSteps.length} ready</span>
+        </div>
+        <div
+          className="v3-onboarding-progress"
+          role="progressbar"
+          aria-label="Workspace setup"
+          aria-valuemin={0}
+          aria-valuemax={setupSteps.length}
+          aria-valuenow={completedSetupSteps}
+          aria-valuetext={`${completedSetupSteps} of ${setupSteps.length} steps ready`}
+        >
+          {setupSteps.map((step, index) => (
+            <span key={step.title} className={step.complete ? "is-complete" : ""} aria-hidden="true">
+              {index === setupStep && <motion.span
+                layoutId={reducedMotion ? undefined : "workspace-setup-indicator"}
+                transition={reducedMotion ? motionPreset.instant : motionPreset.snappy}
+              />}
+            </span>
+          ))}
+        </div>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={selectedSetupStep.title}
+            className="v3-onboarding-step"
+            initial={reducedMotion ? false : { opacity: 0, y: 7 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? undefined : { opacity: 0, y: -5 }}
+            transition={{ duration: reducedMotion ? 0 : .18 }}
+          >
+            <span className="v3-onboarding-number">{String(setupStep + 1).padStart(2, "0")}</span>
+            <div className="v3-onboarding-copy">
+              <p>Step {setupStep + 1} of {setupSteps.length}</p>
+              <h3>{selectedSetupStep.title}</h3>
+              <span>{selectedSetupStep.description}</span>
+            </div>
+            <a href={selectedSetupStep.href}>{selectedSetupStep.action}</a>
+          </motion.div>
+        </AnimatePresence>
+        <div className="v3-onboarding-actions">
+          <button type="button" className="secondary" disabled={setupStep === 0} onClick={() => setSetupStep(step => Math.max(step - 1, 0))}>Back</button>
+          <button type="button" className="secondary" disabled={setupStep === setupSteps.length - 1} onClick={() => setSetupStep(step => Math.min(step + 1, setupSteps.length - 1))}>Next step</button>
+        </div>
+      </section>} /></CountSync>}
       {shownSection === "network" && <section className="doctors" aria-labelledby="network-title">
         <WorkspaceHeading title="Network" id="network-title" description="View referring partners and NFC cards." />
         <div className="v3-screen-pair v3-network-grid">
@@ -988,10 +923,6 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
             {profile ? <form className="form-grid v3-profile-form" onSubmit={saveProfile}><fieldset><legend>Business identity</legend><label htmlFor="profile-name">Business name<input id="profile-name" name="name" maxLength={120} defaultValue={profile.name} required/></label><label htmlFor="profile-phone">Business phone<input id="profile-phone" name="phone" maxLength={40} defaultValue={profile.phone}/></label><label htmlFor="profile-logo">Logo URL<input id="profile-logo" name="logoUrl" maxLength={500} defaultValue={profile.logoUrl} placeholder="https://…"/></label></fieldset><fieldset><legend>Referral intake</legend><label className="span-two" htmlFor="profile-welcome">Form welcome<input id="profile-welcome" name="welcomeText" maxLength={500} defaultValue={profile.welcomeText}/></label><label className="check span-two bw-intake-switch"><input className="sr-only" type="checkbox" role="switch" name="acceptReferrals" defaultChecked={profile.acceptReferrals}/><span aria-hidden="true" className="bw-switch-track" /><span>Accept referral requests from our cards.</span></label></fieldset><fieldset><legend>Notifications</legend><label className="span-two" htmlFor="profile-alert">New-referral alert email<input id="profile-alert" name="alertEmail" type="email" maxLength={254} defaultValue={profile.alertEmail} placeholder="frontdesk@yourbusiness.com"/></label></fieldset><button className="primary span-two" disabled={busy === "profile"}>Save business profile</button></form> : <p className="staff-chart-empty" role="status">{refreshing ? "Loading the business profile…" : "The business profile is unavailable."}</p>}
             </section>
             <div className="v3-settings-side">
-              <section className="v3-screen-panel" aria-labelledby="appearance-title"><h2 id="appearance-title">Appearance</h2>
-                <p>Choose how much of the background photo shows through the dashboard on this device. Everyone can also change it from the account menu.</p>
-                <BackgroundVisibilityControl className="v3-settings-background" />
-              </section>
               <section className="v3-screen-panel"><h2>Reporting timezone</h2><p>America/Denver</p><small>Monthly reports use Mountain Time.</small></section>
               <section className="v3-screen-panel email-settings"><h2>Email alerts</h2><p role="status">{alerts ? alerts.enabled ? `Sending to ${alerts.recipient}. ${alerts.waiting} waiting, ${alerts.retrying} retrying.` : "Add an alert email in the business profile to get notified of new referrals." : "Checking email settings…"}</p>{isAdmin && <button className="secondary" disabled={!alerts?.enabled || busy === "alert"} onClick={() => void testAlert()}>Send test alert ↗</button>}{alerts && alerts.smtpConfigured === false && <p className="notice">Email delivery is unavailable. Contact BridgeWay to complete delivery setup.</p>}{!!alerts?.failed && <div className="alert-failure" role="status"><p>{alerts.failed} alerts failed after repeated delivery attempts.</p>{isAdmin && alerts.failures?.map(alert => <p key={alert.id}>{alert.attempts} attempts <button className="secondary" disabled={busy === "retry"} onClick={() => void retryAlert(alert.id)}>Retry failed alert</button></p>)}</div>}{!!alerts?.stalled && <p role="status">{alerts.stalled} alerts are waiting for recovery after an interrupted attempt.</p>}<p className="hint">Alerts contain a dashboard link. Referral details stay in the dashboard. Email server acceptance does not confirm inbox delivery.</p></section>
             </div>

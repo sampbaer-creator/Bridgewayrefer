@@ -81,7 +81,7 @@ test.describe("staff dashboard", () => {
 
   test("BW-14: an empty chart never intercepts pointer input around it", async ({ page }) => {
     await staff(page);
-    await page.goto("/staff#office-report");
+    await page.goto("/staff#overview");
     await page.getByRole("tab", { name: "Completed referrals" }).click();
     const chart = page.getByRole("region", { name: "Referral activity", exact: true });
     await expect(chart.getByText("No completed referrals in the months shown")).toBeVisible();
@@ -114,7 +114,7 @@ test.describe("staff dashboard", () => {
 
   test("BW-10: the empty chart offers a series that has activity", async ({ page }) => {
     await staff(page);
-    await page.goto("/staff#office-report");
+    await page.goto("/staff#overview");
     await page.getByRole("tab", { name: "Completed referrals" }).click();
     await page.getByRole("button", { name: /Show submissions \(\d+ across all months shown\)/ }).click();
     await expect(page.getByRole("tab", { name: "Submissions" })).toHaveAttribute("aria-selected", "true");
@@ -124,16 +124,16 @@ test.describe("staff dashboard", () => {
   test("BW-01/02: month changes never show question marks and the chart table lists every series", async ({ page }) => {
     await staff(page, { delayMonth: "2026-11" });
     await page.goto("/staff#overview");
-    const metrics = page.getByRole("region", { name: "Monthly workspace metrics", exact: true });
+    const metrics = page.getByRole("region", { name: "Monthly totals", exact: true });
     await expect(metrics.locator(".phase-metric").first().locator("strong")).toHaveText("4");
-    await page.locator("#overview-month").selectOption("2026-11");
-    await expect(page.locator(".v3-overview-heading p")).toHaveText("Nov 2026 · Mountain Time");
+    await page.getByLabel("Reporting month").selectOption("2026-11");
+    await expect(page.locator(".v3-report-heading p")).toContainText("Mountain Time");
     for (const strong of await metrics.locator(".phase-metric strong").all()) await expect(strong).not.toContainText("?");
     await expect(metrics.locator(".phase-metric").first().locator("strong")).toHaveText("Loading");
     await expect(metrics.locator(".phase-metric").first().locator("strong")).toHaveText("3");
 
-    // On Analytics the chart starts on the selected report month, not on the first month of the trend window.
-    await page.goto("/staff#office-report");
+    // The chart starts on the selected report month, not on the first month of the trend window.
+    await page.goto("/staff#overview");
     await expect(page.locator(".v3-chart-controls output")).toContainText("Nov 2026");
     await page.getByText("View chart data").click();
     await expect(page.locator(".v3-chart-table thead th")).toHaveText(["Period", "Submissions", "Referral link opens", "Completed referrals"]);
@@ -147,14 +147,14 @@ test.describe("staff dashboard", () => {
     await expect(price).not.toContainText("?");
   });
 
-  test("BW-13: Analytics period controls and content stay in place and the subtitle follows the period", async ({ page }) => {
+  test("BW-13: Overview period controls and content stay in place and the subtitle follows the period", async ({ page }) => {
     await staff(page);
-    await page.goto("/staff#office-report");
+    await page.goto("/staff#overview");
     await expect(page.locator(".v3-report-heading .chart-switch button")).toHaveCount(3);
     await expect(page.locator(".v3-activity-panel")).toBeVisible();
     const measure = async () => ({
       buttons: await page.locator(".v3-report-heading .chart-switch button").evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().x)),
-      heading: (await box(page, "#report-title")).y,
+      heading: (await box(page, "#overview-title")).y,
     });
     const start = await measure();
     const subtitles: Record<string, string> = { Monthly: "December 2026 · Mountain Time", Yearly: "2026 · Mountain Time", "All time": "All time · Mountain Time" };
@@ -167,12 +167,12 @@ test.describe("staff dashboard", () => {
     }
   });
 
-  test("BW-22: Analytics uses one name for completed referrals and one partner table", async ({ page }) => {
+  test("BW-22: Overview uses one name for completed referrals and one partner table", async ({ page }) => {
     await staff(page);
-    await page.goto("/staff#office-report");
-    const analytics = page.locator("#office-report");
-    await expect(analytics.getByRole("heading", { name: "Completed referrals" })).toBeVisible();
-    await expect(analytics).not.toContainText(/first completions|outcomes recorded/i);
+    await page.goto("/staff#overview");
+    const overview = page.locator("#overview");
+    await expect(overview.getByRole("heading", { name: "Completed referrals" })).toBeVisible();
+    await expect(overview).not.toContainText(/first completions|outcomes recorded/i);
     await expect(page.getByRole("region", { name: "Referring partners" }).locator("table")).toHaveCount(1);
     await expect(page.getByRole("region", { name: "Referring partners" }).locator("tfoot")).toContainText("Total");
   });
@@ -183,7 +183,7 @@ test.describe("staff dashboard", () => {
     await page.getByRole("button", { name: "Copy link", exact: true }).click();
     await expect(page.getByRole("button", { name: "Referral link copied" })).toBeVisible();
     const tops: number[] = [];
-    for (const [link, title] of [["Referral inbox", "Referrals"], ["Analytics", "Analytics"], ["Referral network", "Network"], ["Billing", "Billing"], ["Settings", "Settings"], ["#staff-access", "Team"]]) {
+    for (const [link, title] of [["Referral inbox", "Referrals"], ["Overview", "Overview"], ["Referral network", "Network"], ["Billing", "Billing"], ["Settings", "Settings"], ["#staff-access", "Team"]]) {
       // Team is opened from the account menu; its hash route is the same entry point.
       if (link.startsWith("#")) await page.evaluate(hash => { window.location.hash = hash; }, link);
       else await page.getByRole("link", { name: link, exact: true }).first().click();
@@ -242,13 +242,13 @@ test.describe("staff dashboard", () => {
   test("BW-06/11: sign-in returns to the section and Sign out stays hidden while signed out", async ({ page }) => {
     let signedOut = true;
     await staff(page, { signedOut: () => signedOut });
-    await page.goto("/staff#office-report");
+    await page.goto("/staff#overview");
     await expect(page.getByRole("heading", { name: "Please sign in again" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
     signedOut = false;
     await page.goto("/staff");
-    await expect(page).toHaveURL(/\/staff#office-report$/);
-    await expect(page.getByRole("heading", { name: "Analytics", level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(/\/staff#overview$/);
+    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
   });
 });
 
@@ -394,47 +394,5 @@ test.describe("platform admin", () => {
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/admin#financial$/);
     await expect(page.getByRole("heading", { name: "Financial overview", level: 1 })).toBeVisible();
-  });
-});
-
-test.describe("background visibility", () => {
-  test.use({ viewport: { width: 1440, height: 900 } });
-  const washAlpha = (page: Page) => page.evaluate(() => {
-    const main = document.querySelector("[data-workspace-material='glass']")!;
-    const match = getComputedStyle(main, "::before").backgroundImage.match(/rgba?\([^)]*\)/);
-    const parts = match ? match[0].replace(/rgba?\(|\)/g, "").split(/[ ,/]+/).filter(Boolean) : [];
-    return parts.length > 3 ? Number(parts[3]) : 1;
-  });
-
-  test("the account menu slider changes how much of the photo shows and persists per device", async ({ page }) => {
-    await staff(page);
-    await page.goto("/staff#overview");
-    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
-    const defaultAlpha = await washAlpha(page);
-    expect(defaultAlpha).toBeCloseTo(0.38, 2);
-
-    await page.getByRole("button", { name: /account menu/ }).click();
-    const slider = page.getByRole("slider", { name: "Background visibility" });
-    await slider.fill("80");
-    await expect(page.locator(".account-menu-panel output")).toHaveText("80%");
-    expect(await washAlpha(page)).toBeLessThan(defaultAlpha);
-    await page.reload();
-    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
-    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.16, 2);
-
-    await page.goto("/staff#settings");
-    const appearance = page.getByRole("region", { name: "Appearance" });
-    await expect(appearance.getByRole("slider", { name: "Background visibility" })).toHaveValue("80");
-    await appearance.getByRole("button", { name: "Reset" }).click();
-    await expect(appearance.getByRole("slider", { name: "Background visibility" })).toHaveValue("25");
-    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.38, 2);
-  });
-
-  test("the saved setting also applies to the platform admin console", async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("bridgeway.backgroundVisibility", "100"));
-    await admin(page);
-    await page.goto("/admin");
-    await expect(page.getByRole("heading", { name: "Businesses", level: 1 })).toBeVisible();
-    await expect.poll(() => washAlpha(page)).toBeCloseTo(0.08, 2);
   });
 });

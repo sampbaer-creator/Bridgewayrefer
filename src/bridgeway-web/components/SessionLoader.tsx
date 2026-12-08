@@ -1,13 +1,11 @@
 "use client";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { DIAL_STEPS } from "./AuthSlab";
+import { useEffect, useState, type ReactNode } from "react";
+import { AuthMark, AuthPhoto } from "./AuthSlab";
 
 /**
  * First-open and refresh state for the signed-in areas. It uses the same
- * porcelain slab as the sign-in screens, so when the session check finishes
- * the page settles into either the sign-in slab or the workspace without a
- * jump in style. The dial's lights chase while the check runs; with reduced
- * motion they rest half lit.
+ * split card as the sign-in screens, so when the session check finishes the
+ * page settles into either the sign-in card or the workspace.
  */
 
 type Props = {
@@ -32,35 +30,28 @@ export function SessionLoader({ badge, title = "Checking your session…", descr
 
   return <main className="bw-auth-stage bw-session-stage" id="main-content" aria-busy={!failed}>
     <section className="bw-slab bw-slab-loading" aria-label="Checking your session" data-slow={slow || undefined}>
-      <div className="bw-slab-top">
-        <span className="bw-slab-mark" aria-hidden="true">
-          <img src="/brand-logo.png" alt="" width={1508} height={518} />
-        </span>
-        <span className="bw-slab-badge">{badge}</span>
-      </div>
-
-      <div className="bw-dial-wrap">
-        <div className="bw-dial bw-dial-busy" role="progressbar" aria-label="Session check" aria-valuetext={status}>
-          <div className="bw-detents">
-            {Array.from({ length: DIAL_STEPS }, (_, i) => <span key={i} className="bw-detent"
-              style={{ "--i": i } as CSSProperties} />)}
+      <AuthPhoto />
+      <div className="bw-auth-panel">
+        <div className="bw-slab-top">
+          <AuthMark link={false} />
+          <span className="bw-slab-badge">{badge}</span>
+        </div>
+        <div className="bw-auth-form">
+          {!failed && <div className="bw-auth-spinner" role="progressbar" aria-label="Session check" aria-valuetext={status} />}
+          <div className="bw-slab-copy">
+            <h1>{title}</h1>
+            <p className="bw-slab-sub">{description}</p>
           </div>
-          <div className="bw-dial-cap" aria-hidden="true"><span /></div>
+          <div className="bw-slab-body">
+            {failed && children}
+            {slow && !failed && <>
+              <button type="button" className="bw-slab-button bw-session-refresh" onClick={() => window.location.reload()}>Refresh the page</button>
+              <a className="bw-slab-note" href="/sign-in">Sign in again instead</a>
+            </>}
+          </div>
+          <p className="bw-slab-status" role="status" aria-live="polite">{status}</p>
         </div>
       </div>
-
-      <div className="bw-slab-copy">
-        <h1>{title}</h1>
-        <p className="bw-slab-sub">{description}</p>
-      </div>
-      <div className="bw-slab-body">
-        {failed ? children : <div className="bw-session-ghosts" aria-hidden="true"><span /><span /></div>}
-        {slow && !failed && <>
-          <button type="button" className="bw-slab-button bw-session-refresh" onClick={() => window.location.reload()}>Refresh the page</button>
-          <a className="bw-slab-note" href="/sign-in">Sign in again instead</a>
-        </>}
-      </div>
-      <p className="bw-slab-status" role="status" aria-live="polite">{status}</p>
     </section>
   </main>;
 }

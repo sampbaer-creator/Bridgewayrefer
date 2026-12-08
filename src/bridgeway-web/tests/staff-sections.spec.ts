@@ -58,10 +58,10 @@ test("Referrals compose existing status and assignee queries", async ({ page }) 
   await expect(page.getByRole("combobox", { name: "Filter by assignee" })).toHaveValue("");
 });
 
-test("Analytics exposes exact monthly outcome data and reviews prior intervals", async ({ page }) => {
+test("Overview exposes exact monthly outcome data and reviews prior intervals", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await workspace(page);
-  await page.goto("/staff#office-report");
+  await page.goto("/staff#overview");
   const activity = page.getByRole("region", { name: "Referral activity", exact: true });
   await expect(activity.locator(".v3-chart-controls output")).toHaveText("Nov 2026 · 5 submissions");
   await page.getByRole("button", { name: "Previous chart interval" }).click();
@@ -183,18 +183,20 @@ test("collapsed desktop navigation keeps the rail icon-only and avoids horizonta
   await expect(rail.getByRole("link", { name: "Referral inbox", exact: true })).toBeVisible();
 });
 
-test("staff see a lean overview and cannot open the owner-only network", async ({ page }) => {
+test("staff see the same overview without owner setup and cannot open the owner-only network", async ({ page }) => {
   await workspace(page, "Staff");
   await page.goto("/staff#overview");
-  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Monthly totals", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Referral activity" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Needs attention", level: 2 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Recent referrals" })).toBeVisible();
-  await expect(page.getByText("You're all caught up.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Referral activity" })).toHaveCount(0);
+  await expect(page.getByText("No referrals need follow-up right now.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your NFC cards" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Set up your referral network" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Referral network" })).toHaveCount(0);
   await page.goto("/staff#network");
   await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Referring partners" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Network", level: 1 })).toHaveCount(0);
 });
 
 test("the workspace rail shows the business's own logo and falls back to BridgeWay's", async ({ page }) => {
@@ -213,12 +215,12 @@ test("the workspace rail shows the business's own logo and falls back to BridgeW
   await expect(brand).toHaveAttribute("alt", "BridgeWayRefer");
 });
 
-test("switching the Analytics period never moves the header controls", async ({ page }) => {
+test("switching the Overview period never moves the header controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await workspace(page);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/staff#office-report");
+    await page.goto("/staff#overview");
     const periods = page.getByRole("group", { name: "Reporting period" });
     await expect(periods).toBeVisible();
     const boxes: string[] = [];
