@@ -289,8 +289,11 @@ test("switching workspaces removes the previous report and discards a late resul
 
 test("overview numbers count up together and land on their exact totals", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await dashboard(page);
-  await page.evaluate(() => { location.hash = "overview"; });
+  const { waitForMonth, complete } = await dashboard(page);
+  // The first count plays while the page loads; a new month plays it again.
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await waitForMonth("2026-10");
+  await complete("2026-10");
   const metrics = page.getByRole("region", { name: "Monthly totals", exact: true });
   await expect(metrics.locator(".bw-count-ticker").first()).toBeAttached();
 
@@ -305,8 +308,8 @@ test("overview numbers count up together and land on their exact totals", async 
   expect(low).toBeLessThanOrEqual(high);
 
   await expect(metrics.locator(".bw-count-ticker")).toHaveCount(0);
-  await expect(metrics.getByRole("heading", { name: "Submissions", exact: true }).locator("..").locator(".bw-exact-count")).toHaveText("11");
-  await expect(metrics.getByRole("heading", { name: "Referral link opens" }).locator("..").locator(".bw-exact-count")).toHaveText("22");
+  await expect(metrics.getByRole("heading", { name: "Submissions", exact: true }).locator("..").locator(".bw-exact-count")).toHaveText("10");
+  await expect(metrics.getByRole("heading", { name: "Referral link opens" }).locator("..").locator(".bw-exact-count")).toHaveText("20");
 });
 
 test("old Analytics links open the Overview, which has no separate Analytics page", async ({ page }) => {
