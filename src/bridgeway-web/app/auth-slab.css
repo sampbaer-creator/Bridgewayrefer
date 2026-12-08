@@ -103,8 +103,8 @@
 }
 .bw-slab :is(.bw-auth-provider, .bw-slab-button, .bw-btn, button.primary, button.secondary):hover { border-color: #b9c5cf; background: #f8fafb; }
 .bw-slab :is(.bw-auth-provider, .bw-slab-button, .bw-btn, button):focus-visible { outline: 2px solid var(--auth-accent); outline-offset: 2px; }
-.bw-slab :is(.bw-slab-button-primary, .bw-btn-primary, button.primary) { border-color: var(--auth-ink); background: var(--auth-ink); color: #fdfdfe; }
-.bw-slab :is(.bw-slab-button-primary, .bw-btn-primary, button.primary):hover { border-color: #2b3542; background: #2b3542; }
+.bw-slab :is(.bw-slab-button-primary, .bw-btn-primary, button.primary) { border-color: #2b3542; background: #2b3542; color: #fdfdfe; }
+.bw-slab :is(.bw-slab-button-primary, .bw-btn-primary, button.primary):hover { border-color: var(--auth-ink); background: var(--auth-ink); }
 .bw-slab :is(button, .bw-btn)[disabled] { opacity: .6; cursor: default; }
 .bw-slab .bw-auth-provider.is-pending { visibility: hidden; }
 
