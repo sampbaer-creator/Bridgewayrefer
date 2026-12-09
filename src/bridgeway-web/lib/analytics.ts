@@ -4,7 +4,7 @@ export type Consent = "granted" | "denied";
 
 /** Public marketing pages that may load Google Tag Manager. Everything else (dashboards, sign-in,
  *  signup, referral intake under /r and /p, admin, legal pages) is never tracked. */
-const TRACKED = new Set(["/", "/how-it-works", "/contact", "/blog", "/blog/nfc-referral-cards", "/blog/track-dental-referring-offices", "/blog/contractor-referral-program", "/faq", "/our-story", "/industries/trades", "/industries/healthcare", "/pricing", "/referral-tracking-software", "/referring-office-tracking", "/compare/spreadsheet"]);
+const TRACKED = new Set(["/", "/how-it-works", "/how-it-works/dashboard", "/how-it-works/nfc-cards", "/contact", "/blog", "/blog/nfc-referral-cards", "/blog/track-dental-referring-offices", "/blog/contractor-referral-program", "/faq", "/our-story", "/industries/trades", "/industries/healthcare", "/pricing", "/referral-tracking-software", "/referring-office-tracking", "/compare/spreadsheet"]);
 
 export function isTrackedPath(pathname: string | null | undefined) {
   if (!pathname) return false;

@@ -261,24 +261,26 @@ test("the iPhone layout fits compact widths and keeps the floating menu usable",
   }
 });
 
-test("the example referral arrives in the inbox and supports reduced motion", async ({ page }) => {
+test("the How it works tour plays on its own, yields to the visitor and respects reduced motion", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/how-it-works");
-  const story = page.getByRole("region", { name: "Referral walkthrough" });
-  const play = story.getByRole("button", { name: "Replay", exact: true });
-  const status = story.getByRole("status");
+  const tour = page.getByRole("region", { name: "One tap. One connected workspace." });
+  await tour.scrollIntoViewIfNeeded();
+  const current = tour.locator('button[aria-current="step"]');
+  await expect(current).toContainText("A partner hands out your card");
+  await expect(current).toContainText("A customer taps it", { timeout: 6000 });
 
-  await play.click();
-  await expect(status).toContainText("Share contact details", { timeout: 1400 });
-  await expect(status).toContainText("Give the referral an owner");
-  await expect(story.locator(".demo-inbox-row")).toContainText("New");
-  await story.getByRole("button", { name: "Assign to me" }).click();
-  await expect(story.locator(".demo-inbox-row")).toContainText("Assigned");
-  await expect(status).toContainText("assigned to you");
+  // A visitor's choice stops autoplay, so it is never overwritten.
+  await tour.getByRole("button", { name: /They send the referral/ }).click();
+  await expect(tour.getByRole("button", { name: "Play the tour" })).toBeVisible();
+  await page.waitForTimeout(4000);
+  await expect(current).toContainText("They send the referral");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await story.getByRole("button", { name: "Tap", exact: true }).click();
-  await expect(status).toContainText("Open the referral form");
-  await play.click();
-  await expect(story.getByRole("button", { name: "Follow up" })).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await tour.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(4000);
+  await expect(current).toContainText("A partner hands out your card");
+  await tour.getByRole("button", { name: /It lands in your dashboard/ }).click();
+  await expect(tour.getByText(/New referral from Alex G\./)).toBeVisible();
 });

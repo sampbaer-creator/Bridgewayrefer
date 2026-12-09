@@ -28,7 +28,7 @@ const config: NextConfig = {
       { key: "Referrer-Policy", value: "same-origin" },
       { key: "Content-Security-Policy", value: contentSecurityPolicy("'none'") },
     ] },
-    // The sample dashboard (synthetic data, no session) is shown in a frame on /what-you-get, on this site only.
+    // The sample dashboard (synthetic data, no session) is shown in a frame on the How it works pages, on this site only.
     { source: "/preview/dashboard", headers: [
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
       { key: "Content-Security-Policy", value: contentSecurityPolicy("'self'") },

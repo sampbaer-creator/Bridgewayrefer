@@ -2013,7 +2013,7 @@ body { background: var(--linen); color: var(--navy); }
 .faq-page summary { cursor: pointer; min-height: 32px; }
 .editorial-article, .bw-doc { max-width: 850px; }
 .about-menu[data-open] > .about-menu-panel { border-radius: 16px; }
-.about-menu[data-open] > .about-menu-panel a { padding: 8px 10px; border-radius: 8px; text-decoration: none; }
+.about-menu[data-open] > .about-menu-panel a { padding: 8px 10px; border-radius: 8px; text-decoration: none; white-space: nowrap; }
 .about-menu[data-open] > .about-menu-panel a:hover { background: var(--line); }
 .demo-caption { flex-wrap: wrap; gap: 8px; }
 .document-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 36px; }
