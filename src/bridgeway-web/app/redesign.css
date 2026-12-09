@@ -265,7 +265,6 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
   .platform-v3 .bw-activation-progress > span { transition: width var(--phase-transition) var(--phase-ease-out); }
 }
 
-
 .workspace-v3 .bw-intake-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 .bw-intake-switch > .bw-switch-track {
   display: inline-flex;
@@ -330,4 +329,3 @@ main.admin-console.platform-v3 .admin-workspace-content .card {
 }
 /* WCAG AA contrast for small accent text. */
 .journey-number { color: #4f6e7a; }
-.referral-story-panel .bw-handoff-source span { color: #c9d6dc; }
