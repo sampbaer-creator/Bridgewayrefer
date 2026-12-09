@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 const developmentScripts = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
+const contentSecurityPolicy = (frameAncestors: string) => `default-src 'self'; script-src 'self' 'unsafe-inline'${developmentScripts} https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://login.microsoftonline.com https://*.ciamlogin.com https://api.stripe.com; frame-ancestors ${frameAncestors}; base-uri 'self'; form-action 'self' https://login.microsoftonline.com https://*.ciamlogin.com; object-src 'none'; upgrade-insecure-requests`;
 const config: NextConfig = {
   output: "standalone",
   devIndicators: false,
@@ -25,7 +26,12 @@ const config: NextConfig = {
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "X-Frame-Options", value: "DENY" },
       { key: "Referrer-Policy", value: "same-origin" },
-      { key: "Content-Security-Policy", value: `default-src 'self'; script-src 'self' 'unsafe-inline'${developmentScripts} https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://login.microsoftonline.com https://*.ciamlogin.com https://api.stripe.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://login.microsoftonline.com https://*.ciamlogin.com; object-src 'none'; upgrade-insecure-requests` },
+      { key: "Content-Security-Policy", value: contentSecurityPolicy("'none'") },
+    ] },
+    // The sample dashboard (synthetic data, no session) is shown in a frame on /what-you-get, on this site only.
+    { source: "/preview/dashboard", headers: [
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Content-Security-Policy", value: contentSecurityPolicy("'self'") },
     ] }, { source: "/(staff|admin|r|signup|sign-in|preview)/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     // Pages and API responses skip the cache. Pages can hold signed-in data, and a cached page from an older
     // deploy points at build files that no longer exist, which made mobile menu taps do nothing after a release.
