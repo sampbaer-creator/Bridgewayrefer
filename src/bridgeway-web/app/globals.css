@@ -1556,23 +1556,6 @@ body { background: var(--linen); color: var(--navy); }
 /* Public referral walkthrough */
 .referral-landing .cover { position: relative; top: auto; min-height: 0; }
 .editorial.referral-landing > .referral-story { box-shadow: none; }
-.referral-step-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.referral-step-controls button {
-  min-height: 44px;
-  padding: 7px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--navy);
-}
-.referral-step-controls button[aria-pressed="true"] { background: var(--navy); color: var(--linen); }
-@media (prefers-reduced-motion: no-preference) {
-  .referral-story-beat { animation: referral-arrive 190ms ease-out; }
-  @keyframes referral-arrive {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-}
 
 /* Motion for public editorial content and controls. */
 @media screen and (prefers-reduced-motion: no-preference) {
@@ -1592,7 +1575,6 @@ body { background: var(--linen); color: var(--navy); }
   .industry-grid > a:nth-child(2).is-revealed { animation-delay: 65ms; }
   .walkthrough > form.is-revealed { animation-duration: 340ms; }
   .editorial-article details[open] > p { animation: public-feedback 190ms ease-out both; }
-  .referral-step-controls button { transition: color 160ms ease-out, background-color 160ms ease-out; }
 
   @media (max-width: 720px) {
     .editorial .cover > img { --cover-travel: 0px; }
@@ -1626,41 +1608,12 @@ body { background: var(--linen); color: var(--navy); }
   background: color-mix(in srgb, var(--sage) 18%, var(--paper));
 }
 .referral-story-copy h3 { font-size: clamp(1.4rem, 2.4vw, 2rem); }
-.referral-story-beat { margin-top: 1.5rem; }
-.referral-story-beat p { margin: .5rem 0 0; }
 .referral-story-panel {
   min-width: 0;
   background: var(--navy);
   color: var(--linen);
   border-radius: 22px;
   overflow: hidden;
-}
-.demo-inbox-row {
-  display: grid;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  color: var(--charcoal);
-}
-.demo-inbox-row small { color: var(--ink-blue); }
-.demo-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 12px 10px;
-}
-.demo-caption button {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  min-height: 44px;
-  background: #364350;
-  color: var(--linen);
-  border: 1px solid #81929d;
-  border-radius: 100px;
-  padding: 6px 12px;
 }
 
 @media (max-width: 900px) {
@@ -1715,11 +1668,11 @@ body { background: var(--linen); color: var(--navy); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .public-header { background: var(--linen); }
 }
-:is(.editorial-button, .menu-toggle, .referral-step-controls button, .demo-caption button) {
+:is(.editorial-button, .menu-toggle) {
   touch-action: manipulation;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.editorial-button, .menu-toggle, .referral-step-controls button, .demo-caption button):active {
+  :is(.editorial-button, .menu-toggle):active {
     scale: .97;
   }
   @media screen and (max-width: 720px) {
@@ -1813,57 +1766,6 @@ body { background: var(--linen); color: var(--navy); }
 
 @media (prefers-reduced-motion: no-preference) {
   .bw-request-contacted { animation: bw-dashboard-enter 180ms cubic-bezier(.22, 1, .36, 1) backwards; }
-}
-.bw-handoff-stage {
-  --handoff-gap: clamp(1.5rem, 4vw, 3.5rem);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--handoff-gap) minmax(0, 1fr);
-  align-items: stretch;
-  padding: clamp(.75rem, 2vw, 1.5rem);
-}
-.bw-handoff-source {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .45rem .65rem;
-  margin-bottom: .85rem;
-}
-.bw-handoff-source span, .bw-handoff-card dt { color: var(--ink-blue); font-size: .8rem; }
-.bw-handoff-card {
-  min-width: 0;
-  display: grid;
-  align-content: start;
-  gap: .75rem;
-  padding: clamp(.75rem, 2vw, 1.15rem);
-  border: 1px solid var(--line);
-  border-radius: .85rem;
-  background: var(--white, white);
-  color: var(--navy);
-}
-.bw-handoff-card h3 { display: flex; align-items: center; gap: .45rem; font-size: .95rem; margin: 0; }
-.bw-handoff-card dl, .bw-handoff-card dd { margin: 0; }
-.bw-handoff-card dl { display: grid; gap: .45rem; overflow-wrap: anywhere; }
-.bw-handoff-card mark { background: transparent; color: inherit; border-radius: .25rem; box-decoration-break: clone; padding-inline: .12em; }
-.bw-handoff-stage:is([data-step="1"], [data-step="2"]) mark { background: var(--sky); }
-.bw-handoff-connector { position: relative; align-self: center; height: 2px; background: var(--line); }
-.bw-handoff-connector::after { content: ""; position: absolute; inset: 0; background: var(--blue); transform: scaleX(0); transform-origin: left; }
-.bw-handoff-stage:is([data-step="1"], [data-step="2"]) .bw-handoff-connector::after { transform: scaleX(1); }
-.bw-handoff-inbox .demo-inbox-row { min-height: 6.5rem; display: grid; align-content: center; overflow-wrap: anywhere; }
-.bw-handoff-state { display: inline-flex; gap: .25rem; align-items: center; justify-self: start; width: fit-content; border-radius: .35rem; padding: .2rem .45rem; background: var(--sky); font-size: .78rem; font-weight: 700; }
-.bw-handoff-inbox button { min-height: 44px; border-radius: .45rem; border: 1px solid var(--line); color: var(--navy); background: var(--sky); font: inherit; font-size: .85rem; cursor: pointer; }
-.bw-handoff-inbox button[aria-disabled="true"] { background: transparent; cursor: default; }
-@media (max-width: 640px) {
-  .bw-handoff-stage { grid-template-columns: minmax(0, 1fr); }
-  .bw-handoff-connector { width: 2px; height: 1.5rem; justify-self: center; }
-  .bw-handoff-connector::after { transform: scaleY(0); transform-origin: top; }
-  .bw-handoff-stage:is([data-step="1"], [data-step="2"]) .bw-handoff-connector::after { transform: scaleY(1); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .bw-handoff-stage:not([data-step="0"]) mark { transition: background-color 380ms ease-out; }
-  .bw-handoff-stage:not([data-step="0"]) .bw-handoff-connector::after { transition: transform 760ms cubic-bezier(.22, .7, .25, 1); }
-  .bw-handoff-inbox .demo-inbox-row[data-received="true"] { animation: bw-dashboard-enter 480ms cubic-bezier(.22, .72, .3, 1) backwards; }
-  .bw-handoff-inbox .bw-handoff-state { animation: bw-dashboard-enter 300ms cubic-bezier(.22, .72, .3, 1) backwards; }
 }
 
 /* Staff and platform workspaces */
@@ -2013,9 +1915,8 @@ body { background: var(--linen); color: var(--navy); }
 .faq-page summary { cursor: pointer; min-height: 32px; }
 .editorial-article, .bw-doc { max-width: 850px; }
 .about-menu[data-open] > .about-menu-panel { border-radius: 16px; }
-.about-menu[data-open] > .about-menu-panel a { padding: 8px 10px; border-radius: 8px; text-decoration: none; }
+.about-menu[data-open] > .about-menu-panel a { padding: 8px 10px; border-radius: 8px; text-decoration: none; white-space: nowrap; }
 .about-menu[data-open] > .about-menu-panel a:hover { background: var(--line); }
-.demo-caption { flex-wrap: wrap; gap: 8px; }
 .document-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 36px; }
 .document-nav a { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: .85rem; text-decoration: none; }
 .bw-doc h2 { scroll-margin-top: 100px; padding-top: 20px; border-top: 1px solid var(--line); }
@@ -2024,7 +1925,6 @@ body { background: var(--linen); color: var(--navy); }
  .is-revealed:not(:focus-within) { animation: bridgeway-soft-arrival 750ms cubic-bezier(.22,1,.36,1) both; }
  .journey-grid article:nth-child(2) { animation-delay: 70ms; }
  .journey-grid article:nth-child(3) { animation-delay: 140ms; }
- .referral-story-beat { animation-duration: 450ms; }
  .faq-page details[open] > p { animation: bridgeway-soft-arrival 350ms ease-out; }
 }
 @media(max-width:760px) {

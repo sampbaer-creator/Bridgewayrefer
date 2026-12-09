@@ -5,7 +5,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { publicPaths } from "../lib/site";
 
 const publicLinks = [
-  { label: "How it works", href: "/how-it-works" },
   { label: "Healthcare", href: "/industries/healthcare" },
   { label: "Trades", href: "/industries/trades" },
   { label: "Pricing", href: "/pricing" },
@@ -50,9 +49,9 @@ export default function Header() {
     window.location.assign("/sign-in");
   }
   const internal = staff || admin;
-  const navLinks = <>{publicLinks.map(({ label, href }) => (
+  const navLinks = <><NavMenu label="How it works" links={howItWorksLinks} onNavigate={() => setMenuOpen(false)} />{publicLinks.map(({ label, href }) => (
     <Link key={href} href={href} aria-current={path === href ? "page" : undefined} onClick={() => setMenuOpen(false)}>{label}</Link>
-  ))}<AboutMenu onNavigate={() => setMenuOpen(false)} /></>;
+  ))}<NavMenu label="About" links={aboutLinks} onNavigate={() => setMenuOpen(false)} /></>;
 
   const walkthrough = publicPaths.includes(path) ? "#walkthrough" : "/contact#walkthrough";
 
@@ -81,16 +80,17 @@ export default function Header() {
 }
 
 const aboutLinks = [["FAQ", "/faq"], ["Blog", "/blog"], ["Our Story", "/our-story"]] as const;
+const howItWorksLinks = [["Overview", "/how-it-works"], ["Dashboard demo", "/how-it-works/dashboard"], ["NFC cards", "/how-it-works/nfc-cards"]] as const;
 const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 /**
- * About dropdown. A real button opens and closes it on every device; a mouse
+ * Header dropdown (How it works, About). A real button opens and closes it on every device; a mouse
  * can also open it by hovering. Safari does not focus a link when it is
  * tapped or clicked, so focus leaving the menu while a pointer is pressed
  * inside it is not treated as leaving: otherwise the menu closed before the
  * tap reached the link.
  */
-function AboutMenu({ onNavigate }: { onNavigate: () => void }) {
+function NavMenu({ label, links, onNavigate }: { label: string; links: readonly (readonly [string, string])[]; onNavigate: () => void }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -147,10 +147,10 @@ function AboutMenu({ onNavigate }: { onNavigate: () => void }) {
         const next = hovered ? true : !openRef.current;
         openRef.current = next;
         setOpen(next);
-      }}>About</button>
+      }}>{label}</button>
     <div className="about-menu-panel" id={panelId} hidden={!open}>
-      {aboutLinks.map(([label, href]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined}
-        onClick={() => { setOpen(false); onNavigate(); }}>{label}</Link>)}
+      {links.map(([text, href]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined}
+        onClick={() => { setOpen(false); onNavigate(); }}>{text}</Link>)}
     </div>
   </div>;
 }

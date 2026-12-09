@@ -60,9 +60,11 @@
 }
 .workspace-v3 #inbox .staff-referral-primary-row > :is(th, td) { padding: 10px 12px; border-color: var(--v3-line); }
 .workspace-v3 #inbox .staff-referral-primary-row select {
-  width: 100%; min-width: 0; min-height: 34px; max-width: 155px;
+  width: 100%; min-width: 7.5rem; min-height: 34px; max-width: 155px;
   padding-block: 3px; border-color: var(--v3-line); border-radius: 10px; background-color: var(--v3-tint);
 }
+.workspace-v3 #inbox .staff-referral-primary-row .staff-badge { white-space: nowrap; }
+.workspace-v3 #inbox .staff-referral-primary-row td[data-label="Assigned staff"] select { min-width: 8.125rem; }
 .workspace-v3 #inbox .staff-inline-detail-toggle { margin: 2px 0 0; color: var(--v3-ink); }
 .workspace-v3 #inbox .staff-referral-meta { margin-block: 3px; }
 .workspace-v3 .v3-referral-panel .empty { padding: 18px 14px; border-top: 1px solid var(--v3-line); }
