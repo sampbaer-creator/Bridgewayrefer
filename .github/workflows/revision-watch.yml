@@ -1,6 +1,6 @@
 name: Infrastructure watch
 
-# Independent cost and safety watch for production, every 15 minutes. It is separate from deployments and uses its
+# Independent cost and safety watch for production, every 30 minutes. It is separate from deployments and uses its
 # own Azure identity (infra/revision-watch-identity.bicep): Reader on the subscription, permission to stop (never
 # delete or change) revisions of the two production apps, and permission to write its result to the alert log.
 #
@@ -13,13 +13,16 @@ name: Infrastructure watch
 #      (scripts/check-infrastructure.sh);
 #   4. every third hour, probes availability through the public domain;
 #   5. always reports its result to Azure Monitor (scripts/watch-report.sh). The Azure log alert emails the owner
-#      when a run fails or stops a revision, and when no result arrives for 75 minutes (this watch stopped).
+#      when a run fails or stops a revision, and when no result arrives for 120 minutes (this watch stopped).
 # Details that identify callers go only to the private alert log; this public workflow log never shows them.
 # Standard GitHub-hosted runners are free for public repositories.
 
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    # Keep the availability slot separate so delayed runners still probe.
+    - cron: '11 */3 * * *'
+    - cron: '11 1-23/3,2-23/3 * * *'
+    - cron: '41 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -104,16 +107,17 @@ jobs:
         run: WATCH_REPORT="$RUNNER_TEMP/watch-report.txt" bash scripts/check-infrastructure.sh check
 
       # Every request wakes the web app when it has scaled to zero (about $0.001 per wake at 0.25 vCPU), so the
-      # public probe runs in the first check of every third hour. Server errors in between raise the Azure Monitor
+      # public probe is scheduled in the first check of every third hour. Server errors in between raise the Azure Monitor
       # 5xx alerts.
       - name: Probe availability through the public domain
         if: ${{ !cancelled() && steps.busy.outputs.running == '0' }}
         shell: bash
+        env:
+          WATCH_SCHEDULE: ${{ github.event.schedule }}
         run: |
           set -euo pipefail
-          hour="$(date -u +%H)"; minute="$(date -u +%M)"
-          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]] && (( 10#$hour % 3 != 0 || 10#$minute >= 15 )); then
-            echo "Availability probe runs in the first check of every third hour; skipped."; exit 0
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch && "$WATCH_SCHEDULE" != '11 */3 * * *' ]]; then
+            echo "Availability probe not scheduled for this run; skipped."; exit 0
           fi
           report="$RUNNER_TEMP/watch-report.txt"
           probe() { # probe <path> [expected text]
@@ -130,7 +134,7 @@ jobs:
           exit "$status"
 
       # Always runs, so the alert log hears from every run. If this step cannot report, the missing-report alert
-      # fires within about 75 minutes.
+      # fires within about 120 minutes.
       - name: Report the result to Azure Monitor
         if: always()
         shell: bash
