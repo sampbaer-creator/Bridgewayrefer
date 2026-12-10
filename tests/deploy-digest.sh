@@ -14,7 +14,7 @@ echo "az $*" >> "$MOCK_CALLS"
 app=""; prev=""; for a in "$@"; do [[ "$prev" == -n ]] && app="$a"; prev="$a"; done
 promoted() { grep -q "ingress traffic set -n $app " "$MOCK_CALLS"; }
 serving() { if promoted; then echo "$app--$MOCK_CAND_SUFFIX"; else echo "$app--old"; fi; }
-settings() { if [[ "$app" == bridgeway-api ]]; then echo "${MOCK_API_SETTINGS:-0.25 0.5Gi 1 1}"; else echo "${MOCK_WEB_SETTINGS:-0.25 0.5Gi 0 2}"; fi; }
+settings() { if [[ "$app" == bridgeway-api ]]; then echo "${MOCK_API_SETTINGS:-0.25 0.5Gi 1 1}"; else echo "${MOCK_WEB_SETTINGS:-0.25 0.5Gi 1 2}"; fi; }
 cooldown() { if [[ -n "${MOCK_COOLDOWN_INITIAL:-}" ]] && ! grep -q "^az rest " "$MOCK_CALLS"; then echo "$MOCK_COOLDOWN_INITIAL"; else echo "${MOCK_COOLDOWN:-60}"; fi; }
 case "$*" in
   # check-revisions.sh (read-only)
@@ -113,7 +113,7 @@ check "malformed digest: rejected before any Azure call" "$([[ $status -ne 0 && 
 # Runtime settings, cooldown persistence and revision checks
 run_deploy runtime-settings
 check "runtime: API candidate gets 0.25 vCPU, 0.5Gi and exactly one replica" "$(has "--cpu 0.25 --memory 0.5Gi --min-replicas 1 --max-replicas 1" && echo 0 || echo 1)"
-check "runtime: web candidate scales between 0 and 2 replicas" "$(has "--cpu 0.25 --memory 0.5Gi --min-replicas 0 --max-replicas 2" && echo 0 || echo 1)"
+check "runtime: web candidate keeps 1 to 2 replicas (always on)" "$(has "--cpu 0.25 --memory 0.5Gi --min-replicas 1 --max-replicas 2" && echo 0 || echo 1)"
 check "runtime: cooldown already set, so no extra revision is created" "$(has "az rest" && echo 1 || echo 0)"
 check "runtime: pre-deployment revision check ran first" "$(head -3 "$work/calls" | grep -q 'activeRevisionsMode' && echo 0 || echo 1)"
 check "runtime: old revisions retired and post check clean" "$([[ $status -eq 0 && ! -s "$work/cleanup-report" ]] && has "revision deactivate -n bridgeway-api -g rg --revision bridgeway-api--old" && echo 0 || echo 1)"

@@ -14,7 +14,7 @@ T=$'\t'
 # rev <app> <name> <weight> <created> <active> <replicas> <cpu> <memory> <min> <max>
 rev() { local IFS="$T"; echo "$*"; }
 api_ok="$(rev api api--a2 100 2026-12-05T00:00:00+00:00 True 1 0.25 0.5Gi 1 1)"
-web_ok="$(rev web web--w2 100 2026-12-05T00:00:00+00:00 True 0 0.25 0.5Gi 0 2)"
+web_ok="$(rev web web--w2 100 2026-12-05T00:00:00+00:00 True 1 0.25 0.5Gi 1 2)"
 state() { printf '%s\n' "$@" > "$work/state"; }
 
 run() { # run <mode> <expected exit> <label> [VAR=value ...]
@@ -55,7 +55,7 @@ logs "reports the cooldown" "cooldown 300s (want 60s)"
 state "$api_ok" "$web_ok"
 run pre 1 "single revision mode is rejected" FAKE_MODE=Single
 
-state "$api_ok" "$(rev web web--w2 100 2026-12-05T00:00:00+00:00 True 3 0.25 0.5Gi 0 2)"
+state "$api_ok" "$(rev web web--w2 100 2026-12-05T00:00:00+00:00 True 3 0.25 0.5Gi 1 2)"
 run scheduled 1 "more replicas in total than the web maximum is detected"
 logs "reports the replica count" "above the configured maximum 2"
 
@@ -69,8 +69,8 @@ run post 1 "a deactivated revision still running replicas is detected"
 state "$(rev api api--a2 100 2026-12-05T00:00:00+00:00 True 3 0.25 0.5Gi 1 1)" "$web_ok"
 run scheduled 1 "more replicas than the configured maximum is detected"
 
-state "$api_ok" "$(rev web web--w2 100 2026-12-05T00:00:00+00:00 True 0 0.25 0.5Gi 1 2)"
-run post 1 "web min replicas drift (scale to zero lost) is detected"
+state "$api_ok" "$(rev web web--w2 100 2026-12-05T00:00:00+00:00 True 0 0.25 0.5Gi 0 2)"
+run post 1 "web min replicas drift (always-on web lost) is detected"
 
 status=0; env PATH="$work/bin:$PATH" FAKE_STATE="$work/state" RESOURCE_GROUP=rg API_APP=api WEB_APP=web bash scripts/check-revisions.sh nonsense > /dev/null 2>&1 || status=$?
 if [[ $status -eq 2 ]]; then echo "ok   - rejects an unknown mode"; else echo "FAIL - unknown mode exit $status"; failures=$((failures + 1)); fi
@@ -92,7 +92,7 @@ config_case 1 "a missing key is refused" "${good/WEB_COOLDOWN_SECONDS=60/}"
 config_case 1 "CPU above the approved limit is refused" "${good/WEB_CPU=0.25/WEB_CPU=0.5}"
 config_case 1 "memory above the approved limit is refused" "${good/API_MEMORY=0.5Gi/API_MEMORY=1Gi}"
 config_case 1 "more web replicas than approved is refused" "${good/WEB_MAX_REPLICAS=2/WEB_MAX_REPLICAS=3}"
-config_case 1 "an always-on web app is refused (scale to zero is approved)" "${good/WEB_MIN_REPLICAS=0/WEB_MIN_REPLICAS=1}"
+config_case 1 "more always-on web replicas than approved is refused" "${good/WEB_MIN_REPLICAS=1/WEB_MIN_REPLICAS=2}"
 config_case 1 "a longer cooldown than approved is refused" "${good/WEB_COOLDOWN_SECONDS=60/WEB_COOLDOWN_SECONDS=300}"
 config_case 1 "a second API replica (a second AlertWorker) is refused" "${good/API_MAX_REPLICAS=1/API_MAX_REPLICAS=2}"
 
