@@ -6,11 +6,14 @@ targetScope = 'resourceGroup'
 //     day if the cap is reached. 30-day retention is included.
 //   Metric alerts: the first 10 monitored time series are free, then $0.10 each per month. This file defines 8
 //     (plus 1 when the optional availability test is enabled).
-//   Log alert (failed email delivery) at a 15-minute frequency: $0.50 per month, optional (enableFailedEmailLogAlert);
-//     the free alternative is the hourly workspace query in .github/workflows/revision-watch.yml.
+//   One log alert at a 15-minute frequency: $0.50 per month (enableOperationsLogAlert). It emails the owner when an
+//     email notification fails every delivery attempt, when the 15-minute infrastructure watch reports a failure or
+//     stops an abandoned revision, and when the watch has not reported for 75 minutes.
+//   Data collection rule and custom table for the watch results: no charge; the few kilobytes a day they ingest are
+//     part of the free 5 GB.
 //   Action group email notifications: the first 1,000 per month are free.
 //   Availability web test: only when availabilityUrl is set (paid). Production leaves it empty; the scheduled
-//     GitHub revision-watch workflow probes availability at no Azure cost.
+//     GitHub infrastructure watch probes availability at no Azure cost.
 
 param name string
 param location string
@@ -22,8 +25,8 @@ param founderEmail string
 param availabilityUrl string = ''
 @description('Daily workspace ingestion cap in GB, as a decimal string. 0.15 GB/day stays inside the 5 GB monthly free allowance. This is an ingestion cap, not an Azure budget.')
 param dailyQuotaGb string = '0.15'
-@description('Azure log alert for exhausted email deliveries ($0.50/month). Set false when the free hourly check in .github/workflows/revision-watch.yml queries the workspace instead.')
-param enableFailedEmailLogAlert bool = true
+@description('The operations log alert ($0.50/month): failed email deliveries, infrastructure watch problems and a silent watch.')
+param enableOperationsLogAlert bool = true
 @description('Working-set alert threshold per replica in bytes. Default: 85% of a 0.5 GiB replica.')
 param memoryAlertBytes int = 456340275
 
@@ -66,7 +69,7 @@ var metricRules = [
   { name: 'web-5xx', id: webId, ns: 'Microsoft.App/containerApps', metric: 'Requests', agg: 'Total', dim: [{ name: 'statusCodeCategory', operator: 'Include', values: ['5xx'] }], threshold: 3 }
   { name: 'api-5xx', id: apiId, ns: 'Microsoft.App/containerApps', metric: 'Requests', agg: 'Total', dim: [{ name: 'statusCodeCategory', operator: 'Include', values: ['5xx'] }], threshold: 3 }
   { name: 'web-429', id: webId, ns: 'Microsoft.App/containerApps', metric: 'Requests', agg: 'Total', dim: [{ name: 'statusCode', operator: 'Include', values: ['429'] }], threshold: 10 }
-  { name: 'cosmos-429', id: cosmosId, ns: 'Microsoft.DocumentDB/databaseAccounts', metric: 'TotalRequests', agg: 'Total', dim: [{ name: 'StatusCode', operator: 'Include', values: ['429'] }], threshold: 5 }
+  { name: 'cosmos-429', id: cosmosId, ns: 'Microsoft.DocumentDB/databaseAccounts', metric: 'TotalRequests', agg: 'Count', dim: [{ name: 'StatusCode', operator: 'Include', values: ['429'] }], threshold: 5 }
   { name: 'api-restarts', id: apiId, ns: 'Microsoft.App/containerApps', metric: 'RestartCount', agg: 'Maximum', dim: [], threshold: 3 }
   { name: 'web-restarts', id: webId, ns: 'Microsoft.App/containerApps', metric: 'RestartCount', agg: 'Maximum', dim: [], threshold: 3 }
   // Memory exhaustion: a replica near its limit is restarted (OOM) by the platform.
@@ -100,21 +103,60 @@ resource metrics 'Microsoft.Insights/metricAlerts@2018-03-01' = [for rule in met
   }
 }]
 
-resource failedNotifications 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = if (enableFailedEmailLogAlert) {
-  name: '${name}-notification-failure'
+// Results of the 15-minute infrastructure watch (.github/workflows/revision-watch.yml, scripts/watch-report.sh).
+var watchColumns = [
+  { name: 'TimeGenerated', type: 'datetime' }
+  { name: 'Status', type: 'string' }
+  { name: 'Detail', type: 'string' }
+  { name: 'RunUrl', type: 'string' }
+]
+resource watchTable 'Microsoft.OperationalInsights/workspaces/tables@2022-10-01' = {
+  parent: workspace
+  name: 'BridgeWayWatch_CL'
+  properties: {
+    plan: 'Analytics'
+    retentionInDays: 30
+    schema: { name: 'BridgeWayWatch_CL', columns: watchColumns }
+  }
+}
+
+resource watchRule 'Microsoft.Insights/dataCollectionRules@2023-03-11' = {
+  name: '${name}-watch'
+  location: location
+  kind: 'Direct'
+  properties: {
+    streamDeclarations: { 'Custom-BridgeWayWatch': { columns: watchColumns } }
+    destinations: { logAnalytics: [{ workspaceResourceId: workspace.id, name: 'workspace' }] }
+    dataFlows: [{ streams: ['Custom-BridgeWayWatch'], destinations: ['workspace'], transformKql: 'source', outputStream: 'Custom-BridgeWayWatch_CL' }]
+  }
+  dependsOn: [watchTable]
+}
+
+// One rule, one time series: the $0.50/month 15-minute tier (5 minutes would be $1.50). The console log table only
+// exists once the environment has sent logs, so it is read through a fuzzy union.
+var operationsQuery = '''
+let emails = union isfuzzy=true (datatable(Detail: string)[]), (ContainerAppConsoleLogs | where TimeGenerated > ago(20m) and Log has "BridgeWayNotificationExhausted" | project Detail = "An email notification failed every delivery attempt (check the referral alerts in the staff dashboard)");
+let watch = BridgeWayWatch_CL | where TimeGenerated > ago(20m) and Status in ("failed", "remediated") | project Detail = strcat("Infrastructure watch ", Status, ": ", Detail, " ", RunUrl);
+let silent = BridgeWayWatch_CL | where TimeGenerated > ago(75m) | summarize Reports = count() | where Reports == 0 | project Detail = "The 15-minute infrastructure watch has not reported for 75 minutes (GitHub workflow disabled, failing to sign in, or GitHub unavailable)";
+union emails, watch, silent
+'''
+resource operationsAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = if (enableOperationsLogAlert) {
+  name: '${name}-operations'
   location: location
   kind: 'LogAlert'
   properties: {
+    displayName: 'BridgeWay operations: failed email delivery, infrastructure watch problem or silent watch'
+    description: 'Open the alert and select View query results to see which condition fired. Watch details are in the BridgeWayWatch_CL table.'
     enabled: true
     severity: 2
     scopes: [workspace.id]
-    // 15-minute frequency is the $0.50/month tier (5 minutes would be $1.50).
     evaluationFrequency: 'PT15M'
-    windowSize: 'PT15M'
+    windowSize: 'PT2H'
+    autoMitigate: true
     skipQueryValidation: true
     criteria: {
       allOf: [{
-        query: 'ContainerAppConsoleLogs | where Log has "BridgeWayNotificationExhausted"'
+        query: operationsQuery
         timeAggregation: 'Count'
         operator: 'GreaterThan'
         threshold: 0
@@ -123,6 +165,7 @@ resource failedNotifications 'Microsoft.Insights/scheduledQueryRules@2023-12-01'
     }
     actions: { actionGroups: [alerts.id] }
   }
+  dependsOn: [watchTable]
 }
 
 resource insights 'Microsoft.Insights/components@2020-02-02' = if (!empty(availabilityUrl)) {
@@ -171,3 +214,7 @@ resource availabilityAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (!e
 }
 
 output workspaceCustomerId string = workspace.properties.customerId
+output watchRuleName string = watchRule.name
+output watchIngestionEndpoint string = watchRule.properties.endpoints.logsIngestion
+output watchRuleImmutableId string = watchRule.properties.immutableId
+output actionGroupId string = alerts.id

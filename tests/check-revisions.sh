@@ -55,6 +55,14 @@ logs "reports the cooldown" "cooldown 300s (want 60s)"
 state "$api_ok" "$web_ok"
 run pre 1 "single revision mode is rejected" FAKE_MODE=Single
 
+state "$api_ok" "$(rev web web--w2 100 2026-12-05T00:00:00+00:00 True 3 0.25 0.5Gi 0 2)"
+run scheduled 1 "more replicas in total than the web maximum is detected"
+logs "reports the replica count" "above the configured maximum 2"
+
+state "$api_ok" "$web_ok" "$(rev web web--w0 0 2026-12-01T00:00:00+00:00 True 0 2 4Gi 0 2)"
+run scheduled 1 "an oversized active revision is an unexpected allocation"
+logs "reports the allocation" "above the approved limit 0.25 vCPU"
+
 state "$api_ok" "$web_ok" "$(rev api api--a1 0 2026-12-01T00:00:00+00:00 False 1 0.25 0.5Gi 1 1)"
 run post 1 "a deactivated revision still running replicas is detected"
 
@@ -81,6 +89,12 @@ config_case 1 "unknown keys are refused" "$good"$'\nWEB_EXTRA=1'
 config_case 1 "shell code is never executed" "$good"$'\nAPI_CPU=$(touch '"$work"'/pwned)'
 [[ ! -e "$work/pwned" ]] || { echo "FAIL - config line was executed"; failures=$((failures + 1)); }
 config_case 1 "a missing key is refused" "${good/WEB_COOLDOWN_SECONDS=60/}"
+config_case 1 "CPU above the approved limit is refused" "${good/WEB_CPU=0.25/WEB_CPU=0.5}"
+config_case 1 "memory above the approved limit is refused" "${good/API_MEMORY=0.5Gi/API_MEMORY=1Gi}"
+config_case 1 "more web replicas than approved is refused" "${good/WEB_MAX_REPLICAS=2/WEB_MAX_REPLICAS=3}"
+config_case 1 "an always-on web app is refused (scale to zero is approved)" "${good/WEB_MIN_REPLICAS=0/WEB_MIN_REPLICAS=1}"
+config_case 1 "a longer cooldown than approved is refused" "${good/WEB_COOLDOWN_SECONDS=60/WEB_COOLDOWN_SECONDS=300}"
+config_case 1 "a second API replica (a second AlertWorker) is refused" "${good/API_MAX_REPLICAS=1/API_MAX_REPLICAS=2}"
 
 (( failures == 0 )) || { echo "$failures revision check test(s) failed" >&2; exit 1; }
 echo "Revision check tests passed"

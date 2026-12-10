@@ -111,6 +111,10 @@ jobs:
         run: bash tests/rollout-worker-cleanup.sh
       - name: Revision checks and runtime config (mocked Azure)
         run: bash tests/check-revisions.sh
+      - name: Abandoned revision clean-up rules (mocked Azure)
+        run: bash tests/retire-abandoned-revisions.sh
+      - name: Infrastructure inventory, activity and drift checks (mocked Azure)
+        run: bash tests/check-infrastructure.sh
       - name: Registry retention rules (mocked Azure, nothing is deleted)
         run: bash tests/registry-retention.sh
       - name: Deploy script behaviour (mocked Azure, nothing is deployed)

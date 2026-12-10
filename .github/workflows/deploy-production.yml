@@ -70,6 +70,7 @@ jobs:
 
     permissions:
       contents: read
+      actions: read
       id-token: write
 
     env:
@@ -219,6 +220,29 @@ jobs:
             exit 1
           fi
           echo "Revision cleanup verified."
+
+      # Deployments must never change the approved production configuration (ingress, domains, identities,
+      # registries, secret and setting names, SKUs, network exposure); see scripts/check-infrastructure.sh.
+      # A change that is meant to happen updates infra/production-baseline.json in the same pull request.
+      - name: Confirm the approved production configuration is unchanged
+        if: always() && steps.rollout.outcome == 'success'
+        shell: bash
+        run: bash scripts/check-infrastructure.sh check config
+
+      # The 15-minute infrastructure watch is the independent safeguard; a release must not leave it switched off.
+      - name: Confirm the infrastructure watch is enabled
+        if: always() && steps.rollout.outcome == 'success'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          state="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/revision-watch.yml" --jq .state)"
+          if [[ "$state" != active ]]; then
+            echo "::error::The Infrastructure watch workflow is '$state'. Enable it under Actions > Infrastructure watch."
+            exit 1
+          fi
+          echo "Infrastructure watch is active."
 
       - name: Record deployment result
         if: always()

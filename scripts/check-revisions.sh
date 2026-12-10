@@ -12,6 +12,9 @@
 #              revision running replicas, and the serving revisions carry the configured CPU, memory and scaling.
 #   scheduled  Same checks as post, run independently on a timer to catch drift and stale workers.
 #
+# In every mode it also fails (warns in pre) when any active revision is allocated more CPU or memory than
+# infra/approved-limits.env allows, and (post/scheduled) when an app runs more replicas in total than its maximum.
+#
 # Never changes anything in Azure. Exit 0 when healthy, 1 when any check fails, 2 on bad usage.
 set -Eeuo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/azure.sh"
@@ -63,6 +66,20 @@ check_app() { # check_app <app> <cpu> <memory> <min> <max> <cooldown or empty>
       warn "$app: stale revision $name is still active; it will be retired after this rollout is promoted"
     fi
   done <<< "$rows"
+
+  # Unexpected allocations: no active revision (serving or not) may be larger than the approved limits, and the
+  # app as a whole may not run more replicas than its configured maximum.
+  local total_replicas=0 cpu_limit mem_limit
+  if [[ "$app" == "$API_APP" ]]; then cpu_limit="$MAX_API_CPU"; mem_limit="$MAX_API_MEMORY"; else cpu_limit="$MAX_WEB_CPU"; mem_limit="$MAX_WEB_MEMORY"; fi
+  while IFS=$'\t' read -r name weight created replicas r_cpu r_mem r_min r_max; do
+    [[ -z "$name" ]] && continue
+    blank "$replicas" || total_replicas=$((total_replicas + replicas))
+    if ! not_above "${r_cpu:-999}" "$cpu_limit" || ! not_above "$(r="${r_mem:-999Gi}"; echo "${r%Gi}")" "${mem_limit%Gi}"; then
+      if strict; then fail "$app: active revision $name is allocated ${r_cpu:-?} vCPU / ${r_mem:-?}, above the approved limit $cpu_limit vCPU / $mem_limit"
+      else warn "$app: active revision $name is allocated ${r_cpu:-?} vCPU / ${r_mem:-?}, above the approved limit $cpu_limit vCPU / $mem_limit"; fi
+    fi
+  done <<< "$rows"
+  if strict && (( total_replicas > max )); then fail "$app: $total_replicas replicas are running across its revisions, above the configured maximum $max"; fi
 
   if strict; then
     inactive_running="$(az_retry containerapp revision list -n "$app" -g "$RESOURCE_GROUP" --all \

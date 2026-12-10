@@ -1,0 +1,188 @@
+{
+  "containerApp:bridgeway-api": {
+    "containers": [
+      {
+        "env": [
+          "ASPNETCORE_ENVIRONMENT",
+          "Authentication__Google__ClientId",
+          "Authentication__Google__ClientSecret",
+          "BridgeWay__AcceptReferrals",
+          "BridgeWay__AlertWorkerEnabled",
+          "BridgeWay__AlertsEnabled",
+          "BridgeWay__ClientId",
+          "BridgeWay__ClientSecret",
+          "BridgeWay__CustomerSignupEnabled",
+          "BridgeWay__MonthlyPriceUsd",
+          "BridgeWay__PlatformAdminObjectIds__0",
+          "BridgeWay__PlatformAdminObjectIds__1",
+          "BridgeWay__PlatformAdminObjectIds__2",
+          "BridgeWay__PlatformAdminObjectIds__3",
+          "BridgeWay__PublicOrigin",
+          "BridgeWay__SmtpHost",
+          "BridgeWay__SmtpPassword",
+          "BridgeWay__SmtpPort",
+          "BridgeWay__SmtpUsername",
+          "BridgeWay__StaffObjectIds__0",
+          "BridgeWay__StripePriceId",
+          "BridgeWay__StripeSecretKey",
+          "BridgeWay__StripeWebhookSecret",
+          "BridgeWay__TenantId",
+          "Bridgewayrefer__AllowStripeTestMode",
+          "Bridgewayrefer__CloudflareEmailSendingAccountId",
+          "Bridgewayrefer__CloudflareEmailSendingApiToken",
+          "Bridgewayrefer__ManagedCallingStripePriceId",
+          "Bridgewayrefer__MultiTenantSignIn",
+          "Bridgewayrefer__OnboardingFromAddress",
+          "Bridgewayrefer__PlatformAdminGoogleEmails__0",
+          "Bridgewayrefer__PublicOrigin",
+          "Bridgewayrefer__SmtpHost",
+          "Bridgewayrefer__SmtpPassword",
+          "Bridgewayrefer__SmtpPort",
+          "Bridgewayrefer__SmtpUsername",
+          "Bridgewayrefer__SupportFromAddress",
+          "Bridgewayrefer__WalkthroughFromAddress",
+          "Cosmos__Database",
+          "Cosmos__Endpoint",
+          "DataProtection__KeyVaultKeyUri",
+          "DemoRequests__NotifyEmail",
+          "LogoStorage__Account"
+        ],
+        "image": "bridgewayacr3560.azurecr.io/bridgeway-api",
+        "name": "bridgeway-api",
+        "probes": [
+          "Liveness",
+          "Readiness",
+          "Startup"
+        ],
+        "volumeMounts": 0
+      }
+    ],
+    "dapr": false,
+    "environment": "bridgeway-env",
+    "identity": {
+      "type": "SystemAssigned",
+      "userAssigned": 0
+    },
+    "ingress": {
+      "additionalPorts": 0,
+      "allowInsecure": true,
+      "clientCertificateMode": null,
+      "cors": false,
+      "customDomains": [],
+      "exposedPort": 0,
+      "external": false,
+      "ipRestrictions": 0,
+      "targetPort": 8080,
+      "transport": "Auto"
+    },
+    "initContainers": 0,
+    "registries": [
+      "bridgewayacr3560.azurecr.io:system"
+    ],
+    "revisionMode": "Multiple",
+    "secrets": [
+      "bridgeway-smtp-password",
+      "cloudflare-email-sending-token",
+      "entra-client-secret",
+      "google-client-secret",
+      "stripe-secret-key",
+      "stripe-webhook-secret"
+    ],
+    "serviceBinds": 0,
+    "volumes": 0,
+    "workloadProfile": "Consumption"
+  },
+  "containerApp:bridgeway-web": {
+    "containers": [
+      {
+        "env": [
+          "BRIDGEWAYREFER_API_ORIGIN",
+          "BRIDGEWAY_API_ORIGIN",
+          "NODE_ENV",
+          "PORT"
+        ],
+        "image": "bridgewayacr3560.azurecr.io/bridgeway-web",
+        "name": "bridgeway-web",
+        "probes": [],
+        "volumeMounts": 0
+      }
+    ],
+    "dapr": false,
+    "environment": "bridgeway-env",
+    "identity": {
+      "type": "SystemAssigned",
+      "userAssigned": 0
+    },
+    "ingress": {
+      "additionalPorts": 0,
+      "allowInsecure": false,
+      "clientCertificateMode": "Ignore",
+      "cors": false,
+      "customDomains": [
+        "bridgewayrefer.com:SniEnabled"
+      ],
+      "exposedPort": 0,
+      "external": true,
+      "ipRestrictions": 0,
+      "targetPort": 3000,
+      "transport": "Auto"
+    },
+    "initContainers": 0,
+    "registries": [
+      "bridgewayacr3560.azurecr.io:system"
+    ],
+    "revisionMode": "Multiple",
+    "secrets": [],
+    "serviceBinds": 0,
+    "volumes": 0,
+    "workloadProfile": "Consumption"
+  },
+  "containerRegistry": {
+    "adminUser": false,
+    "anonymousPull": false,
+    "publicNetworkAccess": "Enabled",
+    "sku": "Basic"
+  },
+  "cosmosAccount": {
+    "backup": "Continuous",
+    "capabilities": [],
+    "freeTier": true,
+    "ipRules": 0,
+    "kind": "GlobalDocumentDB",
+    "localAuthDisabled": false,
+    "publicNetworkAccess": "Enabled",
+    "regions": [
+      "West US 2"
+    ]
+  },
+  "keyVault": {
+    "networkDefault": null,
+    "publicNetworkAccess": "Enabled",
+    "purgeProtection": null,
+    "rbac": false,
+    "sku": "standard"
+  },
+  "managedCertificate:bridgewayrefer.com": {
+    "validation": "HTTP"
+  },
+  "managedEnvironment": {
+    "customDomainSuffix": null,
+    "logs": "azure-monitor",
+    "mtls": false,
+    "publicNetworkAccess": "Enabled",
+    "vnet": false,
+    "workloadProfiles": [
+      "Consumption:Consumption"
+    ],
+    "zoneRedundant": false
+  },
+  "storageAccount": {
+    "blobPublicAccess": true,
+    "httpsOnly": true,
+    "kind": "StorageV2",
+    "minimumTls": "TLS1_0",
+    "publicNetworkAccess": null,
+    "sharedKey": null,
+    "sku": "Standard_LRS"
+  }
+}

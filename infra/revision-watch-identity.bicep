@@ -1,21 +1,27 @@
 targetScope = 'resourceGroup'
 
-// Read-only identity for .github/workflows/revision-watch.yml. It can read the two production Container Apps
-// and their revisions (and, optionally, query one Log Analytics workspace) and nothing else: no writes, no secrets.
-// Free: user-assigned identities, federated credentials and role assignments have no charge.
+// Identity for the 15-minute infrastructure watch (.github/workflows/revision-watch.yml). It can:
+//   - read every resource and the Activity Log in the subscription (Reader), to find unapproved resources and
+//     changes; Reader cannot read secret values, keys or data;
+//   - stop (deactivate) revisions of the two production apps, through a custom role that allows nothing else:
+//     it cannot create, change, delete or reactivate anything, move traffic or read secrets;
+//   - write its result to the watch data collection rule (Monitoring Metrics Publisher on that rule only).
+// It never uses, and is never used by, the production deployment identity.
+// Free: user-assigned identities, custom roles, federated credentials and role assignments have no charge.
 
-@description('Name of the new identity. Existing identities are not modified.')
+@description('Name of the identity.')
 param identityName string = 'bridgeway-revision-watch'
 param location string = resourceGroup().location
 param apiAppName string
 param webAppName string
-@description('Exact GitHub OIDC subject for the revision-watch environment, e.g. repo:<owner>/<repo>:environment:revision-watch (use the ID-based form if the repository uses one).')
+@description('Exact GitHub OIDC subject for the revision-watch environment (use the ID-based form if the repository uses one).')
 param githubSubject string
-@description('Optional Log Analytics workspace (same resource group) the watch may query for failed email deliveries. Leave empty to skip.')
-param logAnalyticsWorkspaceName string = ''
+@description('Name of the watch data collection rule created by infra/monitoring.bicep (output watchRuleName).')
+param watchRuleName string
 
 resource api 'Microsoft.App/containerApps@2025-07-01' existing = { name: apiAppName }
 resource web 'Microsoft.App/containerApps@2025-07-01' existing = { name: webAppName }
+resource watchRule 'Microsoft.Insights/dataCollectionRules@2023-03-11' existing = { name: watchRuleName }
 
 resource watcher 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: identityName
@@ -32,30 +38,49 @@ resource federation 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedI
   }
 }
 
-var readerRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'acdd72a7-3385-48ef-bd42-f606fba81ae7')
+module subscriptionReader 'revision-watch-reader.bicep' = {
+  name: 'revision-watch-subscription-reader'
+  scope: subscription()
+  params: { principalId: watcher.properties.principalId }
+}
 
-resource apiRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(api.id, watcher.id, readerRole)
+resource revisionStopper 'Microsoft.Authorization/roleDefinitions@2022-04-01' = {
+  name: guid(resourceGroup().id, 'bridgeway-revision-stopper')
+  properties: {
+    roleName: 'BridgeWay revision stopper (${resourceGroup().name})'
+    description: 'Read Container Apps and stop (deactivate) their revisions. Nothing else.'
+    type: 'CustomRole'
+    assignableScopes: [resourceGroup().id]
+    permissions: [{
+      actions: [
+        'Microsoft.App/containerApps/read'
+        'Microsoft.App/containerApps/revisions/read'
+        'Microsoft.App/containerApps/revisions/deactivate/action'
+      ]
+      notActions: []
+    }]
+  }
+}
+
+resource apiStop 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(api.id, watcher.id, revisionStopper.id)
   scope: api
-  properties: { principalId: watcher.properties.principalId, principalType: 'ServicePrincipal', roleDefinitionId: readerRole }
+  properties: { principalId: watcher.properties.principalId, principalType: 'ServicePrincipal', roleDefinitionId: revisionStopper.id }
 }
 
-resource webRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(web.id, watcher.id, readerRole)
+resource webStop 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(web.id, watcher.id, revisionStopper.id)
   scope: web
-  properties: { principalId: watcher.properties.principalId, principalType: 'ServicePrincipal', roleDefinitionId: readerRole }
+  properties: { principalId: watcher.properties.principalId, principalType: 'ServicePrincipal', roleDefinitionId: revisionStopper.id }
 }
 
-resource workspace 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = if (!empty(logAnalyticsWorkspaceName)) {
-  name: logAnalyticsWorkspaceName
-}
+var metricsPublisherRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3913510d-42f4-4e42-8a64-420c390055eb')
 
-var logAnalyticsReaderRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '73c42c96-874c-492b-b04d-ab87d138a893')
-
-resource workspaceRead 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(logAnalyticsWorkspaceName)) {
-  name: guid(resourceGroup().id, logAnalyticsWorkspaceName, watcher.id, logAnalyticsReaderRole)
-  scope: workspace
-  properties: { principalId: watcher.properties.principalId, principalType: 'ServicePrincipal', roleDefinitionId: logAnalyticsReaderRole }
+resource reportWrite 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(watchRule.id, watcher.id, metricsPublisherRole)
+  scope: watchRule
+  properties: { principalId: watcher.properties.principalId, principalType: 'ServicePrincipal', roleDefinitionId: metricsPublisherRole }
 }
 
 output clientId string = watcher.properties.clientId
+output principalId string = watcher.properties.principalId

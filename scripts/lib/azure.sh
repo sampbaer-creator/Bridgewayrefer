@@ -48,7 +48,39 @@ load_runtime_config() {
   (( API_MIN_REPLICAS >= 1 )) || { echo "API_MIN_REPLICAS must be at least 1 while AlertWorker runs in the API" >&2; return 1; }
   (( API_MAX_REPLICAS >= API_MIN_REPLICAS && WEB_MAX_REPLICAS >= WEB_MIN_REPLICAS && WEB_MAX_REPLICAS >= 1 )) \
     || { echo "Max replicas must be at least min replicas (and at least 1)" >&2; return 1; }
+  (( WEB_COOLDOWN_SECONDS >= 1 )) || { echo "WEB_COOLDOWN_SECONDS must be at least 1" >&2; return 1; }
+  load_approved_limits
 }
+
+# load_approved_limits [file]
+# Reads the owner-approved ceilings (infra/approved-limits.env) and fails when the loaded runtime config exceeds any
+# of them. Called by load_runtime_config, so every deployment, check and test enforces the limits.
+load_approved_limits() {
+  local file="${1:-${APPROVED_LIMITS:-infra/approved-limits.env}}" line key value over=""
+  [[ -f "$file" ]] || { echo "Approved limits file $file not found" >&2; return 1; }
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    [[ "$line" =~ ^(MAX_(API_CPU|WEB_CPU|API_MEMORY|WEB_MEMORY|API_REPLICAS|WEB_REPLICAS|WEB_MIN_REPLICAS|WEB_COOLDOWN_SECONDS))=([0-9.]+(Gi)?)$ ]] \
+      || { echo "Malformed approved limit line: $line" >&2; return 1; }
+    printf -v "${BASH_REMATCH[1]}" '%s' "${BASH_REMATCH[3]}"
+  done < "$file"
+  for key in MAX_API_CPU MAX_WEB_CPU MAX_API_MEMORY MAX_WEB_MEMORY MAX_API_REPLICAS MAX_WEB_REPLICAS MAX_WEB_MIN_REPLICAS MAX_WEB_COOLDOWN_SECONDS; do
+    [[ -n "${!key:-}" ]] || { echo "Approved limits are missing $key" >&2; return 1; }
+  done
+  not_above "$API_CPU" "$MAX_API_CPU" || over+="API_CPU $API_CPU > $MAX_API_CPU; "
+  not_above "$WEB_CPU" "$MAX_WEB_CPU" || over+="WEB_CPU $WEB_CPU > $MAX_WEB_CPU; "
+  not_above "${API_MEMORY%Gi}" "${MAX_API_MEMORY%Gi}" || over+="API_MEMORY $API_MEMORY > $MAX_API_MEMORY; "
+  not_above "${WEB_MEMORY%Gi}" "${MAX_WEB_MEMORY%Gi}" || over+="WEB_MEMORY $WEB_MEMORY > $MAX_WEB_MEMORY; "
+  not_above "$API_MAX_REPLICAS" "$MAX_API_REPLICAS" || over+="API_MAX_REPLICAS $API_MAX_REPLICAS > $MAX_API_REPLICAS; "
+  not_above "$WEB_MAX_REPLICAS" "$MAX_WEB_REPLICAS" || over+="WEB_MAX_REPLICAS $WEB_MAX_REPLICAS > $MAX_WEB_REPLICAS; "
+  not_above "$WEB_MIN_REPLICAS" "$MAX_WEB_MIN_REPLICAS" || over+="WEB_MIN_REPLICAS $WEB_MIN_REPLICAS > $MAX_WEB_MIN_REPLICAS; "
+  not_above "$WEB_COOLDOWN_SECONDS" "$MAX_WEB_COOLDOWN_SECONDS" || over+="WEB_COOLDOWN_SECONDS $WEB_COOLDOWN_SECONDS > $MAX_WEB_COOLDOWN_SECONDS; "
+  [[ -z "$over" ]] || { echo "Runtime config exceeds the approved limits in $file: ${over%; }" >&2; return 1; }
+}
+
+# not_above <value> <limit>: numeric value <= limit
+not_above() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a != "" && b != "" && (a + 0) <= (b + 0)) }'; }
 
 # same_number <a> <b>: numeric equality for values such as 0.25 / 0.250 / 1 / 1.0
 same_number() { awk -v a="$1" -v b="$2" 'BEGIN { exit !((a + 0) == (b + 0) && a != "" && b != "") }'; }
@@ -61,4 +93,6 @@ annotate() {
   local level="$1"; shift
   if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then echo "::$level::$*"; else echo "[$level] $*"; fi
   [[ -z "${GITHUB_STEP_SUMMARY:-}" || "$level" == notice ]] || echo "- **$level**: $*" >> "$GITHUB_STEP_SUMMARY"
+  # The infrastructure watch forwards errors and warnings to the private alert log (scripts/watch-report.sh).
+  [[ -z "${WATCH_REPORT:-}" || "$level" == notice ]] || echo "$level: $*" >> "$WATCH_REPORT"
 }

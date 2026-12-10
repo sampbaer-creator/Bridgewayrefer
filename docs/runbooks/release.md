@@ -78,14 +78,25 @@ Roll back **both apps, API first**. The previous web revision needs its matching
 # 1. Identify the previous good pair (the previous deployment's job summary also lists the image digests).
 az containerapp revision list --all -n "$API_APP" -g "$RESOURCE_GROUP" \
   --query "[].{name:name,created:properties.createdTime,active:properties.active,weight:properties.trafficWeight,image:properties.template.containers[0].image}" -o table
-# 2. Reactivate, wait until Healthy, then shift traffic. API first, then web.
+# 2. Label the previous revisions first. The 15-minute infrastructure watch stops old revisions that get no
+#    traffic, but never a labelled one, so the label protects them while they start.
+az containerapp revision label add -n "$API_APP" -g "$RESOURCE_GROUP" --revision "$PREVIOUS_API_REVISION" --label rollback --yes
+az containerapp revision label add -n "$WEB_APP" -g "$RESOURCE_GROUP" --revision "$PREVIOUS_WEB_REVISION" --label rollback --yes
+# 3. Reactivate, wait until Healthy, then shift traffic. API first, then web.
 az containerapp revision activate -n "$API_APP" -g "$RESOURCE_GROUP" --revision "$PREVIOUS_API_REVISION"
 az containerapp ingress traffic set -n "$API_APP" -g "$RESOURCE_GROUP" --revision-weight "$PREVIOUS_API_REVISION=100"
 az containerapp revision activate -n "$WEB_APP" -g "$RESOURCE_GROUP" --revision "$PREVIOUS_WEB_REVISION"
 az containerapp ingress traffic set -n "$WEB_APP" -g "$RESOURCE_GROUP" --revision-weight "$PREVIOUS_WEB_REVISION=100"
-# 3. Confirm.
+# 4. Stop the bad revisions so they do not keep running (and, for the API, a second AlertWorker).
+az containerapp revision deactivate -n "$API_APP" -g "$RESOURCE_GROUP" --revision "$BAD_API_REVISION"
+az containerapp revision deactivate -n "$WEB_APP" -g "$RESOURCE_GROUP" --revision "$BAD_WEB_REVISION"
+# 5. Confirm.
 curl --fail "$PUBLIC_ORIGIN/health/cosmos"   # revision field should be the previous API revision
+RESOURCE_GROUP="$RESOURCE_GROUP" API_APP="$API_APP" WEB_APP="$WEB_APP" bash scripts/check-revisions.sh post
 ```
+
+A rolled-back revision keeps the CPU, memory and scaling it was created with. If it predates the current
+`infra/production-runtime.env`, the infrastructure watch reports the difference until the next deployment.
 
 Data safety: there are no schema migrations, but rolling back application code does not roll back data written by the newer
 version. Before any release that changes stored document shapes, confirm the previous version tolerates the new shape.

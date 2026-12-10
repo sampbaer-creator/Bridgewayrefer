@@ -2,7 +2,7 @@
 # Stateful stand-in for `az containerapp revision ...` used by the revision tests. Nothing touches Azure.
 #
 # State: $FAKE_STATE, one revision per line, tab separated:
-#   app  name  weight  created  active(True|False)  replicas  cpu  memory  min  max
+#   app  name  weight  created  active(True|False)  replicas  cpu  memory  min  max  [traffic label]
 # Env:
 #   FAKE_CALLS            file that receives every call
 #   FAKE_MODE             activeRevisionsMode reported for every app (default Multiple)
@@ -34,6 +34,10 @@ rows() { awk -F'\t' -v app="$app" '$1 == app' "$FAKE_STATE"; }
 case "$*" in
   "containerapp show"*activeRevisionsMode*)
     printf '%s\t%s\n' "${FAKE_MODE:-Multiple}" "${FAKE_COOLDOWN:-60}" ;;
+  "containerapp ingress traffic show"*)
+    rows | awk -F'\t' '$3 > 0 || $11 != "" { print $2 "\t" $3 "\t" $11 }' ;;
+  "containerapp revision show"*"properties.active, properties.replicas"*)
+    rows | awk -F'\t' -v r="$revision" '$2 == r { print tolower($5) "\t" $6; found = 1 } END { exit !found }' ;;
   "containerapp revision show"*trafficWeight*)
     rows | awk -F'\t' -v r="$revision" '$2 == r { print $3; found = 1 } END { exit !found }' ;;
   "containerapp revision show"*createdTime*)

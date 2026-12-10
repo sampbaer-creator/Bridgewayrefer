@@ -1,6 +1,7 @@
 targetScope = 'subscription'
 
-// Monthly cost budgets for the whole subscription (Cost Management budgets and their email alerts are free).
+// Monthly cost budgets and a daily cost anomaly alert for the whole subscription (Cost Management budgets,
+// anomaly alerts and their emails are free).
 //
 // Azure allows at most five alert thresholds per budget, so actual and forecasted alerts use two budgets with
 // the same amount:
@@ -57,5 +58,31 @@ resource forecast 'Microsoft.Consumption/budgets@2023-11-01' = {
       thresholdType: 'Forecasted'
       contactEmails: contactEmails
     })
+  }
+}
+
+// Daily cost anomaly alert (free): Cost Management emails when a day's spend is unusual for this subscription,
+// including a sudden rise like November 2026's, typically within a day. It runs for one year from deployment;
+// redeploy this file to renew it.
+@description('First day of the anomaly alert schedule (yyyy-MM-dd); defaults to today.')
+param anomalyStartDate string = utcNow('yyyy-MM-dd')
+
+resource anomaly 'Microsoft.CostManagement/scheduledActions@2023-11-01' = {
+  name: '${budgetName}-anomaly'
+  kind: 'InsightAlert'
+  properties: {
+    displayName: 'BridgeWay daily cost anomaly'
+    status: 'Enabled'
+    viewId: '${subscription().id}/providers/Microsoft.CostManagement/views/ms:DailyAnomalyByResourceGroup'
+    notificationEmail: contactEmails[0]
+    notification: {
+      to: contactEmails
+      subject: 'BridgeWay Azure cost anomaly detected'
+    }
+    schedule: {
+      frequency: 'Daily'
+      startDate: '${anomalyStartDate}T00:00:00Z'
+      endDate: dateTimeAdd('${anomalyStartDate}T00:00:00Z', 'P1Y')
+    }
   }
 }
