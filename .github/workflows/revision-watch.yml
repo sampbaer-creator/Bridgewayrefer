@@ -1,0 +1,151 @@
+name: Infrastructure watch
+
+# Independent cost and safety watch for production, every 15 minutes. It is separate from deployments and uses its
+# own Azure identity (infra/revision-watch-identity.bicep): Reader on the subscription, permission to stop (never
+# delete or change) revisions of the two production apps, and permission to write its result to the alert log.
+#
+# Each run:
+#   1. stops confirmed abandoned revisions (scripts/retire-abandoned-revisions.sh): old, unlabelled, no traffic,
+#      and still abandoned after a ten-minute second look with no deployment started;
+#   2. checks revisions, replicas and CPU/memory/scaling against infra/production-runtime.env and
+#      infra/approved-limits.env (scripts/check-revisions.sh);
+#   3. checks for unapproved resources, changes by unapproved identities, and configuration drift
+#      (scripts/check-infrastructure.sh);
+#   4. every third hour, probes availability through the public domain;
+#   5. always reports its result to Azure Monitor (scripts/watch-report.sh). The Azure log alert emails the owner
+#      when a run fails or stops a revision, and when no result arrives for 75 minutes (this watch stopped).
+# Details that identify callers go only to the private alert log; this public workflow log never shows them.
+# Standard GitHub-hosted runners are free for public repositories.
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+# Never cancel a running check (it may be confirming an abandoned revision); a newer run waits instead.
+concurrency:
+  group: revision-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: github.repository == 'sampbaer-creator/Bridgewayrefer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: revision-watch
+    env:
+      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+      API_APP: ${{ vars.API_APP }}
+      WEB_APP: ${{ vars.WEB_APP }}
+      PUBLIC_ORIGIN: ${{ vars.PUBLIC_ORIGIN }}
+      APPROVED_CALLER_IDS: ${{ vars.APPROVED_CALLER_IDS }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # A rollout legitimately runs two revisions for a few minutes. Revision checks wait for it to finish; the
+      # rollout runs its own pre- and post-deployment checks.
+      - name: Skip revision checks while a production deployment is queued or running
+        id: busy
+        shell: bash
+        run: |
+          set -euo pipefail
+          running="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-production.yml --limit 20 \
+            --json status --jq '[.[] | select(.status != "completed")] | length')"
+          echo "running=$running" >> "$GITHUB_OUTPUT"
+          if [[ "$running" != "0" ]]; then echo "::notice::A production deployment is in progress; revision checks skipped this time."; fi
+
+      - name: Sign in to Azure (watch identity)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Stop confirmed abandoned revisions
+        id: abandoned
+        if: steps.busy.outputs.running == '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export WATCH_REPORT="$RUNNER_TEMP/watch-report.txt"
+          found="$RUNNER_TEMP/abandoned.tsv"; : > "$found"
+          for app in "$API_APP" "$WEB_APP"; do
+            bash scripts/retire-abandoned-revisions.sh find "$app" | sed "s/^/$app\t/" >> "$found"
+          done
+          if [[ ! -s "$found" ]]; then echo "No abandoned revisions."; exit 0; fi
+          echo "::notice::Possible abandoned revisions found; confirming in 10 minutes before stopping anything."
+          sleep 600
+          running="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-production.yml --limit 20 \
+            --json status --jq '[.[] | select(.status != "completed")] | length')"
+          if [[ "$running" != "0" ]]; then echo "::notice::A deployment started; leaving revisions for the next check."; exit 0; fi
+          status=0
+          for app in "$API_APP" "$WEB_APP"; do
+            serving="$(awk -F'\t' -v a="$app" '$1 == a { print $2; exit }' "$found")"
+            mapfile -t revisions < <(awk -F'\t' -v a="$app" '$1 == a { print $3 }' "$found")
+            [[ -n "$serving" && ${#revisions[@]} -gt 0 ]] || continue
+            bash scripts/retire-abandoned-revisions.sh retire "$app" "$serving" "${revisions[@]}" || status=1
+          done
+          exit "$status"
+
+      - name: Check revisions, replicas and resource allocations
+        if: ${{ !cancelled() && steps.busy.outputs.running == '0' }}
+        shell: bash
+        run: WATCH_REPORT="$RUNNER_TEMP/watch-report.txt" bash scripts/check-revisions.sh scheduled
+
+      - name: Check for unapproved resources, changes and configuration drift
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: WATCH_REPORT="$RUNNER_TEMP/watch-report.txt" bash scripts/check-infrastructure.sh check
+
+      # Every request wakes the web app when it has scaled to zero (about $0.001 per wake at 0.25 vCPU), so the
+      # public probe runs in the first check of every third hour. Server errors in between raise the Azure Monitor
+      # 5xx alerts.
+      - name: Probe availability through the public domain
+        if: ${{ !cancelled() && steps.busy.outputs.running == '0' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          hour="$(date -u +%H)"; minute="$(date -u +%M)"
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]] && (( 10#$hour % 3 != 0 || 10#$minute >= 15 )); then
+            echo "Availability probe runs in the first check of every third hour; skipped."; exit 0
+          fi
+          report="$RUNNER_TEMP/watch-report.txt"
+          probe() { # probe <path> [expected text]
+            local body; body="$(curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 10 --retry-all-errors "$PUBLIC_ORIGIN$1")" \
+              || { echo "::error::$PUBLIC_ORIGIN$1 is not answering"; echo "error: $PUBLIC_ORIGIN$1 is not answering" >> "$report"; return 1; }
+            if [[ -n "${2:-}" && "$body" != *"$2"* ]]; then
+              echo "::error::$PUBLIC_ORIGIN$1 answered without '$2'"; echo "error: $PUBLIC_ORIGIN$1 answered without '$2'" >> "$report"; return 1
+            fi
+            echo "OK $PUBLIC_ORIGIN$1"
+          }
+          status=0
+          probe / || status=1
+          probe /health/cosmos '"revision":"' || status=1
+          exit "$status"
+
+      # Always runs, so the alert log hears from every run. If this step cannot report, the missing-report alert
+      # fires within about 75 minutes.
+      - name: Report the result to Azure Monitor
+        if: always()
+        shell: bash
+        env:
+          WATCH_DCR_ENDPOINT: ${{ vars.WATCH_DCR_ENDPOINT }}
+          WATCH_DCR_ID: ${{ vars.WATCH_DCR_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOMES: ${{ join(steps.*.outcome, ' ') }}
+          BUSY: ${{ steps.busy.outputs.running }}
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/watch-report.txt"; touch "$report"
+          if [[ " $OUTCOMES " == *" failure "* ]]; then status=failed
+          elif grep -q "stopped abandoned revision" "$report"; then status=remediated
+          elif [[ "$BUSY" != "0" ]]; then status=skipped
+          else status=ok; fi
+          echo "Watch result: $status"
+          bash scripts/watch-report.sh "$status" "$report"

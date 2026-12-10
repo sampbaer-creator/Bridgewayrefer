@@ -12,6 +12,8 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.10" />
     <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.13" />
+    <!-- GHSA-jhxf-6qff-p2jg (CVE-2026-128145): transitive through Microsoft.IdentityModel.Tokens 8.19.2; pinned until it references 10.0.16+. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
     <PackageReference Include="MailKit" Version="4.18.2" />

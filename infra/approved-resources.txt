@@ -1,0 +1,35 @@
+# Approved Azure resources for the whole subscription, checked by scripts/check-infrastructure.sh every 15 minutes.
+# <resource group glob>  <resource type>  <maximum count>
+# A resource that matches no line, or more resources of a type than approved, fails the infrastructure watch and
+# emails the owner. Add a line here (in a reviewed pull request) before creating anything new.
+
+# Production
+BridgeWay  Microsoft.App/containerApps                            2
+BridgeWay  Microsoft.App/managedEnvironments                      1
+BridgeWay  Microsoft.App/managedEnvironments/managedCertificates  1
+BridgeWay  Microsoft.ContainerRegistry/registries                 1
+BridgeWay  Microsoft.DocumentDB/databaseAccounts                  1
+BridgeWay  Microsoft.KeyVault/vaults                              1
+BridgeWay  Microsoft.Storage/storageAccounts                      1
+# Runtime identity and the read-only infrastructure watch identity
+BridgeWay  Microsoft.ManagedIdentity/userAssignedIdentities       2
+# Monitoring (infra/monitoring.bicep): capped workspace, watch log rule, one action group, 8 metric alerts, 1 log alert
+BridgeWay  Microsoft.OperationalInsights/workspaces               1
+BridgeWay  Microsoft.Insights/dataCollectionRules                 1
+BridgeWay  Microsoft.Insights/actionGroups                        1
+BridgeWay  Microsoft.Insights/metricAlerts                        8
+BridgeWay  Microsoft.Insights/scheduledQueryRules                 1
+
+# Staging (infra/staging.bicep; apps scale to zero and exist only while a staging release is tested)
+bw-stage-v3release  Microsoft.App/managedEnvironments                 1
+bw-stage-v3release  Microsoft.App/containerApps                       2
+bw-stage-v3release  Microsoft.DocumentDB/databaseAccounts             1
+bw-stage-v3release  Microsoft.ManagedIdentity/userAssignedIdentities  3
+bw-stage-v3release  Microsoft.OperationalInsights/workspaces          1
+
+# Temporary cost tests (scripts/staging/cost-test.sh). Allowed only until the group's expiresAt tag passes.
+bw-costtest-*  Microsoft.App/managedEnvironments  1
+bw-costtest-*  Microsoft.App/containerApps        2
+
+# Azure free-services benefit created with the subscription (no charge)
+azure-signup-rg  Microsoft.BillingBenefits/freeServices  1
