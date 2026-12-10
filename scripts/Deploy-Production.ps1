@@ -64,6 +64,15 @@ foreach ($app in $ApiApp, $WebApp) {
 }
 Write-Host "[deploy] Registry $acrLoginServer and apps $ApiApp, $WebApp are reachable."
 
+# This path runs outside the GitHub `production-deploy` concurrency group, so refuse while a GitHub rollout is
+# queued or running. deploy-production.sh also refuses when another candidate revision is already in flight.
+if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+    throw 'gh (GitHub CLI) is required to confirm that no GitHub production deployment is running.'
+}
+$activeRuns = (& gh run list --workflow deploy-production.yml --limit 20 --json status --jq '[.[] | select(.status != "completed")] | length').Trim()
+if ($LASTEXITCODE -ne 0) { throw 'Could not check GitHub for running production deployments.' }
+if ($activeRuns -ne '0') { throw "A GitHub production deployment is queued or running ($activeRuns). Wait for it to finish." }
+
 if ($DryRun) {
     Invoke-Checked bash @('-n', 'scripts/deploy-production.sh')
     Write-Host '[deploy] Dry run passed. No images were built and no traffic was changed.'

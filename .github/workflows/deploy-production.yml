@@ -114,18 +114,26 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Build API and web images in Azure
+      # Images are built on this GitHub-hosted runner (free for public repositories) with the same `docker build`
+      # the PR image scans use, then pushed to ACR. This replaces billed ACR Tasks build time; the digest
+      # resolution, scanning and digest-pinned rollout below are unchanged.
+      - name: Build API and web images on the runner and push them to ACR
         shell: bash
         run: |
           set -euo pipefail
-          az acr build --registry "$ACR_NAME" --image "bridgeway-api:$SHA" --file src/BridgeWay.Api/Dockerfile . &
+          az acr login --name "$ACR_NAME"
+          build_and_push() { # build_and_push <dockerfile> <repository>
+            docker build --file "$1" --tag "$ACR_LOGIN_SERVER/$2:$SHA" . && docker push "$ACR_LOGIN_SERVER/$2:$SHA"
+          }
+          build_and_push src/BridgeWay.Api/Dockerfile bridgeway-api > "$RUNNER_TEMP/api-build.log" 2>&1 &
           api_pid=$!
-          az acr build --registry "$ACR_NAME" --image "bridgeway-web:$SHA" --file src/bridgeway-web/Dockerfile . &
+          build_and_push src/bridgeway-web/Dockerfile bridgeway-web > "$RUNNER_TEMP/web-build.log" 2>&1 &
           web_pid=$!
           api_status=0
           web_status=0
           wait "$api_pid" || api_status=$?
           wait "$web_pid" || web_status=$?
+          for log in api web; do echo "::group::$log image build"; cat "$RUNNER_TEMP/$log-build.log"; echo "::endgroup::"; done
           if [[ "$api_status" != 0 || "$web_status" != 0 ]]; then
             echo "::error::Image build failed (api=$api_status web=$web_status)"
             exit 1
@@ -191,8 +199,26 @@ jobs:
       - name: Deploy and verify production
         id: rollout
         shell: bash
+        env:
+          REVISION_CLEANUP_REPORT: ${{ runner.temp }}/revision-cleanup-report.txt
         run: |
           bash scripts/deploy-production.sh
+
+      # Cleanup problems never roll back a healthy release, but they must not pass silently: stale revisions keep
+      # replicas (and AlertWorkers) running and are billed for every second. Failing this step marks the run
+      # failed, and GitHub sends its failed-run notification.
+      - name: Fail the run if revision cleanup needs attention
+        if: always() && steps.rollout.outcome == 'success'
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/revision-cleanup-report.txt"
+          if [[ -s "$report" ]]; then
+            echo "::error::Production serves the new release, but revision cleanup needs attention."
+            while IFS= read -r line; do echo "::error::$line"; done < "$report"
+            { echo "### Revision cleanup needs attention"; sed 's/^/- /' "$report"; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Revision cleanup verified."
 
       - name: Record deployment result
         if: always()

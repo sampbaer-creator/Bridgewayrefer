@@ -1,0 +1,108 @@
+name: Revision watch
+
+# Independent, read-only production check. Every hour it confirms that each app has exactly one active revision
+# serving 100% of traffic, that no deactivated revision is still running replicas, and that the serving revisions
+# carry the CPU, memory and scaling in infra/production-runtime.env. Every third hour it also probes availability
+# through the public domain, and (when configured) it checks the logs for emails that failed every delivery
+# attempt. A failure marks the run failed, and GitHub sends its failed-run notification.
+#
+# Uses the `revision-watch` environment, whose Azure identity has Reader access to the two apps only
+# (infra/revision-watch-identity.bicep); it never uses the production deployment identity.
+# Runs on standard GitHub-hosted runners, which are free for public repositories.
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+concurrency:
+  group: revision-watch
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    if: github.repository == 'sampbaer-creator/Bridgewayrefer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: revision-watch
+    env:
+      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+      API_APP: ${{ vars.API_APP }}
+      WEB_APP: ${{ vars.WEB_APP }}
+      PUBLIC_ORIGIN: ${{ vars.PUBLIC_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # A rollout legitimately runs two revisions for a few minutes. Skip instead of raising a false alarm;
+      # the next hourly run checks again, and the rollout runs its own post-deployment check.
+      - name: Skip while a production deployment is queued or running
+        id: busy
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          running="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-production.yml --limit 20 \
+            --json status --jq '[.[] | select(.status != "completed")] | length')"
+          echo "running=$running" >> "$GITHUB_OUTPUT"
+          if [[ "$running" != "0" ]]; then echo "::notice::A production deployment is in progress; skipping this check."; fi
+
+      - name: Sign in to Azure (read-only identity)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # Free replacement for the $0.50/month Azure log alert: AlertWorker logs BridgeWayNotificationExhausted when an
+      # email has failed all 8 delivery attempts. Runs only when LOG_ANALYTICS_WORKSPACE_ID (the workspace
+      # customer ID) is set on the environment. Analytics-tier log queries are not billed.
+      - name: Check for emails that exhausted every delivery attempt
+        if: vars.LOG_ANALYTICS_WORKSPACE_ID != ''
+        shell: bash
+        env:
+          WORKSPACE_ID: ${{ vars.LOG_ANALYTICS_WORKSPACE_ID }}
+        run: |
+          set -euo pipefail
+          az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors > /dev/null
+          count="$(az monitor log-analytics query --workspace "$WORKSPACE_ID" --only-show-errors \
+            --analytics-query 'ContainerAppConsoleLogs | where TimeGenerated > ago(70m) | where Log has "BridgeWayNotificationExhausted" | count' \
+            --query "[0].Count" -o tsv)"
+          if [[ "$count" != "0" ]]; then
+            echo "::error::$count email notification(s) failed every delivery attempt in the last 70 minutes. Check the API logs and the referral alerts."
+            exit 1
+          fi
+          echo "No exhausted email deliveries in the last 70 minutes."
+
+      - name: Check revisions and runtime settings
+        if: ${{ !cancelled() && steps.busy.outputs.running == '0' }}
+        shell: bash
+        run: bash scripts/check-revisions.sh scheduled
+
+      # Every request wakes the web app when it has scaled to zero (about $0.001 per wake at 0.25 vCPU), so the
+      # public probe runs every third hour rather than every hour. Server errors between probes are covered by
+      # the Azure Monitor 5xx alerts.
+      - name: Probe availability through the public domain
+        if: ${{ !cancelled() && steps.busy.outputs.running == '0' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          hour="$(date -u +%H)"
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch && $((10#$hour % 3)) -ne 0 ]]; then
+            echo "Availability probe runs every third hour; skipped at ${hour}:00 UTC."; exit 0
+          fi
+          probe() { # probe <path> [expected text]
+            local body; body="$(curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 10 --retry-all-errors "$PUBLIC_ORIGIN$1")" \
+              || { echo "::error::$PUBLIC_ORIGIN$1 is not answering"; return 1; }
+            if [[ -n "${2:-}" && "$body" != *"$2"* ]]; then echo "::error::$PUBLIC_ORIGIN$1 answered without '$2'"; return 1; fi
+            echo "OK $PUBLIC_ORIGIN$1"
+          }
+          status=0
+          probe / || status=1
+          probe /health/cosmos '"revision":"' || status=1
+          exit "$status"

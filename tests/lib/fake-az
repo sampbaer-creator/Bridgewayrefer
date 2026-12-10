@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Stateful stand-in for `az containerapp revision ...` used by the revision tests. Nothing touches Azure.
+#
+# State: $FAKE_STATE, one revision per line, tab separated:
+#   app  name  weight  created  active(True|False)  replicas  cpu  memory  min  max
+# Env:
+#   FAKE_CALLS            file that receives every call
+#   FAKE_MODE             activeRevisionsMode reported for every app (default Multiple)
+#   FAKE_COOLDOWN         app-level cooldownPeriod reported for every app (default 60)
+#   FAKE_FAIL_FIRST       fail this many calls before succeeding (transient errors); counter in $FAKE_STATE.fails
+#   FAKE_DEACTIVATE_FAIL  space separated revisions whose deactivation always fails
+#   FAKE_DEACTIVATE_NOOP  space separated revisions that report success but stay active (verification must catch it)
+#   FAKE_SHIFT_AFTER_DEACTIVATE  "<revision> <weight>": set that revision's weight after the first deactivation
+set -Eeuo pipefail
+echo "az $*" >> "${FAKE_CALLS:-/dev/null}"
+
+if [[ -n "${FAKE_FAIL_FIRST:-}" ]]; then
+  count=$(cat "$FAKE_STATE.fails" 2>/dev/null || echo 0)
+  if (( count < FAKE_FAIL_FIRST )); then echo $((count + 1)) > "$FAKE_STATE.fails"; echo "transient failure" >&2; exit 1; fi
+fi
+
+app="" revision="" query="" all=0 args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+  case "${args[i]}" in
+    -n) app="${args[i+1]}" ;;
+    --revision) revision="${args[i+1]}" ;;
+    --query) query="${args[i+1]}" ;;
+    --all) all=1 ;;
+  esac
+done
+keep=""; [[ "$query" =~ name!=\'([^\']+)\' ]] && keep="${BASH_REMATCH[1]}"
+rows() { awk -F'\t' -v app="$app" '$1 == app' "$FAKE_STATE"; }
+
+case "$*" in
+  "containerapp show"*activeRevisionsMode*)
+    printf '%s\t%s\n' "${FAKE_MODE:-Multiple}" "${FAKE_COOLDOWN:-60}" ;;
+  "containerapp revision show"*trafficWeight*)
+    rows | awk -F'\t' -v r="$revision" '$2 == r { print $3; found = 1 } END { exit !found }' ;;
+  "containerapp revision show"*createdTime*)
+    rows | awk -F'\t' -v r="$revision" '$2 == r { print $4; found = 1 } END { exit !found }' ;;
+  "containerapp revision list"*trafficWeight==*)
+    rows | awk -F'\t' -v k="$keep" '$5 == "True" && $3 == 0 && $2 != k { print $2 "\t" $4 }' ;;
+  "containerapp revision list"*"properties.active || properties.replicas"*)
+    rows | awk -F'\t' -v k="$keep" '$2 != k && ($5 == "True" || $6 > 0) { print $2 "\t" $5 "\t" $6 }' ;;
+  "containerapp revision list"*"[?properties.active].[name"*)
+    rows | awk -F'\t' '$5 == "True" { print $2 "\t" $3 "\t" $4 "\t" $6 "\t" $7 "\t" $8 "\t" $9 "\t" $10 }' ;;
+  "containerapp revision list"*"[?!properties.active"*)
+    rows | awk -F'\t' '$5 == "False" && $6 > 0 { print $2 }' ;;
+  "containerapp revision deactivate"*)
+    [[ " ${FAKE_DEACTIVATE_FAIL:-} " == *" $revision "* ]] && { echo "deactivate failed" >&2; exit 1; }
+    if [[ " ${FAKE_DEACTIVATE_NOOP:-} " != *" $revision "* ]]; then
+      awk -F'\t' -v OFS='\t' -v app="$app" -v r="$revision" '$1 == app && $2 == r { $5 = "False"; $6 = 0 } { print }' "$FAKE_STATE" > "$FAKE_STATE.tmp"
+      mv "$FAKE_STATE.tmp" "$FAKE_STATE"
+    fi
+    if [[ -n "${FAKE_SHIFT_AFTER_DEACTIVATE:-}" ]]; then
+      read -r shift_rev shift_weight <<< "$FAKE_SHIFT_AFTER_DEACTIVATE"
+      awk -F'\t' -v OFS='\t' -v r="$shift_rev" -v w="$shift_weight" '$2 == r { $3 = w } { print }' "$FAKE_STATE" > "$FAKE_STATE.tmp"
+      mv "$FAKE_STATE.tmp" "$FAKE_STATE"
+    fi ;;
+  *) echo "fake-az: unexpected call: $*" >&2; exit 1 ;;
+esac

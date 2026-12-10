@@ -106,10 +106,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Syntax-check every shell script
         run: |
-          for script in scripts/*.sh scripts/ci/*.sh tests/*.sh tests/ci/*.sh; do bash -n "$script"; done
-      - run: bash tests/rollout-worker-cleanup.sh
+          for script in scripts/*.sh scripts/lib/*.sh scripts/ci/*.sh scripts/staging/*.sh tests/*.sh tests/ci/*.sh tests/lib/fake-az; do bash -n "$script"; done
+      - name: Revision cleanup behaviour (mocked Azure)
+        run: bash tests/rollout-worker-cleanup.sh
+      - name: Revision checks and runtime config (mocked Azure)
+        run: bash tests/check-revisions.sh
+      - name: Registry retention rules (mocked Azure, nothing is deleted)
+        run: bash tests/registry-retention.sh
       - name: Deploy script behaviour (mocked Azure, nothing is deployed)
         run: bash tests/deploy-digest.sh
+      - name: Staging cost test plan stays within its cap (plan only, nothing is created)
+        run: bash scripts/staging/cost-test.sh
 
   api:
     if: ${{ contains(fromJSON('["api","mixed","full"]'), needs.changes.outputs.scope) }}

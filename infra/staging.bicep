@@ -140,7 +140,7 @@ resource keyAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 }
 
 var origin = 'https://${webName}.${environment.properties.defaultDomain}'
-resource api 'Microsoft.App/containerApps@2024-03-01' = {
+resource api 'Microsoft.App/containerApps@2025-07-01' = {
   name: apiName
   location: location
   tags: tags
@@ -169,7 +169,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
       containers: [{
         name: 'api'
         image: '${registry.properties.loginServer}/bridgeway-api@${apiDigest}'
-        resources: { cpu: json('0.5'), memory: '1Gi' }
+        resources: { cpu: json('0.25'), memory: '0.5Gi' }
         probes: [
           { type: 'Startup', httpGet: { path: '/health', port: 8080 }, periodSeconds: 5, failureThreshold: 12 }
           { type: 'Readiness', httpGet: { path: '/health/cosmos', port: 8080 }, periodSeconds: 10 }
@@ -203,7 +203,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
   dependsOn: [pull, cosmosAccess, keyAccess, storage]
 }
 
-resource web 'Microsoft.App/containerApps@2024-03-01' = {
+resource web 'Microsoft.App/containerApps@2025-07-01' = {
   name: webName
   location: location
   tags: tags
@@ -219,11 +219,12 @@ resource web 'Microsoft.App/containerApps@2024-03-01' = {
       registries: [{ server: registry.properties.loginServer, identity: identity[1].id }]
     }
     template: {
-      scale: { minReplicas: 0, maxReplicas: 2 }
+      // Mirrors infra/production-runtime.env: scale to zero 60 seconds after the last request.
+      scale: { minReplicas: 0, maxReplicas: 2, cooldownPeriod: 60 }
       containers: [{
         name: 'web'
         image: '${registry.properties.loginServer}/bridgeway-web@${webDigest}'
-        resources: { cpu: json('0.5'), memory: '1Gi' }
+        resources: { cpu: json('0.25'), memory: '0.5Gi' }
         probes: [{ type: 'Readiness', httpGet: { path: '/', port: 3000 }, periodSeconds: 10 }]
         env: [{ name: 'BRIDGEWAY_API_ORIGIN', value: 'https://${api.properties.configuration.ingress.fqdn}' }]
       }]
@@ -231,7 +232,7 @@ resource web 'Microsoft.App/containerApps@2024-03-01' = {
   }
 }
 
-resource deployTargets 'Microsoft.App/containerApps@2024-03-01' existing = [for name in [apiName, webName]: {
+resource deployTargets 'Microsoft.App/containerApps@2025-07-01' existing = [for name in [apiName, webName]: {
   name: name
 }]
 
