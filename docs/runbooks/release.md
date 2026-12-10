@@ -78,7 +78,7 @@ Roll back **both apps, API first**. The previous web revision needs its matching
 # 1. Identify the previous good pair (the previous deployment's job summary also lists the image digests).
 az containerapp revision list --all -n "$API_APP" -g "$RESOURCE_GROUP" \
   --query "[].{name:name,created:properties.createdTime,active:properties.active,weight:properties.trafficWeight,image:properties.template.containers[0].image}" -o table
-# 2. Label the previous revisions first. The 15-minute infrastructure watch stops old revisions that get no
+# 2. Label the previous revisions first. The 30-minute infrastructure watch stops old revisions that get no
 #    traffic, but never a labelled one, so the label protects them while they start.
 az containerapp revision label add -n "$API_APP" -g "$RESOURCE_GROUP" --revision "$PREVIOUS_API_REVISION" --label rollback --yes
 az containerapp revision label add -n "$WEB_APP" -g "$RESOURCE_GROUP" --revision "$PREVIOUS_WEB_REVISION" --label rollback --yes
