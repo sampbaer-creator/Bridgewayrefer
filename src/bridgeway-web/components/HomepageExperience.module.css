@@ -305,7 +305,7 @@
   padding: 0;
   place-items: center;
   border: 1px solid rgb(253 253 254 / 30%);
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgb(253 253 254 / 8%);
   color: var(--experience-paper);
   cursor: pointer;

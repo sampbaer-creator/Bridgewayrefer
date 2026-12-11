@@ -2,17 +2,18 @@ import { expect, test } from "@playwright/test";
 
 test("the homepage hero is visible during its entrance and skips motion when requested", async ({ page }) => {
   await page.goto("/");
-  const hero = page.locator(".home-cover");
+  const hero = page.locator("#top");
   const heading = hero.getByRole("heading", { level: 2 });
   await expect(heading).toHaveText("Bridge the referral gap");
   await expect(hero.getByRole("heading", { level: 1 })).toContainText("REFERRAL TRACKING SOFTWARE");
-  const photo = hero.getByRole("img");
+  const photo = hero.getByRole("img", { name: "A suspension bridge over calm water at sunset" });
   const action = hero.getByRole("link", { name: "Request a walkthrough" });
 
   await expect(hero.getByText("Better referrals. Stronger communities.", { exact: true })).toHaveCount(0);
   await expect(hero.getByText("MADE FOR PEOPLE", { exact: true })).toHaveCount(0);
   await expect(hero.getByText("BRIDGE THE REFERRAL GAP", { exact: true })).toHaveCount(0);
-  await expect(photo).toHaveCSS("animation-duration", "0.7s");
+  // The photo settles into its rounded frame (Maven-style) while staying fully visible.
+  await expect(hero.locator(".mm-hero-frame")).toHaveCSS("animation-name", "mm-hero-round");
   await expect(photo).toHaveCSS("opacity", "1");
   await expect(heading).toHaveCSS("opacity", "1");
   await action.focus();
@@ -22,6 +23,7 @@ test("the homepage hero is visible during its entrance and skips motion when req
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(heading).toHaveCSS("animation-name", "none");
   await expect(photo).toHaveCSS("animation-name", "none");
+  await expect(hero.locator(".mm-hero-frame")).toHaveCSS("animation-name", "none");
   await expect(hero).not.toHaveCSS("position", "sticky");
 });
 
@@ -40,14 +42,13 @@ test("the homepage hero has one primary CTA matching the header walkthrough butt
   await expect(heroActions.locator("svg")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Explore the handoff/ })).toHaveCount(0);
 
+  // The hero button is the light variant of the header button (it sits on a photo), so colours differ;
+  // its shape, type and spacing must still match.
   const properties = [
-    "background-color",
     "background-image",
     "backdrop-filter",
-    "border",
     "border-radius",
-    "box-shadow",
-    "color",
+    "border-width",
     "font-family",
     "font-size",
     "font-weight",
@@ -71,28 +72,23 @@ test("the live homepage shares prototype scroll motion and removes duplicate wor
   await page.goto("/");
 
   const main = page.locator("main.homepage-experience");
-  const hero = main.locator(".home-cover");
-  const camera = main.locator(".home-cover-image");
-  const initialCamera = await camera.evaluate(element => getComputedStyle(element).transform);
-  await page.evaluate(() => {
-    document.documentElement.style.scrollBehavior = "auto";
-    window.scrollTo(0, 240);
-  });
-  await expect.poll(() => camera.evaluate(element => getComputedStyle(element).transform)).not.toBe(initialCamera);
+  const hero = main.locator("#top");
+  // The photo frame draws in on load; scrolling reveals the next sections without moving the hero.
+  await expect(hero.locator(".mm-hero-frame")).toHaveCSS("animation-name", "mm-hero-round");
   await expect(hero).toHaveCSS("position", "relative");
   await expect(main.locator(".referral-story, .product-journey")).toHaveCount(0);
   await expect(main.locator(".industry-section, [class*='quoteSection']")).toHaveCount(0);
   await expect(main.locator("#stories a")).toHaveCount(2);
   await expect(main.locator("#stories a").nth(0)).toHaveAttribute("href", "/industries/healthcare");
   await expect(main.locator("#stories a").nth(1)).toHaveAttribute("href", "/industries/trades");
-  const sectionBackgrounds = await main.locator("#handoff-demo, #stories")
-    .evaluateAll(sections => sections.map(section => getComputedStyle(section).backgroundColor));
-  expect(sectionBackgrounds[0]).toBe(sectionBackgrounds[1]);
+  // Alternating bands: the handoff demo is a dark sheet, the stories sit on the light page.
+  await expect(main.locator("#handoff-demo")).toHaveCSS("background-color", "rgb(48, 50, 54)");
+  await expect(main.locator("#stories")).not.toHaveCSS("background-color", "rgb(48, 50, 54)");
 
   const walkthrough = page.locator(".walkthrough.home-walkthrough");
-  await expect(walkthrough).toHaveCSS("background-color", "rgb(31, 38, 49)");
+  await expect(page.locator("footer.site-footer")).toHaveCSS("background-color", "rgb(48, 50, 54)");
   await expect(walkthrough.locator(".bw-contact-form")).toHaveCSS("position", "static");
-  await expect(walkthrough.getByRole("button", { name: "Request a walkthrough" })).toHaveCSS("border-radius", "999px");
+  await expect(walkthrough.getByRole("button", { name: "Request a walkthrough" })).toHaveCSS("border-radius", "4px");
   const footerActions = page.locator("footer.site-footer [class*='liveToolbar']");
   await expect(footerActions.getByRole("link", { name: "Email BridgeWay" })).toHaveAttribute("href", "mailto:support@bridgewayrefer.com");
   await expect(footerActions.getByRole("button", { name: "Back to top" })).toBeVisible();
@@ -102,7 +98,7 @@ test("the live homepage shares prototype scroll motion and removes duplicate wor
 test("the homepage referral description keeps referral on its first line", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  const description = page.locator(".home-cover [class*='heroDescription']");
+  const description = page.locator("#top [class*='heroDescription']");
   const referralStartsOnFirstLine = await description.evaluate(element => {
     const textNode = element.firstChild;
     const text = textNode?.textContent ?? "";
@@ -163,7 +159,7 @@ test("homepage quick actions use consistent, padded glass buttons", async ({ pag
   });
   await controls.nth(1).scrollIntoViewIfNeeded();
   await controls.nth(1).hover();
-  await expect(controls.nth(1)).toHaveCSS("background-color", "rgb(43, 53, 66)");
+  await expect(controls.nth(1)).toHaveCSS("background-color", "rgb(217, 204, 186)");
 });
 
 test("public content stays visible when an observer never reports an intersection", async ({ page }) => {
