@@ -5,6 +5,8 @@ import Link from "next/link";
 import { pageMetadata } from "../../../lib/seo";
 import BridgePhoto from "../../../components/BridgePhoto";
 import NfcCard from "../../../components/NfcCard";
+import HeroCables from "../../../components/HeroCables";
+import RotatingPhotos from "../../../components/RotatingPhotos";
 import product from "../../../components/ProductPages.module.css";
 import styles from "./healthcare.module.css";
 
@@ -12,20 +14,25 @@ export const metadata = pageMetadata("Dental Referral Management Software for Pr
 
 export default function Page() {
   return <main className={`${product.page} ${styles.page}`} id="main-content">
-    <header className={styles.hero}>
-      <div className={styles.heroCopy}>
-        <h1 className="public-eyebrow">DENTAL REFERRAL MANAGEMENT SOFTWARE</h1>
-        <h2>Healthcare referral software for patient follow-up</h2>
-        <p>BridgeWay Refer helps dental, orthodontic and specialty practices track patient introductions from referring offices. See which office sent each request, and give your patient coordinator a clear next step.</p>
-      </div>
-
-      <div className={styles.heroVisual}>
-        <div className={styles.photograph}>
-          <BridgePhoto photo="bridge-home" alt="A suspension bridge over calm water at sunset" />
+    <header className={`${styles.hero} mm-hero`}>
+      <div className="mm-hero-frame">
+        <div className="mm-hero-copy">
+          <h1 className="public-eyebrow">DENTAL REFERRAL MANAGEMENT SOFTWARE</h1>
+          <h2>Healthcare referral software for <em>patient follow-up</em></h2>
+          <p>BridgeWay Refer helps dental, orthodontic and specialty practices track patient introductions from referring offices. See which office sent each request, and give your patient coordinator a clear next step.</p>
         </div>
-        <Link className={styles.cardLink} href="/how-it-works/nfc-cards#designer" aria-label="Design your NFC referral card">
-          <NfcCard material="metal" name="Juniper Dental Studio" size="large" />
-        </Link>
+
+        <div className={styles.heroVisual}>
+          <div className="mm-hero-photo">
+            <BridgePhoto photo="bridge-healthcare" alt="A suspension bridge over calm water at sunset" />
+            <RotatingPhotos photos={["bridge-health-1", "bridge-health-2", "bridge-health-3", "bridge-health-4", "bridge-health-5", "bridge-health-6"]} />
+          </div>
+          <div className="mm-hero-shade" />
+          <HeroCables />
+          <Link className={styles.cardLink} href="/how-it-works/nfc-cards#designer" aria-label="Design your NFC referral card">
+            <NfcCard material="metal" name="Juniper Dental Studio" size="large" />
+          </Link>
+        </div>
       </div>
     </header>
 
@@ -57,6 +64,6 @@ export default function Page() {
     </article>
     {/* TODO(Sam): Add the approved pilot results and practice testimonial here. */}
     <PublicFaq items={publicFaqs["/industries/healthcare"]} />
-    <PublicClosing title="Every referral deserves a warm welcome." secondary="See how it works" />
+    <PublicClosing title="Every referral deserves a warm welcome." secondary="See how it works" accentWords={2} />
   </main>;
 }

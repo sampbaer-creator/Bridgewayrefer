@@ -1,3 +1,4 @@
+import PagePhoto from "../../../components/PagePhoto";
 import { ArrowRight, BarChart3, Bell, Building2, CalendarRange, CheckCheck, Clock3, Inbox, Radio } from "lucide-react";
 import Link from "next/link";
 import { breadcrumbJsonLd, pageMetadata } from "../../../lib/seo";
@@ -24,7 +25,7 @@ const features = [
 ];
 
 export default function Page() {
-  return <main id="main-content" className={styles.page}>
+  return <main id="main-content" className={styles.page}><PagePhoto photo="bridge-dashboard" />
     <JsonLd data={breadcrumbJsonLd([["How it works", "/how-it-works"], ["Dashboard", "/how-it-works/dashboard"]])} />
     <header className={styles.hero}>
       <h1 className="public-eyebrow">Referral tracking dashboard</h1>

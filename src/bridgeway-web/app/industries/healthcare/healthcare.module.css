@@ -1,70 +1,30 @@
-.page {
-  --health-ink: #243b5a;
-  --health-muted: #4a5c6f;
-  --health-paper: #fdfdfe;
-  --health-line: #dce5ec;
-  background: var(--health-paper);
-  color: var(--health-ink);
-}
-.hero, .workflow, .close {
-  width: min(1260px, calc(100% - clamp(32px, 9vw, 144px)));
-  margin-inline: auto;
-}
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
-  align-items: center;
-  gap: clamp(30px, 5vw, 76px);
-  padding-block: clamp(64px, 8vw, 116px) clamp(54px, 7vw, 104px);
-}
-.heroCopy h2 {
-  max-width: 600px;
-  font-size: clamp(56px, 6.15vw, 99px);
-  line-height: .99;
-  text-wrap: balance;
-}
-.heroCopy h2 em { display: block; color: #456884; }
-.heroCopy > p:not(:first-child) {
-  max-width: 45ch;
-  margin: 23px 0 0;
-  color: var(--health-muted);
-  font-size: clamp(16px, 1.4vw, 19px);
-  line-height: 1.6;
-}
-.heroVisual { position: relative; min-width: 0; padding: 0 0 32px 0; }
-.photograph {
-  overflow: hidden;
-  aspect-ratio: 1.25;
-  border-radius: 10px 10px 64px 10px;
-  background: #abc1d1;
-}
-.photograph img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 51% center;
-}
+/* Healthcare page. The framed hero, type and motion come from app/maven.css. */
+.page { background: #FDFDFE; color: #303236; }
+
+/* The photo, shade and cables sit behind the copy; the referral card floats in the corner. */
+.hero { display: block; }
+.heroVisual { position: absolute; inset: 0; z-index: -1; }
+
 .cardLink {
   position: absolute;
-  right: 9%;
-  bottom: 4%;
+  right: clamp(24px, 6vw, 96px);
+  bottom: clamp(40px, 9vh, 96px);
+  z-index: 2;
   display: block;
-  width: 37%;
+  width: clamp(180px, 19vw, 280px);
   border-radius: 8px;
-  transform: rotate(-9deg);
+  rotate: -8deg;
+  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 30%));
 }
+.cardLink:focus-visible { outline: 2px solid #FDFDFE; outline-offset: 6px; }
 @media (prefers-reduced-motion: no-preference) {
-  .cardLink { transition: transform 250ms ease; }
-  .cardLink:is(:hover, :focus-visible) { transform: translateY(-5px) rotate(-5deg); }
+  .cardLink { animation: cardIn 900ms cubic-bezier(.215, .61, .355, 1) 900ms both, cardFloat 6s ease-in-out 1.8s infinite; transition: scale 400ms cubic-bezier(.215, .61, .355, 1); }
+  .cardLink:is(:hover, :focus-visible) { scale: 1.05; }
 }
-.cardLink:focus-visible { outline: 3px solid var(--health-ink); outline-offset: 6px; }
+@keyframes cardIn { from { opacity: 0; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
+@keyframes cardFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
 
-@media (max-width: 760px) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 36px 24px; }
-  .heroCopy h2 { font-size: clamp(49px, 11vw, 74px); }
-  .heroCopy > p:not(:first-child) { margin-top: 16px; }
-  .heroVisual { padding-bottom: 15px; }
-  .photograph { aspect-ratio: 1.43; border-bottom-right-radius: 40px; }
-  .cardLink { width: 42%; }
+@media (max-width: 900px) {
+  .hero :global(.mm-hero-copy) { padding-bottom: 230px; }
+  .cardLink { right: calc(50% - 75px); bottom: 24px; width: 150px; rotate: -6deg; }
 }

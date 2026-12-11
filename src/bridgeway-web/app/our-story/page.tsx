@@ -12,7 +12,7 @@ export const metadata = pageMetadata(
 export default function Page() {
   return <main className="editorial-article" id="main-content">
     <h1 className="public-eyebrow">Why BridgeWay Refer exists</h1>
-    <h2 className="public-headline">A better bridge between introduction and follow-up.</h2>
+    <h2 className="public-headline">A better bridge between introduction <em>and follow-up.</em></h2>
     <p>A referral often starts with a conversation. Once the customer walks away, the receiving team still needs a name, a number and someone to make the call.</p>
     <p>We built BridgeWay Refer for that moment. A card gives the person a simple way to ask for a call, and the request goes to the team that can take it from there.</p>
     <EditorialPhoto src="/photos/bridge-our-story.webp" />
@@ -29,6 +29,6 @@ export default function Page() {
       </ul>
     </section>
     {/* TODO(Sam): Add the approved founder note here. */}
-    <PublicClosing title="Let's build a better bridge." secondary="Contact us" />
+    <PublicClosing title="Let's build a better bridge." secondary="Contact us" accentWords={2} />
   </main>;
 }

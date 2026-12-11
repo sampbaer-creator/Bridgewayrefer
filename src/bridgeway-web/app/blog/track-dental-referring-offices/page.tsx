@@ -1,3 +1,4 @@
+import PagePhoto from "../../../components/PagePhoto";
 import { pageMetadata, articleJsonLd } from "../../../lib/seo";
 import JsonLd from "../../../components/JsonLd";
 
@@ -6,10 +7,10 @@ const description = "A practical system for tracking which referring dentists se
 export const metadata = pageMetadata(title, description, "/blog/track-dental-referring-offices", { type: "article" });
 
 export default function Page() {
-  return <main className="bw-page" id="main-content"><article className="bw-doc">
+  return <main className="bw-page" id="main-content"><PagePhoto photo="bridge-article-night" /><article className="bw-doc">
     <JsonLd data={articleJsonLd(title, description, "/blog/track-dental-referring-offices", "2026-12-07")} />
     <h1 className="public-eyebrow">Dental referral tracking</h1>
-      <h2 className="public-headline">How to track referrals from referring dental offices</h2>
+      <h2 className="public-headline">How to track referrals from referring <em>dental offices</em></h2>
     <a href="/blog">← All field notes</a>
     <p>For specialists and orthodontists, referring offices are the growth engine. Most practices still track them from memory, on intake forms, or in a spreadsheet updated once a quarter. Here&apos;s a simple system that works.</p>
     <h2>1. Give every referring office its own source</h2>

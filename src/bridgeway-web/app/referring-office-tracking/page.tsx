@@ -13,6 +13,7 @@ export default function Page() {
     <BridgeHero
       keyword="Referring office tracking"
       title="Referring office tracking without the guesswork"
+      accentWords={2}
       description="Dental referral tracking that shows which offices send you patients each month, which ones have gone quiet, and which referred patients still need a call."
       photo="bridge-dental"
     />

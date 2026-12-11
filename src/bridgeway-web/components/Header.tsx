@@ -15,6 +15,7 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuReady, setMenuReady] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [tucked, setTucked] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => { setMenuReady(true); }, []);
   useEffect(() => { setMenuOpen(false); }, [path]);
@@ -30,11 +31,18 @@ export default function Header() {
   useEffect(() => {
     if (path.startsWith("/p/") || path.startsWith("/r/") || path === "/admin" || path.startsWith("/staff")) return;
     let wasScrolled: boolean | undefined;
+    let lastY = window.scrollY;
+    let wasTucked = false;
     const update = () => {
-      const next = window.scrollY > 28;
-      if (next === wasScrolled) return;
-      wasScrolled = next;
-      setScrolled(next);
+      const y = window.scrollY;
+      const next = y > 28;
+      if (next !== wasScrolled) { wasScrolled = next; setScrolled(next); }
+      // Like Maven: the bar slides away while reading down the page and returns as soon as you scroll up.
+      const delta = y - lastY;
+      if (Math.abs(delta) < 6) return;
+      lastY = y;
+      const tuck = delta > 0 && y > 160 && !document.querySelector(".public-header [data-open]");
+      if (tuck !== wasTucked) { wasTucked = tuck; setTucked(tuck); }
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
@@ -56,7 +64,8 @@ export default function Header() {
   const walkthrough = publicPaths.includes(path) ? "#walkthrough" : "/contact#walkthrough";
 
   return <header className={internal ? "site-header" : `site-header public-header${path === "/" ? " home-header" : ""}`}
-    data-glass={internal ? undefined : "public"} data-scrolled={!internal && scrolled ? "" : undefined}>
+    data-glass={internal ? undefined : "public"} data-scrolled={!internal && scrolled ? "" : undefined}
+    data-tucked={!internal && tucked && !menuOpen ? "" : undefined}>
     <div className="header-inner">
     <Link className="brand" href="/" aria-label="BridgeWay Refer home">
       <img className="brand-logo" src="/brand-logo.png" alt="BridgeWay Refer" width={128} height={44} />
