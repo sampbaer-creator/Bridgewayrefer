@@ -821,7 +821,8 @@ html:has(body > .public-header) {
   & .footer-fine { border-top-color: rgb(253 253 254 / 14%); color: rgb(253 253 254 / 60%); }
 
   /* ================= Scroll motion (components/SiteMotion.tsx) ================= */
-  @media (prefers-reduced-motion: no-preference) {
+  /* Screen only: printing or saving as PDF shows every section, revealed or not. */
+  @media screen and (prefers-reduced-motion: no-preference) {
     & .mm-pending { transition: opacity var(--mm-d3) var(--mm-out) calc(var(--mm-order, 0) * 90ms), filter var(--mm-d3) var(--mm-out) calc(var(--mm-order, 0) * 90ms), transform var(--mm-d3) var(--mm-out) calc(var(--mm-order, 0) * 90ms); }
     & .mm-pending[data-mm="fade"]:not(.mm-in) { opacity: 0; }
     & .mm-pending[data-mm="focus"]:not(.mm-in) { opacity: 0; filter: blur(10px); }

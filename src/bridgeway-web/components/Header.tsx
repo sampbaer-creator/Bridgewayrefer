@@ -32,7 +32,9 @@ export default function Header() {
     if (path.startsWith("/p/") || path.startsWith("/r/") || path === "/admin" || path.startsWith("/staff")) return;
     let wasScrolled: boolean | undefined;
     let lastY = window.scrollY;
+    // A new page always starts with the bar showing, even if it was tucked on the last one.
     let wasTucked = false;
+    setTucked(false);
     const update = () => {
       const y = window.scrollY;
       const next = y > 28;
