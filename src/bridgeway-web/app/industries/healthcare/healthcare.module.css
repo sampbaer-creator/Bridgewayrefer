@@ -17,41 +17,20 @@
   gap: clamp(30px, 5vw, 76px);
   padding-block: clamp(64px, 8vw, 116px) clamp(54px, 7vw, 104px);
 }
-.heroCopy h1 {
+.heroCopy h2 {
   max-width: 600px;
   font-size: clamp(56px, 6.15vw, 99px);
   line-height: .99;
   text-wrap: balance;
 }
-.heroCopy h1 em { display: block; color: #456884; }
-.heroCopy > p:not(:first-child), .close p {
+.heroCopy h2 em { display: block; color: #456884; }
+.heroCopy > p:not(:first-child) {
   max-width: 45ch;
   margin: 23px 0 0;
   color: var(--health-muted);
   font-size: clamp(16px, 1.4vw, 19px);
   line-height: 1.6;
 }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 21px; margin-top: 27px; }
-.primary, .textLink {
-  display: inline-flex;
-  min-height: 46px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 700;
-}
-.primary {
-  flex: none;
-  padding: 0 17px;
-  border-radius: 9px;
-  background: var(--health-ink);
-  color: white;
-  text-decoration: none;
-}
-.primary:hover { background: #355674; color: white; }
-.textLink { color: var(--health-ink); text-underline-offset: .22em; }
-
 .heroVisual { position: relative; min-width: 0; padding: 0 0 32px 0; }
 .photograph {
   overflow: hidden;
@@ -81,47 +60,11 @@
 }
 .cardLink:focus-visible { outline: 3px solid var(--health-ink); outline-offset: 6px; }
 
-.workflow {
-  padding: 29px 0 clamp(48px, 7vw, 90px);
-  border-top: 1px solid var(--health-line);
-  scroll-margin-top: 85px;
-}
-.workflowIntro { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 5px 20px; }
-.workflowIntro h2 { font-size: clamp(34px, 4vw, 59px); }
-.steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(16px, 4vw, 53px);
-  margin: 23px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.steps li { padding-top: 14px; border-top: 2px solid #c0d6e6; }
-.stepNumber { display: block; margin-bottom: 9px; color: #446786; font-size: 13px; font-weight: 700; }
-.steps h3 { font-size: clamp(19px, 2vw, 24px); }
-.steps p { max-width: 30ch; margin: 8px 0 0; color: var(--health-muted); line-height: 1.5; }
-.close {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px 36px;
-  margin-bottom: 60px;
-  padding: clamp(23px, 4vw, 52px);
-  border-radius: 16px;
-  background: #edf4f8;
-}
-.close h2 { font-size: clamp(34px, 4vw, 56px); }
-.close p { max-width: 60ch; margin-top: 12px; }
-
 @media (max-width: 760px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 36px 24px; }
-  .heroCopy h1 { font-size: clamp(49px, 11vw, 74px); }
+  .heroCopy h2 { font-size: clamp(49px, 11vw, 74px); }
   .heroCopy > p:not(:first-child) { margin-top: 16px; }
-  .actions { margin-top: 18px; }
   .heroVisual { padding-bottom: 15px; }
   .photograph { aspect-ratio: 1.43; border-bottom-right-radius: 40px; }
   .cardLink { width: 42%; }
-  .steps { grid-template-columns: minmax(0, 1fr); }
-  .steps p { max-width: 42ch; }
-  .close { flex-direction: column; align-items: flex-start; }
 }

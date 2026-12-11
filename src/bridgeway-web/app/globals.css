@@ -1563,8 +1563,8 @@ body { background: var(--linen); color: var(--navy); }
 
   .editorial .cover { overflow: clip; }
   .editorial .cover-copy { position: relative; z-index: 1; }
-  .editorial .cover-copy h1 { animation: cover-lift 380ms var(--public-motion-ease); }
-  .editorial .home-cover .cover-copy h1 { animation-duration: 520ms; }
+  .editorial .cover-copy #hero-title { animation: cover-lift 380ms var(--public-motion-ease); }
+  .editorial .home-cover .cover-copy #hero-title { animation-duration: 520ms; }
   .editorial .home-cover .cover-copy p:not([class*="heroFade"]) { animation: cover-lift 480ms var(--public-motion-ease) 70ms backwards; }
   .editorial .home-cover-image > img { animation: cover-glide 700ms var(--public-motion-ease); }
 
@@ -1974,7 +1974,7 @@ body { background: var(--linen); color: var(--navy); }
   color: #FDFDFE;
   text-shadow: 0 2px 14px rgb(12 18 23 / .32);
 }
-.editorial .home-cover h1 {
+.editorial .home-cover #hero-title {
   max-width: 11ch;
   font-size: clamp(3rem, 6vw, 6rem);
   font-weight: 400;
@@ -1990,7 +1990,7 @@ body { background: var(--linen); color: var(--navy); }
   .editorial .home-cover .cover-copy {
     padding: clamp(2rem, 8vh, 3.5rem) max(6vw, env(safe-area-inset-left));
   }
-  .editorial .home-cover h1 { font-size: clamp(2.8rem, 11vw, 4.5rem); }
+  .editorial .home-cover #hero-title { font-size: clamp(2.8rem, 11vw, 4.5rem); }
 }
 
 /* Home hero: centered layout (sketch B1) */
@@ -2005,7 +2005,7 @@ body { background: var(--linen); color: var(--navy); }
   text-align: center;
   width: min(100%, 64rem);
 }
-.editorial .home-cover h1 { max-width: none; }
+.editorial .home-cover #hero-title { max-width: none; }
 .editorial .home-cover .cover-copy p { margin-inline: auto; }
 
 /* From Uiverse.io by shokat_2650 - https://uiverse.io/shokat_2650/massive-snail-29

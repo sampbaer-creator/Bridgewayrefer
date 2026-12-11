@@ -8,13 +8,13 @@ import styles from "../../../components/ProductPages.module.css";
 
 export const metadata = pageMetadata(
   "Referral Tracking Dashboard: Interactive Demo",
-  "Try the BridgeWay referral management dashboard with sample data: referral submissions, link opens, completed referrals, referring partner analytics and follow-up queues.",
+  "Try the BridgeWay Refer referral management dashboard with sample data: referral submissions, card opens, completed referrals, referring partner analytics and follow-up queues.",
   "/how-it-works/dashboard",
 );
 
 const features = [
   { icon: Inbox, title: "Referral submissions", text: "Every referral your partners send, counted by the month it arrived." },
-  { icon: Radio, title: "Referral link opens", text: "Visits from NFC card taps and shared referral links, by partner." },
+  { icon: Radio, title: "Referral card opens", text: "Visits from NFC card taps, by partner." },
   { icon: CheckCheck, title: "Completed referrals", text: "Referrals your team finished, counted in the month they were completed." },
   { icon: Clock3, title: "Follow-up queue", text: "New, unassigned and overdue referrals that still need a call." },
   { icon: CalendarRange, title: "Monthly, yearly and all time", text: "Switch reporting periods and compare against the previous month." },
@@ -27,8 +27,8 @@ export default function Page() {
   return <main id="main-content" className={styles.page}>
     <JsonLd data={breadcrumbJsonLd([["How it works", "/how-it-works"], ["Dashboard", "/how-it-works/dashboard"]])} />
     <header className={styles.hero}>
-      <p className={styles.kicker}>Referral intelligence</p>
-      <h1>See where every<br /><em>referral leads.</em></h1>
+      <h1 className="public-eyebrow">Referral tracking dashboard</h1>
+      <h2 className={styles.headline}>See where every<br /><em>referral leads.</em></h2>
       <p>Track your referrals, understand your strongest referral partners, and manage follow-ups from one connected workspace.</p>
       <div className={styles.actions}>
         <a className="editorial-button public-nav-cta" href="#demo"><span>Explore the dashboard</span></a>
@@ -43,7 +43,7 @@ export default function Page() {
             <p className={styles.kicker}>Interactive demo</p>
             <h2 id="demo-title">The workspace your<br /><em>team signs in to.</em></h2>
           </div>
-          <p className={styles.lead}>This is the BridgeWay referral tracking software your team uses, filled with sample data. Switch reporting periods, change the chart, open the referral inbox and update a status. Nothing you change leaves this page.</p>
+          <p className={styles.lead}>This is the BridgeWay Refer referral tracking software your team uses, filled with sample data. Switch reporting periods, change the chart, review referrals in the dashboard and update a status. Nothing you change leaves this page.</p>
         </div>
         <DashboardFrame />
         <p className={styles.caption}>Sample business, partners and referrals. No real customer or patient information is shown.</p>
@@ -57,7 +57,7 @@ export default function Page() {
             <p className={styles.kicker}>What it tracks</p>
             <h2 id="features-title">Referral management<br /><em>without the spreadsheet.</em></h2>
           </div>
-          <p className={styles.lead}>Each NFC card and referral link is tied to a referring partner, so every referral arrives already credited to the partner who sent it.</p>
+          <p className={styles.lead}>Each NFC card is tied to a referring partner, so every referral arrives already credited to the partner who sent it.</p>
         </div>
         <ul className={styles.features}>
           {features.map(({ icon: Icon, title, text }) => <li key={title}><Icon size={22} aria-hidden="true" /><h3>{title}</h3><p>{text}</p></li>)}
@@ -77,15 +77,15 @@ export default function Page() {
         <Link className={styles.pairCard} href="/how-it-works#tour">
           <p className={styles.kicker}>How it works</p>
           <h3>Follow one referral end to end</h3>
-          <p>Watch a tap become a referral form, then a new row in the dashboard credited to the right partner.</p>
-          <span>See the full tour <ArrowRight size={14} aria-hidden="true" /></span>
+          <p>See the steps from handing out a card to following up in the dashboard.</p>
+          <span>See the four steps <ArrowRight size={14} aria-hidden="true" /></span>
         </Link>
       </div>
     </section>
 
     <section className={styles.cta} aria-labelledby="cta-title">
       <h2 id="cta-title">See it with <em>your</em> partners.</h2>
-      <p>Book a 20-minute walkthrough and we&apos;ll show you how your referral network would look in BridgeWay.</p>
+      <p>Book a 20-minute walkthrough and we&apos;ll show you how your referral network would look in BridgeWay Refer.</p>
       <div className={styles.actions}>
         <WalkthroughLink className="editorial-button public-nav-cta" showArrow={false}>Request a walkthrough</WalkthroughLink>
         <a className={styles.textLink} href="/signup">Get started <ArrowRight size={15} aria-hidden="true" /></a>

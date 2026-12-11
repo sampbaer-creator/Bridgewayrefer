@@ -1,0 +1,132 @@
+main h1.public-eyebrow {
+  font-family: var(--font-body);
+  font-size: clamp(.75rem, 1.4vw, .9rem);
+  font-weight: 750;
+  letter-spacing: .13em;
+  line-height: 1.45;
+  margin: 0 0 .9rem;
+  text-transform: uppercase;
+  color: inherit;
+}
+
+main .public-headline {
+  font-family: Georgia, serif;
+  font-size: clamp(2.15rem, 5.4vw, 4.75rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -.04em;
+  margin: 0 0 1rem;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.walkthrough .walkthrough-form-title {
+  font-size: 1.15rem;
+  margin: 0 0 .35rem;
+}
+
+.public-faq, .public-closing {
+  width: min(calc(100% - 2rem), 880px);
+  margin: clamp(3rem, 7vw, 6rem) auto;
+  padding: clamp(1.15rem, 4vw, 3rem);
+  border: 1px solid var(--bw-panel-line);
+  border-radius: var(--bw-panel-radius);
+  background: var(--bw-panel-tint);
+  color: #243b5a;
+}
+
+.public-faq {
+  scroll-margin-top: 7rem;
+}
+
+.public-faq h2, .public-closing h2 {
+  font-family: Georgia, serif;
+  font-size: clamp(1.85rem, 4vw, 3.3rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -.045em;
+  margin: .45rem 0 1.35rem;
+  text-wrap: balance;
+}
+
+.public-faq details {
+  border-top: 1px solid var(--bw-panel-line);
+}
+
+.public-faq details:last-child {
+  border-bottom: 1px solid var(--bw-panel-line);
+}
+
+.public-faq summary {
+  padding: 1rem .25rem;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.public-faq details p {
+  margin: 0;
+  padding: 0 .25rem 1rem;
+}
+
+.public-closing {
+  text-align: center;
+}
+
+.public-closing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: .75rem 1.15rem;
+  margin-top: 1.25rem;
+}
+
+.public-content {
+  width: min(100%, 1060px);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.25rem);
+}
+
+.public-content > h2:not(:first-child), .public-specialties {
+  margin-top: clamp(2rem, 5vw, 3.5rem);
+}
+
+.public-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: .85rem;
+  margin-top: 1.25rem;
+}
+
+.public-tile-grid > * {
+  min-width: 0;
+  padding: 1.15rem;
+  border: 1px solid var(--bw-panel-line);
+  border-radius: 14px;
+  background: var(--bw-panel-tint);
+}
+
+.public-content .public-steps {
+  padding-left: 0;
+  list-style: none;
+  counter-reset: public-step;
+}
+
+.public-steps li::before {
+  counter-increment: public-step;
+  content: counter(public-step, decimal-leading-zero);
+  display: block;
+  margin-bottom: .65rem;
+  font-weight: 700;
+  color: #456884;
+}
+
+.public-tile-grid h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.public-audiences a {
+  font-weight: 700;
+}

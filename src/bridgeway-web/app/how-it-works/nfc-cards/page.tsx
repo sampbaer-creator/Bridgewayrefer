@@ -24,8 +24,8 @@ export default function Page() {
   return <main id="main-content" className={styles.page}>
     <JsonLd data={breadcrumbJsonLd([["How it works", "/how-it-works"], ["NFC cards", "/how-it-works/nfc-cards"]])} />
     <header className={styles.hero}>
-      <p className={styles.kicker}>Made for your business</p>
-      <h1>Your brand.<br /><em>Your connections.</em></h1>
+      <h1 className="public-eyebrow">Personalized NFC referral cards</h1>
+      <h2 className={styles.headline}>Your brand.<br /><em>Your connections.</em></h2>
       <p>Personalized NFC referral cards designed around your business. Choose your material, add your logo and make every introduction an extension of your brand.</p>
       <div className={styles.actions}>
         <a className="editorial-button public-nav-cta" href="#designer"><span>Design your card</span></a>
@@ -58,7 +58,7 @@ export default function Page() {
             <p className={styles.kicker}>Card designer</p>
             <h2 id="designer-title">Put your logo<br /><em>on the card.</em></h2>
           </div>
-          <p className={styles.lead}>Add your business name and logo, pick a material and turn the card over. Your design carries into the How it works tour and the sample dashboard in this browser.</p>
+          <p className={styles.lead}>Add your business name and logo, pick a material and turn the card over. Your design carries into the sample dashboard in this browser.</p>
         </div>
         <NfcCardDesigner />
       </div>

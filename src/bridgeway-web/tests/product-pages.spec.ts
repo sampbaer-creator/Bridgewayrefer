@@ -12,7 +12,7 @@ test("the How it works menu links to the overview, dashboard demo and NFC cards"
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await page.locator(".public-nav").getByRole("link", { name: "NFC cards" }).click();
   await expect(page).toHaveURL(/\/how-it-works\/nfc-cards$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Your brand.");
+  await expect(page.getByRole("heading", { level: 2, name: /Your brand/ })).toBeVisible();
 });
 
 test("the sample dashboard works without the API and keeps its numbers consistent", async ({ page }) => {
@@ -26,7 +26,7 @@ test("the sample dashboard works without the API and keeps its numbers consisten
   await expect(completed).toHaveText("9");
 
   // Completing the overdue, unassigned referral takes it out of the follow-up queue and counts it as completed.
-  await page.getByRole("link", { name: "Referral inbox" }).first().click();
+  await page.getByRole("link", { name: "Referrals", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Referrals", level: 1 })).toBeVisible();
   await page.getByLabel("Assigned staff for Avery L.").selectOption({ label: "Dana M." });
   await page.getByLabel("Status for Avery L.").selectOption("Completed");
@@ -58,16 +58,14 @@ test("the card designer switches materials and shows a local logo", async ({ pag
   await expect(card.locator("img")).toHaveCount(0);
 });
 
-test("the product tour delivers its referral to the dashboard once", async ({ page }) => {
-  await page.goto("/how-it-works");
-  await page.locator("#tour").scrollIntoViewIfNeeded();
-  await expect(metric(page, "Submissions")).toHaveText("16");
-  await page.getByRole("button", { name: /It lands in your dashboard/ }).click();
-  await expect(metric(page, "Submissions")).toHaveText("17");
-  await expect(metric(page, "Needs attention")).toHaveText("4");
-  await page.getByRole("button", { name: /It lands in your dashboard/ }).click();
-  await expect(metric(page, "Submissions")).toHaveText("17");
-  await expect(page.getByRole("button", { name: /^(play|pause|reset)\b/i })).toHaveCount(0);
+test("the How it works anchor opens the approved four-step journey", async ({ page }) => {
+  await page.goto("/how-it-works#tour");
+  const journey = page.locator("#tour");
+  await expect(journey.getByRole("heading", { level: 2 }).first()).toHaveText("Four steps from introduction to welcome.");
+  await expect(journey.getByRole("heading", { level: 3 })).toHaveText([
+    "Design your card.", "Hand it to a partner.", "One tap shares the details.", "Your team takes it from there.",
+  ]);
+  await expect(page.getByRole("region", { name: "One tap. One connected workspace." })).toHaveCount(0);
 });
 
 test("only the sample dashboard may be framed, and only by this site", async ({ request }) => {

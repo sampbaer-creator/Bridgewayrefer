@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowUp, Mail, MessageCircle, Sparkles } from "lucide-react";
+import { ArrowUp, Mail } from "lucide-react";
 import { useReducedMotionPreference } from "../lib/reduced-motion";
 import DemoRequestForm from "./DemoRequestForm";
 import experienceStyles from "./HomepageExperience.module.css";
@@ -12,7 +12,7 @@ export default function Walkthrough() {
   const path = usePathname();
   const reducedMotion = useReducedMotionPreference();
   useEffect(() => {
-    if (path === "/" && window.location.hash === "#faq") window.location.replace("/faq");
+    if (path === "/" && window.location.hash === "#faq") window.location.replace("#faqs");
     try {
       if (!sessionStorage.getItem("bridgeway.landing")) {
         const params = new URLSearchParams(location.search), parts = [`landing=${location.pathname}`];
@@ -38,19 +38,15 @@ export default function Walkthrough() {
   return <>
     <section className="walkthrough home-walkthrough" id="walkthrough" tabIndex={-1}>
       <div className="home-walkthrough-copy">
-        {homepage && <p className="home-walkthrough-kicker">LET&apos;S BUILD A BETTER BRIDGE</p>}
+        {homepage && <p className="home-walkthrough-kicker">Let&apos;s build a better bridge</p>}
         <h2>{homepage ? <>Good work<br /><em>starts together.</em></> : "Request a walkthrough"}</h2>
-        <p>Tell us about your team and how referrals reach you today. We’ll email you to set up a time to walk through the card, form, and shared inbox.</p>
-        {homepage && <div className="walkthrough-aside">
-          <span><Sparkles size={16} aria-hidden="true" /> Personal to your team</span>
-          <span><MessageCircle size={16} aria-hidden="true" /> A real conversation</span>
-        </div>}
+        <p>Tell us about your team and how referrals reach you today. We&apos;ll email you to schedule a walkthrough of the card, form and dashboard.</p>
       </div>
       <DemoRequestForm key={path} />
     </section>
     {homepage && (
       <div className={`${experienceStyles.iconToolbar} ${experienceStyles.liveToolbar}`} aria-label="Quick actions">
-        <a href="mailto:support@bridgewayrefer.com" aria-label="Email BridgeWay" title="Email BridgeWay">
+        <a href="mailto:support@bridgewayrefer.com" aria-label="Email BridgeWay Refer" title="Email BridgeWay Refer">
           <Mail size={17} aria-hidden="true" />
         </a>
         <button
