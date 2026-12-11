@@ -1,4 +1,29 @@
-import { pageMetadata } from "../../lib/seo";
 import Image from "next/image";
-export const metadata = pageMetadata("Referral Tracking Guides and Tools", "Read practical guides on setting up NFC referral cards, tracking partner referrals, and measuring follow-up.", "/blog");
-export default function Page() { return <main className="editorial-article" id="main-content"><p className="eyebrow">The BridgeWay journal</p><h1>Field notes</h1><p>Practical guides for teams that get referrals from local partners. Start with your first NFC referral card, then learn how to track the partners who send you work.</p><a className="journal-card" href="/blog/nfc-referral-cards"><Image src="/photos/referral-handoff.jpg" alt="A card being handed to a customer" width={720} height={450}/><div><small>Getting started · 2 min read</small><h2>Getting a referral card ready for its first handoff</h2><p>Connect the right partner, test the tap, and give your team a clear next step.</p><span>Read the guide →</span></div></a><a className="journal-card" href="/blog/track-dental-referring-offices"><div><small>Dental · 3 min read</small><h2>How to track referrals from referring dental offices</h2><p>Record the source automatically, respond the same day, and spot offices that went quiet.</p><span>Read the guide →</span></div></a><a className="journal-card" href="/blog/contractor-referral-program"><div><small>Home services · 3 min read</small><h2>How to run a contractor referral program you can track</h2><p>Start with five partners, make referring effortless, and report results back.</p><span>Read the guide →</span></div></a></main>; }
+import Link from "next/link";
+import { pageMetadata } from "../../lib/seo";
+
+export const metadata = pageMetadata(
+  "Referral Tracking Guides and Tools",
+  "Guides on getting referrals, setting up referral cards and tracking referral partners.",
+  "/blog",
+  { absoluteTitle: true },
+);
+
+const posts = [
+  { href: "/blog/nfc-referral-cards", title: "Getting a referral card ready for its first handoff" },
+  { href: "/blog/track-dental-referring-offices", title: "How to track referrals from referring dental offices" },
+  { href: "/blog/contractor-referral-program", title: "How to run a contractor referral program you can track" },
+  { href: "/blog/referral-tracking-spreadsheet", title: "BridgeWay Refer vs. a referral tracking spreadsheet" },
+];
+
+export default function Page() {
+  return <main className="editorial-article" id="main-content">
+    <h1 className="public-eyebrow">The BridgeWay Refer journal</h1>
+    <h2 className="public-headline">Referral tracking guides</h2>
+    <p>Practical guides for getting referrals and generating more of them from local partners. Start with your first NFC referral card, then learn how to track the partners who send you work.</p>
+    {posts.map(({ href, title }, index) => <Link className="journal-card" href={href} key={href}>
+      {index === 0 && <Image src="/photos/referral-handoff.jpg" alt="A business referral card being handed to a customer" width={720} height={450} />}
+      <div><h2>{title}</h2></div>
+    </Link>)}
+  </main>;
+}

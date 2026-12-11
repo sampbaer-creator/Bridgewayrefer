@@ -14,7 +14,7 @@ import {
 /** Sections that exist in the real business workspace. Billing, Settings and Team are shown but not part of the demo. */
 const views: { id: DemoView; label: string; accessible: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", accessible: "Overview", icon: LayoutDashboard },
-  { id: "inbox", label: "Referrals", accessible: "Referral inbox", icon: Inbox },
+  { id: "inbox", label: "Referrals", accessible: "Referrals", icon: Inbox },
   { id: "network", label: "Network", accessible: "Referral network", icon: Network },
 ];
 /** Fixed sample card codes, shaped like real ones. */
@@ -141,7 +141,7 @@ export default function SampleDashboard() {
   const logo = card?.logo
     // A data URL the visitor chose on the card page; it never leaves this tab.
     ? <img src={card.logo} alt={workspaceName} />
-    : <img src="/brand-logo.png" alt="BridgeWayRefer" width={1508} height={518} />;
+    : <img src="/brand-logo.png" alt="BridgeWay Refer" width={1508} height={518} />;
   const referralRow = (item: SampleReferral, badge: string, overdue = false) => <span className="workbench-referral">
     <span><strong>{item.name}</strong><small>{partnerName(item.partnerId)} · {item.service}</small></span>
     <span className={overdue ? "staff-badge is-overdue" : "staff-badge"} data-referral-status={!overdue && badge === item.status ? item.status : undefined}>{badge}</span>
@@ -192,7 +192,7 @@ export default function SampleDashboard() {
           compact={compact} refreshing={false} onRefresh={() => undefined}
           metrics={<>
             <DashboardMetric label="Submissions" tone="sage" icon={Inbox} value={current.total} status="ready" scope={month} trend={upTo.map(row => row.total)} primary>{previous && change(current.total - previous.total)}</DashboardMetric>
-            <DashboardMetric label="Referral link opens" tone="blue" icon={Radio} value={current.opens} status="ready" scope={month} trend={upTo.map(row => row.opens)}>{previous && change(current.opens - previous.opens)}</DashboardMetric>
+            <DashboardMetric label="Referral card opens" tone="blue" icon={Radio} value={current.opens} status="ready" scope={month} trend={upTo.map(row => row.opens)}>{previous && change(current.opens - previous.opens)}</DashboardMetric>
             <DashboardMetric label="Completed referrals" tone="lavender" icon={Check} value={current.outcomes} status="ready" scope={month} trend={upTo.map(row => row.outcomes)}>{previous && change(current.outcomes - previous.outcomes)}</DashboardMetric>
             <DashboardMetric label="Needs attention" tone="amber" icon={Clock3} value={attention.length} status="ready" scope="workspace">
               <a className="bw-metric-link" href="#inbox" onClick={event => { event.preventDefault(); setStatusFilter(""); show("inbox"); }}>View referral queue</a>
@@ -213,11 +213,11 @@ export default function SampleDashboard() {
               <div className="bw-nfc-card-art" aria-hidden="true">
                 <Radio size={18} />
                 <img src="/brand-mark-white.png" alt="" width={36} height={36} />
-                <span>BridgeWayRefer</span>
+                <span>BridgeWay Refer</span>
               </div>
               <div>
                 <h2 id="workspace-nfc-title">Your NFC cards</h2>
-                <p>View card assignments, copy referral links, and preview the patient form.</p>
+                <p>View card assignments and preview the patient form.</p>
                 <a href="#network" onClick={event => { event.preventDefault(); show("network"); }}>View NFC cards <span aria-hidden="true">→</span></a>
               </div>
             </section>

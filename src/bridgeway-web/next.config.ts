@@ -6,6 +6,8 @@ const config: NextConfig = {
   devIndicators: false,
   async redirects() {
     return [
+      { source: "/faq", destination: "/#faqs", statusCode: 301 },
+      { source: "/compare/spreadsheet", destination: "/blog/referral-tracking-spreadsheet", statusCode: 301 },
       { source: "/guides/nfc-referral-cards", destination: "/blog/nfc-referral-cards", permanent: true },
       { source: "/guides/:path*", destination: "/blog", permanent: true },
       { source: "/tools/:path*", destination: "/blog", permanent: true },

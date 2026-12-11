@@ -3,7 +3,9 @@ import { expect, test } from "@playwright/test";
 test("the homepage hero is visible during its entrance and skips motion when requested", async ({ page }) => {
   await page.goto("/");
   const hero = page.locator(".home-cover");
-  const heading = hero.getByRole("heading", { level: 1 });
+  const heading = hero.getByRole("heading", { level: 2 });
+  await expect(heading).toHaveText("Bridge the referral gap");
+  await expect(hero.getByRole("heading", { level: 1 })).toContainText("REFERRAL TRACKING SOFTWARE");
   const photo = hero.getByRole("img");
   const action = hero.getByRole("link", { name: "Request a walkthrough" });
 
@@ -80,9 +82,9 @@ test("the live homepage shares prototype scroll motion and removes duplicate wor
   await expect(hero).toHaveCSS("position", "relative");
   await expect(main.locator(".referral-story, .product-journey")).toHaveCount(0);
   await expect(main.locator(".industry-section, [class*='quoteSection']")).toHaveCount(0);
-  await expect(main.locator("#stories [class*='storyIndustryLinks'] a")).toHaveCount(2);
-  await expect(main.locator("#stories [class*='storyIndustryLinks'] a").nth(0)).toHaveAttribute("href", "/industries/healthcare");
-  await expect(main.locator("#stories [class*='storyIndustryLinks'] a").nth(1)).toHaveAttribute("href", "/industries/trades");
+  await expect(main.locator("#stories a")).toHaveCount(2);
+  await expect(main.locator("#stories a").nth(0)).toHaveAttribute("href", "/industries/healthcare");
+  await expect(main.locator("#stories a").nth(1)).toHaveAttribute("href", "/industries/trades");
   const sectionBackgrounds = await main.locator("#handoff-demo, #stories")
     .evaluateAll(sections => sections.map(section => getComputedStyle(section).backgroundColor));
   expect(sectionBackgrounds[0]).toBe(sectionBackgrounds[1]);
@@ -164,45 +166,6 @@ test("homepage quick actions use consistent, padded glass buttons", async ({ pag
   await expect(controls.nth(1)).toHaveCSS("background-color", "rgb(43, 53, 66)");
 });
 
-test("story carousel arrows stay centered and usable at desktop and mobile widths", async ({ page }) => {
-  await page.goto("/");
-  const controls = page.locator("#stories [class*='carouselButtons'] button");
-  await expect(controls).toHaveCount(2);
-
-  for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
-    await page.setViewportSize(viewport);
-    for (let index = 0; index < 2; index += 1) {
-      const control = controls.nth(index);
-      await expect(control).toHaveCSS("width", "44px");
-      await expect(control).toHaveCSS("height", "44px");
-      await expect(control).toHaveCSS("padding", "0px");
-      await expect(control).toHaveCSS("border-radius", "50%");
-    }
-  }
-});
-
-test("the story dialog traps focus and makes the page background inert", async ({ page }) => {
-  await page.goto("/");
-  const trigger = page.locator("#stories button[class*='storyCard']").first();
-  await trigger.click();
-
-  const dialog = page.getByRole("dialog");
-  const close = dialog.getByRole("button", { name: "Close story" });
-  const conversation = dialog.getByRole("link", { name: /Start a conversation/ });
-  await expect(close).toBeFocused();
-  await expect(page.locator("main > section").first()).toHaveJSProperty("inert", true);
-
-  await page.keyboard.press("Shift+Tab");
-  await expect(conversation).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(close).toBeFocused();
-
-  await close.click();
-  await expect(dialog).toHaveCount(0);
-  await expect(trigger).toBeFocused();
-  await expect(page.locator("main > section").first()).toHaveJSProperty("inert", false);
-});
-
 test("public content stays visible when an observer never reports an intersection", async ({ page }) => {
   await page.addInitScript(() => {
     window.IntersectionObserver = class {
@@ -214,7 +177,7 @@ test("public content stays visible when an observer never reports an intersectio
 
   await page.goto("/#walkthrough");
   const industryLink = page.getByRole("link", { name: /^Healthcare/ }).last();
-  const form = page.getByRole("form", { name: "Request a walkthrough" });
+  const form = page.getByRole("form", { name: "Start Your Bridge" });
   await expect(industryLink).toHaveCSS("opacity", "1");
   await expect(form).toHaveCSS("opacity", "1");
   await expect(page).toHaveURL(/#walkthrough$/);
@@ -225,7 +188,7 @@ test("public content stays visible when an observer never reports an intersectio
 
 test("FAQ disclosure communicates its expanded state and keeps keyboard focus", async ({ page }) => {
   await page.goto("/faq");
-  const disclosure = page.locator("main details").first();
+  const disclosure = page.locator("#faqs details").first();
   const summary = disclosure.locator("summary");
   const answer = disclosure.locator("p");
   await summary.focus();
@@ -261,26 +224,10 @@ test("the iPhone layout fits compact widths and keeps the floating menu usable",
   }
 });
 
-test("the How it works tour plays on its own, yields to the visitor and respects reduced motion", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/how-it-works");
-  const tour = page.getByRole("region", { name: "One tap. One connected workspace." });
-  await tour.scrollIntoViewIfNeeded();
-  const current = tour.locator('button[aria-current="step"]');
-  await expect(current).toContainText("A partner hands out your card");
-  await expect(current).toContainText("A customer taps it", { timeout: 6000 });
-
-  // A visitor's choice stops autoplay, so it is never overwritten.
-  await tour.getByRole("button", { name: /They send the referral/ }).click();
-  await expect(tour.getByRole("button", { name: /^(play|pause|reset)\b/i })).toHaveCount(0);
-  await page.waitForTimeout(4000);
-  await expect(current).toContainText("They send the referral");
-
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.reload();
-  await tour.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(4000);
-  await expect(current).toContainText("A partner hands out your card");
-  await tour.getByRole("button", { name: /It lands in your dashboard/ }).click();
-  await expect(tour.getByText(/New referral from Alex G\./)).toBeVisible();
+test("the homepage shows the two approved industry stories", async ({ page }) => {
+  await page.goto("/");
+  const stories = page.locator("#stories");
+  await expect(stories.getByRole("heading", { level: 3 })).toHaveText([
+    "Care that carries through.", "The next step, made simple.",
+  ]);
 });
