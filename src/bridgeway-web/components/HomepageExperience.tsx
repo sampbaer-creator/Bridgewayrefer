@@ -285,7 +285,6 @@ export default function HomepageExperience() {
                       <p className={styles.phoneText}>
                         This is only a sample. No referral has been submitted.
                       </p>
-                      <button type="button" className={styles.phoneButton} onClick={() => setDemoStage("ready")}>Start again</button>
                     </motion.div>
                   )}
                 </AnimatePresence>
