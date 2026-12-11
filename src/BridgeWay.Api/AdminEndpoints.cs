@@ -232,26 +232,6 @@ public static class AdminEndpoints
             return Results.Ok(new { connected = true, mode = stripe.LiveMode ? "live" : "test", subscriptions = rows, quantityReview });
         });
 
-        admin.MapPost("/businesses", async (BusinessCreate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
-        {
-            var name = data.Name?.Trim() ?? "";
-            var adminEmail = data.AdminEmail?.Trim().ToLowerInvariant() ?? ""; var alertEmail = data.AlertEmail?.Trim().ToLowerInvariant() ?? "";
-            if (name.Length is < 2 or > 120) throw new ApiError(400, "Enter a valid business name.");
-            if (!Endpoints.ValidEmail(adminEmail)) throw new ApiError(400, "Enter the email of the business's first administrator.");
-            if (alertEmail.Length > 0 && !Endpoints.ValidEmail(alertEmail)) throw new ApiError(400, "Enter a valid alert email or leave it blank.");
-            var businessId = "biz-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
-            store.UseBusiness(businessId);
-            var business = store.Document("business", "business"); business["name"] = name; business["officeName"] = name; business["welcomeText"] = "Share a few details and our team will be in touch.";
-            business["acceptReferrals"] = true; business["suspended"] = false; business["billingExempt"] = data.BillingExempt; business["billingStatus"] = "not_configured";
-            business["alertEmail"] = alertEmail.Length > 0 ? alertEmail : adminEmail; business["createdBy"] = Actor(ctx);
-            var office = store.Document("office", "office-main"); office["name"] = name; office["active"] = true;
-            var (invite, inviteUrl) = InvitationLinks.Create(store, settings, adminEmail, "Admin", Actor(ctx), 14);
-            using var batch = await store.Operations.CreateTransactionalBatch(store.BusinessKey)
-                .CreateItem(business).CreateItem(office).CreateItem(invite).CreateItem(store.Audit(Actor(ctx), "platform-create-business", businessId)).ExecuteAsync(ct);
-            CosmosStore.Check(batch);
-            return Results.Json(new { businessId, name, inviteUrl }, statusCode: 201);
-        });
-
         SupportAccess.Map(admin);
 
         admin.MapGet("/businesses/{businessId}", async (string businessId, CosmosStore store, CancellationToken ct) =>
@@ -418,6 +398,7 @@ public static class AdminEndpoints
         admin.MapPost("/businesses/{businessId}/invitations", async (string businessId, InvitationCreate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
         {
             var business = await RequireBusiness(store, businessId, ct);
+            if (OnboardingRules.IsPending(business)) throw new ApiError(409, "The owner must finish setup before inviting staff.");
             if (BusinessRules.IsArchived(business)) throw new ApiError(409, "Restore this business before inviting people.");
             var email = data.Email?.Trim().ToLowerInvariant() ?? "";
             if (!Endpoints.ValidEmail(email) || data.Role is not ("Admin" or "Staff")) throw new ApiError(400, "Enter a valid email and choose Admin or Staff.");
@@ -510,11 +491,20 @@ public static class AdminEndpoints
         {
             var business = await RequireBusiness(store, businessId, ct);
             if (BusinessRules.IsArchived(business)) throw new ApiError(409, "Restore this business before issuing cards.");
-            if (BusinessRules.SignupPending(business)) throw new ApiError(409, "This business is still awaiting its first payment.");
+            if (BusinessRules.SignupPending(business) || OnboardingRules.IsPending(business))
+                throw new ApiError(409, "This business is still awaiting its first payment.");
             if (data.Quantity is < 1 or > MaxCardsPerRequest) throw new ApiError(400, $"Create between 1 and {MaxCardsPerRequest} cards at a time.");
             var label = data.Label?.Trim() ?? ""; if (label.Length > 80) throw new ApiError(400, "Keep the card label under 80 characters.");
-            JObject partner;
-            if (!string.IsNullOrWhiteSpace(data.PartnerId))
+            var officeId = string.IsNullOrWhiteSpace(data.OfficeId) ? "office-main" : data.OfficeId;
+            var office = await store.Read(officeId, ct);
+            if (office?.Value<string>("type") != "office" || office.Value<bool>("active") != true) throw new ApiError(400, "Choose an active receiving office.");
+            JObject? partner = null;
+            if (data.Direct)
+            {
+                if (!string.IsNullOrWhiteSpace(data.PartnerId) || !string.IsNullOrWhiteSpace(data.PartnerName))
+                    throw new ApiError(400, "Choose direct referrals or a referring partner.");
+            }
+            else if (!string.IsNullOrWhiteSpace(data.PartnerId))
             {
                 partner = await store.Read(data.PartnerId, ct) ?? throw new ApiError(400, "Choose an active referring partner.");
                 if (partner.Value<string>("type") != "partner" || partner.Value<bool>("active") != true) throw new ApiError(400, "Choose an active referring partner.");
@@ -527,9 +517,6 @@ public static class AdminEndpoints
                 using var created = await store.Operations.CreateTransactionalBatch(store.BusinessKey).CreateItem(partner).CreateItem(store.Audit(Actor(ctx), "platform-create-partner", partner.Value<string>("id")!)).ExecuteAsync(ct);
                 CosmosStore.Check(created);
             }
-            var officeId = string.IsNullOrWhiteSpace(data.OfficeId) ? "office-main" : data.OfficeId;
-            var office = await store.Read(officeId, ct);
-            if (office?.Value<string>("type") != "office" || office.Value<bool>("active") != true) throw new ApiError(400, "Choose an active receiving office.");
             var issued = new List<object>();
             for (var i = 0; i < data.Quantity; i++)
             {
@@ -538,14 +525,14 @@ public static class AdminEndpoints
                 await store.Create(store.Audit(Actor(ctx), "platform-create-card", code), ct);
                 var card = new JObject
                 {
-                    ["id"] = code, ["businessId"] = businessId, ["officeId"] = officeId, ["partnerId"] = partner.Value<string>("id"), ["partnerName"] = partner.Value<string>("name"),
+                    ["id"] = code, ["businessId"] = businessId, ["officeId"] = officeId, ["partnerId"] = partner?.Value<string>("id"), ["partnerName"] = partner?.Value<string>("name"),
                     ["officeName"] = office.Value<string>("name"), ["label"] = cardLabel, ["active"] = true, ["welcomeText"] = "Share a few details and our team will be in touch.",
                     ["createdAt"] = DateTimeOffset.UtcNow.ToString("O"), ["createdBy"] = Actor(ctx),
                 };
                 await store.Cards.CreateItemAsync(card, new PartitionKey(code), cancellationToken: ct);
                 issued.Add(new { id = code, label = cardLabel, url = CardUrl(settings, code) });
             }
-            return Results.Json(new { partnerId = partner.Value<string>("id"), partnerName = partner.Value<string>("name"), cards = issued }, statusCode: 201);
+            return Results.Json(new { partnerId = partner?.Value<string>("id"), partnerName = partner?.Value<string>("name") ?? "direct referrals", cards = issued }, statusCode: 201);
         });
 
         admin.MapGet("/businesses/{businessId}/cards/{code}/preview", async (string businessId, string code, CosmosStore store, CancellationToken ct) =>

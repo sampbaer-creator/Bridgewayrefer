@@ -26,7 +26,7 @@ export default function PricingPage() {
           <h2 id={`plan-${plan.id}`}>{plan.name}</h2>
           <p className="bw-pricing-price"><strong>${plan.price}</strong> <span>{plan.unit}</span></p>
           <p>{plan.summary}</p>
-          <a className="bw-btn bw-btn-primary" href={`/signup?plan=${plan.id}`}><span>Start with {plan.name}</span></a>
+          <WalkthroughLink className="bw-btn bw-btn-primary" showArrow={false}>Ask about {plan.name}</WalkthroughLink>
         </section>)}
         <section className="bw-pricing-plan" aria-labelledby="plan-corporate">
           <h2 id="plan-corporate">Corporate</h2>

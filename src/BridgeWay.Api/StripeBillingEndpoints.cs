@@ -165,6 +165,10 @@ public static class StripeBillingEndpoints
                     if (!MatchesReplacementCheckout(session, sessionId, businessId, customerId, subscriptionId, stripe.LiveMode))
                         return await Anomaly("unverified-replacement-checkout");
                 }
+                var setupInviteId = subscription["metadata"]?.Value<string>("setupInviteId");
+                if (OnboardingRules.IsPending(business) && setupInviteId is not null &&
+                    setupInviteId != business.Value<string>("onboardingInviteId"))
+                    return await Anomaly("superseded-setup-invite");
                 ApplySubscription(business, subscription, settings, DateTimeOffset.UtcNow);
                 // Admin-led onboarding: grant the bound owner Admin access only now, from the verified webhook.
                 JObject? ownerMembership = null;

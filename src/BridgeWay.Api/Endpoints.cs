@@ -172,67 +172,8 @@ public static class Endpoints
             try { await store.Create(doc, ct); } catch (CosmosException e) when (e.StatusCode == HttpStatusCode.Conflict) { }
             return Results.Json(new { ok = true }, statusCode: 201);
         });
-        app.MapGet("/api/signup", (HttpContext ctx, StripeBillingService stripe) =>
-            Results.Ok(new { signedIn = ctx.User.Identity?.IsAuthenticated == true, enabled = settings.CustomerSignupEnabled && settings.IdentityConfigured && settings.StripeConfigured && stripe.KeyReady,
-                plans = new { workspace = new { amountUsd = settings.MonthlyPriceUsd, available = true }, managedCalling = new { amountUsd = BillingPlans.ManagedCallingMonthlyPriceUsd, available = settings.ManagedCallingConfigured } } }));
-
-        app.MapPost("/api/signup", async (CustomerSignup data, HttpContext ctx, CosmosStore store, StripeBillingService stripe, CancellationToken ct) =>
-        {
-            var (tenant, objectId) = RequireIdentity(ctx, settings);
-            if (!settings.CustomerSignupEnabled || !settings.StripeConfigured || !stripe.KeyReady)
-                throw new ApiError(503, "Subscription signup is currently unavailable.");
-            data.ValidateBusinessType();
-            var name = data.Name?.Trim() ?? "";
-            var plan = BillingPlans.Normalize(data.Plan);
-            if (plan == BillingPlans.ManagedCalling && !settings.ManagedCallingConfigured)
-                throw new ApiError(503, "Managed Calling checkout is not configured yet. Contact Bridgewayrefer.");
-            if (name.Length is < 2 or > 120)
-                throw new ApiError(400, "Enter a valid business name.");
-            var officeName = data.OfficeName?.Trim() ?? "";
-            var alertEmail = data.AlertEmail?.Trim().ToLowerInvariant() ?? "";
-            if (officeName.Length > 120 || (alertEmail.Length > 0 && !ValidEmail(alertEmail)))
-                throw new ApiError(400, "Please check the optional workspace details.");
-
-            // Retrying signup for the same verified identity resumes its original workspace.
-            var memberId = CosmosStore.MembershipId(tenant, objectId);
-            var businessId = "signup-" + memberId["member-".Length..];
-            store.UseBusiness(businessId);
-            if (await store.Business(businessId, ct) is null)
-            {
-                var email = ctx.User.FindFirstValue("email") ?? ctx.User.FindFirstValue("preferred_username") ?? "";
-                var business = store.Document("business", "business");
-                business["name"] = name; business["officeName"] = officeName.Length > 0 ? officeName : name; business["welcomeText"] = "Share a few details and our team will be in touch.";
-                business["acceptReferrals"] = false; business["customerSignup"] = true;
-                business["industry"] = data.Industry?.Trim(); business["specialty"] = data.Specialty?.Trim();
-                if (alertEmail.Length > 0) business["alertEmail"] = alertEmail;
-                business["selectedPlan"] = plan; business["monthlyPriceUsd"] = settings.MonthlyPriceFor(plan); business["billingStatus"] = "not_configured"; business["billingLiveMode"] = stripe.LiveMode;
-                var office = store.Document("office", "office-main");
-                office["name"] = officeName.Length > 0 ? officeName : name; office["active"] = true;
-                var member = store.Membership(businessId, tenant, objectId, email, "Admin", businessName: name);
-                using var batch = await store.Operations.CreateTransactionalBatch(store.BusinessKey)
-                    .CreateItem(business).CreateItem(office).CreateItem(member)
-                    .CreateItem(store.Audit(objectId, "customer-signup", businessId)).ExecuteAsync(ct);
-                if (!batch.IsSuccessStatusCode && !batch.Any(item => item.StatusCode == HttpStatusCode.Conflict)) CosmosStore.Check(batch);
-            }
-            var membership = await store.Read(memberId, ct);
-            var existing = await store.Business(businessId, ct);
-            if (existing?.Value<bool?>("customerSignup") != true || !TenantAuthorization.IsActiveMembershipFor(membership, businessId, tenant, objectId) ||
-                !TenantAuthorization.HasRole(membership, "Admin"))
-                throw new ApiError(403, "This signup workspace is unavailable.");
-            if (BusinessRules.SignupPending(existing))
-            {
-                if (existing.Value<string>("checkoutSessionUrl") is not null && DateTimeOffset.TryParse(existing.Value<string>("checkoutSessionExpiresAt"), out var checkoutExpires) && checkoutExpires > DateTimeOffset.UtcNow &&
-                    !BillingPlans.MatchesCheckout(existing.Value<string>("checkoutSessionPlan"), plan))
-                    throw new ApiError(409, "A Stripe Checkout for another plan is already open. Finish or cancel that Checkout before choosing a different plan.");
-                if (!string.IsNullOrWhiteSpace(data.Industry))
-                {
-                    existing["industry"] = data.Industry.Trim(); existing["specialty"] = data.Specialty!.Trim();
-                }
-                existing["selectedPlan"] = plan; existing["monthlyPriceUsd"] = settings.MonthlyPriceFor(plan);
-                await store.Operations.ReplaceItemAsync(existing, "business", store.BusinessKey, new ItemRequestOptions { IfMatchEtag = existing.Value<string>("_etag") }, ct);
-            }
-            return Results.Ok(new { businessId, signupPending = BusinessRules.SignupPending(existing) });
-        });
+        app.MapMethods("/api/signup", ["GET", "POST"], () =>
+            Results.Json(new { error = "A BridgeWay setup link is required." }, statusCode: 410));
 
         app.MapPost("/api/invitations/accept", InvitationLinks.Accept);
 
@@ -300,7 +241,7 @@ public static class Endpoints
         staff.MapGet("/business/profile", async (CosmosStore store, CancellationToken ct) =>
         {
             var business = await store.Business(store.BusinessId, ct) ?? throw new ApiError(404, "Business not found.");
-            return Results.Ok(new { industry = business.Value<string>("industry"), specialty = business.Value<string>("specialty"), name = business.Value<string>("name"), officeName = business.Value<string>("officeName"), welcomeText = business.Value<string>("welcomeText") ?? "Share a few details and our team will be in touch.", phone = business.Value<string>("phone") ?? "", logoUrl = business.Value<string>("logoUrl") ?? "", acceptReferrals = business.Value<bool?>("acceptReferrals") ?? false, accepting = BusinessRules.AcceptsReferrals(settings, business), suspended = business.Value<bool?>("suspended") ?? false, alertEmail = business.Value<string>("alertEmail") ?? "", billingStatus = business.Value<string>("billingStatus") ?? business.Value<string>("subscriptionStatus") ?? "not_configured", monthlyPriceUsd = business.Value<int?>("monthlyPriceUsd") ?? settings.MonthlyPriceUsd, etag = business.Value<string>("_etag") });
+            return Results.Ok(new { referralFormUrl = business.Value<string>("patientCardCode") is { Length: > 0 } ? settings.PublicOrigin + "/p/" + store.BusinessId : null, industry = business.Value<string>("industry"), specialty = business.Value<string>("specialty"), name = business.Value<string>("name"), officeName = business.Value<string>("officeName"), welcomeText = business.Value<string>("welcomeText") ?? "Share a few details and our team will be in touch.", phone = business.Value<string>("phone") ?? "", logoUrl = business.Value<string>("logoUrl") ?? "", acceptReferrals = business.Value<bool?>("acceptReferrals") ?? false, accepting = BusinessRules.AcceptsReferrals(settings, business), suspended = business.Value<bool?>("suspended") ?? false, alertEmail = business.Value<string>("alertEmail") ?? "", billingStatus = business.Value<string>("billingStatus") ?? business.Value<string>("subscriptionStatus") ?? "not_configured", monthlyPriceUsd = business.Value<int?>("monthlyPriceUsd") ?? settings.MonthlyPriceUsd, etag = business.Value<string>("_etag") });
         });
         staff.MapPatch("/business/profile", async (BusinessProfileUpdate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
         {

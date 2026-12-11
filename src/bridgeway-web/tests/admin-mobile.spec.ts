@@ -59,9 +59,9 @@ for (const width of [320, 390, 768]) {
     await expect(toggle).toBeFocused();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     for (const [label, heading] of [
-      ["Offices", "Offices"], ["NFC cards", "NFC cards"], ["Create business", "Create business"], ["Customer onboarding", "Customer onboarding"],
+      ["Offices", "Offices"], ["NFC cards", "NFC cards"], ["Setup links", "Setup links"],
       ["Website status", "Website status"], ["Financial", "Financial overview"], ["Walkthrough requests", "Walkthrough requests"],
-      ["Customer signup", "Customer signup"], ["Businesses", "Businesses"],
+      ["Businesses", "Businesses"],
     ]) {
       const phoneLabel = ({ "NFC cards": "Cards", "Walkthrough requests": "Requests", Businesses: "Business", Financial: "Financial" } as Record<string, string>)[label];
       if (phoneLabel) {
@@ -125,6 +125,6 @@ test("admin directory pages hundreds of businesses and keeps acquisition actions
   await directory.getByRole("searchbox").fill("fixture-539");
   await expect(directory.getByText("1–1 of 1 business")).toBeVisible();
   await expect(directory.getByRole("button", { name: "Synthetic workspace 539" })).toBeVisible();
-  await directory.getByRole("button", { name: "Onboard customer" }).click();
-  await expect(page.getByRole("heading", { name: "Customer onboarding", level: 1 })).toBeFocused();
+  await directory.getByRole("button", { name: "Create setup link" }).click();
+  await expect(page.getByRole("heading", { name: "Setup links", level: 1 })).toBeFocused();
 });
