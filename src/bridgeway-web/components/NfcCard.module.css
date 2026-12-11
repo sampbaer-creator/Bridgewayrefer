@@ -1,5 +1,6 @@
 /* A credit-card sized NFC card (85.6 × 54 mm, ratio 1.586) with a front and back. */
 .stage {
+  display: block;
   --tilt-x: 0deg;
   --tilt-y: 0deg;
   --shine: 50%;
@@ -12,6 +13,7 @@
 .small { max-width: 190px; }
 
 .card {
+  display: block;
   position: relative;
   width: 100%;
   aspect-ratio: 1.586;
