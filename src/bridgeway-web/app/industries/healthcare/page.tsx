@@ -1,10 +1,8 @@
 import PublicClosing from "../../../components/PublicClosing";
 import PublicFaq from "../../../components/PublicFaq";
 import { publicFaqs } from "../../../lib/public-faqs";
-import Link from "next/link";
 import { pageMetadata } from "../../../lib/seo";
 import BridgePhoto from "../../../components/BridgePhoto";
-import NfcCard from "../../../components/NfcCard";
 import HeroCables from "../../../components/HeroCables";
 import RotatingPhotos from "../../../components/RotatingPhotos";
 import product from "../../../components/ProductPages.module.css";
@@ -29,9 +27,6 @@ export default function Page() {
           </div>
           <div className="mm-hero-shade" />
           <HeroCables />
-          <Link className={styles.cardLink} href="/how-it-works/nfc-cards#designer" aria-label="Design your NFC referral card">
-            <NfcCard material="metal" name="Juniper Dental Studio" size="large" />
-          </Link>
         </div>
       </div>
     </header>
