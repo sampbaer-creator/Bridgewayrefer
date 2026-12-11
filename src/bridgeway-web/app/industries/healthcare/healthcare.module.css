@@ -17,13 +17,13 @@
   gap: clamp(30px, 5vw, 76px);
   padding-block: clamp(64px, 8vw, 116px) clamp(54px, 7vw, 104px);
 }
-.heroCopy h1 {
+.heroCopy h2 {
   max-width: 600px;
   font-size: clamp(56px, 6.15vw, 99px);
   line-height: .99;
   text-wrap: balance;
 }
-.heroCopy h1 em { display: block; color: #456884; }
+.heroCopy h2 em { display: block; color: #456884; }
 .heroCopy > p:not(:first-child), .close p {
   max-width: 45ch;
   margin: 23px 0 0;
@@ -115,7 +115,7 @@
 
 @media (max-width: 760px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 36px 24px; }
-  .heroCopy h1 { font-size: clamp(49px, 11vw, 74px); }
+  .heroCopy h2 { font-size: clamp(49px, 11vw, 74px); }
   .heroCopy > p:not(:first-child) { margin-top: 16px; }
   .actions { margin-top: 18px; }
   .heroVisual { padding-bottom: 15px; }

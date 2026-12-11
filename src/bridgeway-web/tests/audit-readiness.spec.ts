@@ -13,8 +13,9 @@ test("a scheduled referral only becomes overdue when its action deadline is miss
 test("marketing routes expose metadata and private routes are excluded from indexing", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bridge the referral gap");
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /referral tracking software.*NFC referral cards/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("REFERRAL TRACKING SOFTWARE & NFC REFERRAL CARDS");
+  await expect(page.getByRole("heading", { level: 2, name: "Bridge the referral gap" })).toBeVisible();
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "BridgeWay Refer is referral tracking software for dental practices and contractors that get referrals from partners. Capture requests with NFC referral cards for business and assign follow-up in one dashboard.");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   const robots = await request.get("/robots.txt"); expect(robots.status()).toBe(200);
@@ -22,19 +23,27 @@ test("marketing routes expose metadata and private routes are excluded from inde
   const sitemap = await request.get("/sitemap.xml");
   const sitemapText = await sitemap.text();
   expect(sitemapText).toContain("/pricing"); expect(sitemapText).toContain("/referral-tracking-software"); expect(sitemapText).toContain("/industries/healthcare"); expect(sitemapText).toContain("/industries/trades");
-  expect(sitemapText).toContain("/blog"); expect(sitemapText).toContain("/faq"); expect(sitemapText).not.toContain("/staff");
+  expect(sitemapText).toContain("/blog"); expect(sitemapText).toContain("/blog/referral-tracking-spreadsheet"); expect(sitemapText).not.toContain("/faq"); expect(sitemapText).not.toContain("/compare/spreadsheet"); expect(sitemapText).not.toContain("/staff");
+  for (const [source, destination] of [
+    ["/faq", "/#faqs"], ["/compare/spreadsheet", "/blog/referral-tracking-spreadsheet"],
+  ]) {
+    const redirect = await request.get(source, { maxRedirects: 0 });
+    expect(redirect.status()).toBe(301);
+    expect(redirect.headers().location).toBe(destination);
+  }
   await page.goto("/industries/dental");
   await expect(page).toHaveURL(/\/industries\/healthcare$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("From one practice to the next.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("DENTAL REFERRAL MANAGEMENT SOFTWARE");
+  await expect(page.getByRole("heading", { level: 2, name: "Healthcare referral software for patient follow-up" })).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/industries/healthcare");
   await page.goto("/referral-management-software");
   await expect(page).toHaveURL(/\/referral-tracking-software$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Referral tracking software");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("REFERRAL TRACKING SOFTWARE FOR PARTNER REFERRALS");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/referral-tracking-software");
   await page.goto("/pricing");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/pricing");
   await page.goto("/industries/trades");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Contractor referral software");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("CONTRACTOR REFERRAL TRACKING SOFTWARE");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/industries/trades");
   await page.goto("/staff");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
@@ -168,4 +177,25 @@ test("a workspace invitation stays in the tab through sign-in and requires expli
   await expect(page.getByRole("heading", { name: "Invitation required" })).toBeVisible();
   expect(accepts).toBe(1);
   expect(await page.evaluate(() => sessionStorage.getItem("bridgeway.staff-invite"))).toBeNull();
+});
+
+test("each public FAQ matches its structured data", async ({ page }) => {
+  for (const [path, count] of [
+    ["/", 4], ["/industries/healthcare", 4], ["/industries/trades", 3],
+    ["/referring-office-tracking", 1], ["/how-it-works", 4], ["/pricing", 4],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    const faq = page.locator("#faqs");
+    await expect(faq.getByRole("heading", { level: 2 })).toHaveText("Before you cross the bridge.");
+    await expect(faq.locator("details")).toHaveCount(count);
+    const entries = await faq.locator("details").evaluateAll(nodes => nodes.map(node => ({
+      "@type": "Question",
+      name: node.querySelector("summary")?.textContent,
+      acceptedAnswer: { "@type": "Answer", text: node.querySelector("p")?.textContent },
+    })));
+    const json = JSON.parse(await faq.locator('script[type="application/ld+json"]').textContent() ?? "");
+    expect(json["@type"]).toBe("FAQPage");
+    expect(json.mainEntity).toEqual(entries);
+  }
 });

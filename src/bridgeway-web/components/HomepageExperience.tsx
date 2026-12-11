@@ -1,5 +1,7 @@
 "use client";
 
+import PublicFaq from "./PublicFaq";
+import { publicFaqs } from "../lib/public-faqs";
 import Image from "next/image";
 import BridgePhoto from "./BridgePhoto";
 import NfcCard from "./NfcCard";
@@ -15,12 +17,12 @@ import styles from "./HomepageExperience.module.css";
 
 const stories = [
   {
-    title: "Care that carries through",
+    title: "Care that carries through.",
     category: "HEALTHCARE",
     image: "/photos/healthcare.jpg",
     alt: "Care team speaking with a patient in a bright room",
     detail:
-      "A warm introduction, delivered to the right team with enough context to make the next step feel easy.",
+      "Dental referral management made simple: a warm introduction from a referring office, delivered to the right team with enough context to make the next step feel easy.",
   },
   {
     title: "A better way to build trust",
@@ -31,12 +33,12 @@ const stories = [
       "Give community partners a clear, human way to connect people with the help they need.",
   },
   {
-    title: "The next step, made simple",
+    title: "The next step, made simple.",
     category: "LOCAL SERVICES",
     image: "/photos/trades.jpg",
     alt: "Local service professional ready to help",
     detail:
-      "Turn a conversation into a dependable handoff without losing the details that matter.",
+      "Run a contractor referral program that turns a conversation into a dependable handoff without losing the details that matter.",
   },
 ];
 
@@ -145,7 +147,8 @@ export default function HomepageExperience() {
         <div className={styles.heroShade} />
         <div className={`${styles.heroCopy} cover-copy`}>
           {/* CSS animations (not JS) so the hero is visible as soon as the HTML paints, even before scripts load. */}
-          <h1 id="hero-title">
+          <h1 className="public-eyebrow">REFERRAL TRACKING SOFTWARE &amp; NFC REFERRAL CARDS</h1>
+          <h2 id="hero-title" className={styles.heroTitle}>
             <span className={styles.heroLine}>
               <span className={styles.heroRise} style={{ animationDelay: "270ms" }}>
                 Bridge the
@@ -153,14 +156,14 @@ export default function HomepageExperience() {
             </span>
             {" "}
             <span className={styles.heroLine}>
-              <span className={`${styles.heroItalic} ${styles.heroRise}`} style={{ animationDelay: "400ms" }}>
-                referral gap
+              <span className={styles.heroRise} style={{ animationDelay: "400ms" }}>
+                referral <em className={styles.heroItalic}>gap</em>
               </span>
             </span>
             {" "}
-          </h1>
+          </h2>
           <p className={`${styles.heroDescription} ${styles.heroFade}`} style={{ animationDelay: "680ms" }}>
-            Customers tap your NFC referral card to share their details. Your team sees who sent them and who owns the next call.
+            Customers tap your NFC referral card to share their details. Your team sees which referral partner sent them and who owns the next call, with no paper referral pads to lose.
           </p>
           <div className={`${styles.heroActions} ${styles.heroFade} ${styles.heroFadeActions}`} style={{ animationDelay: "820ms" }}>
             <WalkthroughLink className="editorial-button public-nav-cta" showArrow={false}>
@@ -178,8 +181,7 @@ export default function HomepageExperience() {
           </Reveal>
           <Reveal delay={0.1}>
             <p className={styles.handoffIntro}>
-              Share a partner-specific NFC referral card. The request lands in your shared inbox with the partner recorded, so
-              your team can assign the follow-up.
+              Give each referral partner their own business referral card. The request goes only to the dashboard of the business receiving the referral, with the partner recorded, so your team can assign the follow-up and track every referral from tap to first call.
             </p>
           </Reveal>
         </div>
@@ -191,7 +193,7 @@ export default function HomepageExperience() {
               viewBox="0 0 760 270"
               preserveAspectRatio="none"
               role="img"
-              aria-label="Animated referral handoff from a BridgeWay card to a phone"
+              aria-label="Animated referral handoff from a BridgeWay Refer card to a phone"
             >
               <defs>
                 <linearGradient id="handoff-beam-gradient" x1="0" x2="1">
@@ -219,7 +221,7 @@ export default function HomepageExperience() {
                 onClick={() => setDemoStage(demoStage === "ready" ? "form" : "ready")}
                 aria-label={demoStage === "ready" ? "Tap the BridgeWay referral card" : "Reset the referral card demo"}
               >
-                <NfcCard material="metal" name="BridgeWay" logo="/brand-mark.png" size="medium" />
+                <NfcCard material="metal" name="BridgeWay Refer" logo="/brand-mark.png" size="medium" />
               </button>
             </Reveal>
             <div className={styles.beamPoint} aria-hidden="true" />
@@ -241,7 +243,7 @@ export default function HomepageExperience() {
                       <div className={styles.phoneMark}><Image src="/brand-mark.png" alt="" width={38} height={38} /></div>
                       <p className={styles.phoneKicker}>A MORE PERSONAL WAY TO CONNECT</p>
                       <h3>Good things<br /><em>start here.</em></h3>
-                      <p className={styles.phoneText}>Tap a BridgeWay card to begin a warm, thoughtful referral.</p>
+                      <p className={styles.phoneText}>Tap a BridgeWay Refer card to begin a warm, thoughtful referral.</p>
                       <button type="button" className={styles.phoneButton} onClick={() => setDemoStage("form")}>
                         Tap to begin <ArrowRight size={14} aria-hidden="true" />
                       </button>
@@ -264,7 +266,7 @@ export default function HomepageExperience() {
                           <option value="other">Something else</option>
                         </select>
                       </label>
-                      <p className={styles.phoneText}>Preview only — nothing is sent or stored.</p>
+                      <p className={styles.phoneText}>Preview only, nothing is sent or stored.</p>
                       <button type="button" className={styles.phoneButton} onClick={() => setDemoStage("sent")}>
                         Preview the handoff
                       </button>
@@ -293,7 +295,7 @@ export default function HomepageExperience() {
           </div>
           <div className={styles.demoCaption}>
             <span><b>01</b> Share a card</span>
-            <span><b>02</b> Make an introduction</span>
+            <span><b>02</b> Tap the card to refer</span>
             <span><b>03</b> Follow up with care</span>
           </div>
         </div>
@@ -306,7 +308,7 @@ export default function HomepageExperience() {
             <h2 id="stories-title">Every community<br /><em>has a bridge.</em></h2>
           </Reveal>
           <Reveal className={styles.storyControls} delay={0.1}>
-            <p>See how practices and home service teams turn a partner introduction into a follow-up they can track.</p>
+            <p>See how dental practices, specialists and home service teams use referral cards to turn a partner introduction into a follow-up they can track.</p>
             <div className={styles.carouselButtons}>
               <button type="button" aria-label="Previous stories" onClick={() => moveStories(-1)}>
                 <ArrowLeft size={17} />
@@ -352,6 +354,8 @@ export default function HomepageExperience() {
           </div>
         </nav>
       </section>
+
+      <PublicFaq items={publicFaqs["/"]} />
 
       <AnimatePresence>
         {selectedStory && (

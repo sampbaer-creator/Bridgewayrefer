@@ -124,7 +124,7 @@ test("the mobile menu restores focus and navigates to homepage anchors", async (
   await toggle.click();
   await page.locator("#mobile-menu").getByRole("button", { name: "About" }).click();
   await page.locator("#mobile-menu").getByRole("link", { name: "FAQ" }).click();
-  await expect(page).toHaveURL(/\/faq$/);
+  await expect(page).toHaveURL(/\/#faqs$/);
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
 

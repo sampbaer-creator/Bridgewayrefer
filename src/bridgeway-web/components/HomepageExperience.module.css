@@ -79,7 +79,7 @@
   line-height: 1.6;
 }
 
-.heroCopy h1 {
+.heroCopy .heroTitle {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(56px, 8.3vw, 112px);
@@ -419,7 +419,7 @@
   .hero { min-height: max(740px, 100svh); }
   .heroImage { object-position: 54% center; }
   .heroCopy { width: calc(100% - 34px); margin: 153px auto 80px; }
-  .heroCopy h1 { font-size: clamp(51px, 13vw, 77px); }
+  .heroCopy .heroTitle { font-size: clamp(51px, 13vw, 77px); }
   .heroDescription { max-width: 340px; margin-top: 19px; font-size: 13px; }
   .heroActions { flex-direction: column; gap: 16px; margin-top: 26px; }
   .handoffHeading h2,

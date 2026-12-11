@@ -3,7 +3,9 @@ import { expect, test } from "@playwright/test";
 test("the homepage hero is visible during its entrance and skips motion when requested", async ({ page }) => {
   await page.goto("/");
   const hero = page.locator(".home-cover");
-  const heading = hero.getByRole("heading", { level: 1 });
+  const heading = hero.getByRole("heading", { level: 2 });
+  await expect(heading).toHaveText("Bridge the referral gap");
+  await expect(hero.getByRole("heading", { level: 1 })).toContainText("REFERRAL TRACKING SOFTWARE");
   const photo = hero.getByRole("img");
   const action = hero.getByRole("link", { name: "Request a walkthrough" });
 
@@ -214,7 +216,7 @@ test("public content stays visible when an observer never reports an intersectio
 
   await page.goto("/#walkthrough");
   const industryLink = page.getByRole("link", { name: /^Healthcare/ }).last();
-  const form = page.getByRole("form", { name: "Request a walkthrough" });
+  const form = page.getByRole("form", { name: "Start Your Bridge" });
   await expect(industryLink).toHaveCSS("opacity", "1");
   await expect(form).toHaveCSS("opacity", "1");
   await expect(page).toHaveURL(/#walkthrough$/);
@@ -225,7 +227,7 @@ test("public content stays visible when an observer never reports an intersectio
 
 test("FAQ disclosure communicates its expanded state and keeps keyboard focus", async ({ page }) => {
   await page.goto("/faq");
-  const disclosure = page.locator("main details").first();
+  const disclosure = page.locator("#faqs details").first();
   const summary = disclosure.locator("summary");
   const answer = disclosure.locator("p");
   await summary.focus();

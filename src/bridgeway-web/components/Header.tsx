@@ -58,8 +58,8 @@ export default function Header() {
   return <header className={internal ? "site-header" : `site-header public-header${path === "/" ? " home-header" : ""}`}
     data-glass={internal ? undefined : "public"} data-scrolled={!internal && scrolled ? "" : undefined}>
     <div className="header-inner">
-    <Link className="brand" href="/" aria-label="BridgeWayRefer home">
-      <img className="brand-logo" src="/brand-logo.png" alt="BridgeWayRefer" width={128} height={44} />
+    <Link className="brand" href="/" aria-label="BridgeWay Refer home">
+      <img className="brand-logo" src="/brand-logo.png" alt="BridgeWay Refer" width={128} height={44} />
     </Link>
     {staff || admin ? <div className="staff-header-actions"><span className="portal-label">{admin ? "PLATFORM ADMIN" : "STAFF WORKSPACE"}</span><button className="header-signout" onClick={logout}>Sign out</button></div> : <>
       <nav className="public-nav" aria-label="Main navigation">{navLinks}</nav>
@@ -79,7 +79,7 @@ export default function Header() {
   </header>;
 }
 
-const aboutLinks = [["FAQ", "/faq"], ["Blog", "/blog"], ["Our Story", "/our-story"]] as const;
+const aboutLinks = [["FAQ", "/#faqs"], ["Blog", "/blog"], ["Our Story", "/our-story"]] as const;
 const howItWorksLinks = [["Overview", "/how-it-works"], ["Dashboard demo", "/how-it-works/dashboard"], ["NFC cards", "/how-it-works/nfc-cards"]] as const;
 const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 

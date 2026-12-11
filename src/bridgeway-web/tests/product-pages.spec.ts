@@ -12,7 +12,7 @@ test("the How it works menu links to the overview, dashboard demo and NFC cards"
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await page.locator(".public-nav").getByRole("link", { name: "NFC cards" }).click();
   await expect(page).toHaveURL(/\/how-it-works\/nfc-cards$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Your brand.");
+  await expect(page.getByRole("heading", { level: 2, name: /Your brand/ })).toBeVisible();
 });
 
 test("the sample dashboard works without the API and keeps its numbers consistent", async ({ page }) => {

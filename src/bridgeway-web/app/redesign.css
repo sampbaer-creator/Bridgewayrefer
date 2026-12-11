@@ -27,9 +27,9 @@ main.editorial-article,
   box-shadow: var(--bw-panel-shadow);
 }
 
-.bw-page > .bw-doc h1,
-main.editorial-article h1,
-.bw-contact-page h1 {
+.bw-page > .bw-doc .public-headline,
+main.editorial-article .public-headline,
+.bw-contact-page .public-headline {
   font: 400 clamp(2.25rem, 6vw, 4.25rem)/1.06 Georgia, serif;
   letter-spacing: -.045em;
   text-wrap: balance;
@@ -142,7 +142,7 @@ main.editorial-article :is(.card, details, .journal-card),
   margin-inline: auto;
   padding-block: 4rem;
 }
-.bw-bridge-hero-copy h1 {
+.bw-bridge-hero-copy #bridge-hero-title {
   max-width: 15ch;
   margin: 0;
   color: inherit;
