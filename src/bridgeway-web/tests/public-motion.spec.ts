@@ -272,7 +272,7 @@ test("the How it works tour plays on its own, yields to the visitor and respects
 
   // A visitor's choice stops autoplay, so it is never overwritten.
   await tour.getByRole("button", { name: /They send the referral/ }).click();
-  await expect(tour.getByRole("button", { name: "Play the tour" })).toBeVisible();
+  await expect(tour.getByRole("button", { name: /^(play|pause|reset)\b/i })).toHaveCount(0);
   await page.waitForTimeout(4000);
   await expect(current).toContainText("They send the referral");
 

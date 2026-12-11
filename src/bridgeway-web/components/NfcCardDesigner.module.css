@@ -17,7 +17,7 @@
 
 .previewBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; }
 .sides { display: inline-flex; padding: 3px; border: 1px solid var(--pp-line, #D9DCD8); border-radius: 999px; background: #fff; }
-.sides button, .flip, .primary, .secondary, .reset, .materials button {
+.sides button, .flip, .primary, .secondary, .materials button {
   font: inherit;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -65,11 +65,10 @@
 .field { display: grid; }
 .field input { min-height: 46px; padding: 0 13px; border: 1px solid var(--pp-line, #D9DCD8); border-radius: 10px; background: #fff; color: var(--pp-ink, #2B3542); font: inherit; font-size: 16px; }
 .logoRow { display: flex; flex-wrap: wrap; gap: 10px; }
-.primary, .secondary, .reset { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 650; }
+.primary, .secondary { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 650; }
 .primary { border: 0; background: var(--pp-ink, #2B3542); color: #fff; }
 .primary:hover { background: var(--navy, #1F2631); }
 .secondary { border: 1px solid var(--pp-line, #D9DCD8); background: #fff; color: var(--pp-ink, #2B3542); }
-.reset { justify-self: start; border: 0; background: transparent; color: var(--pp-accent-text, #4a6470); padding: 0 4px; }
 .note { margin: 10px 0 0; color: var(--pp-muted, #5d6871); font-size: 12px; line-height: 1.55; }
 
 .designer :is(button, input):focus-visible { outline: 3px solid var(--dark-teal, #5A7581); outline-offset: 3px; }

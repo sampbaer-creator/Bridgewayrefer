@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Pause, Play, RotateCcw } from "lucide-react";
+import { Check } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import NfcCard from "./NfcCard";
 import DashboardFrame from "./DashboardFrame";
@@ -22,7 +22,7 @@ const STEP_MS = 3200;
 
 /**
  * One referral from card to dashboard. It plays by itself while on screen; any control the
- * visitor uses takes over and autoplay stays off until they press Play. The dashboard is the
+ * visitor uses takes over and stops autoplay. The dashboard is the
  * same sample workspace as /how-it-works/dashboard and receives the demo referral by message.
  */
 export default function ProductTour() {
@@ -32,10 +32,9 @@ export default function ProductTour() {
   const [visible, setVisible] = useState(false);
   const [card, setCard] = useState<DemoCard>(DEFAULT_DEMO_CARD);
   const [dashboardReady, setDashboardReady] = useState(false);
-  const [run, setRun] = useState(1);
   const root = useRef<HTMLElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
-  const sentFor = useRef(0);
+  const sent = useRef(false);
 
   useEffect(() => { setCard(readDemoCard()); }, []);
   useEffect(() => { if (reduced) setPlaying(false); }, [reduced]);
@@ -62,36 +61,21 @@ export default function ProductTour() {
 
   // Reaching the last step delivers the referral once per run.
   useEffect(() => {
-    if (step !== steps.length - 1 || !dashboardReady || sentFor.current === run) return;
-    sentFor.current = run;
+    if (step !== steps.length - 1 || !dashboardReady || sent.current) return;
+    sent.current = true;
     send({ type: "bw-demo", action: "view", view: "overview" });
-    send({ type: "bw-demo", action: "add-referral", sequence: run });
+    send({ type: "bw-demo", action: "add-referral", sequence: 1 });
     trackEvent("demo_referral_complete", { placement: "product_tour" });
-  }, [step, dashboardReady, run, send]);
+  }, [step, dashboardReady, send]);
 
   const onDemoEvent = useCallback((event: DemoEvent["event"]) => { if (event === "ready") setDashboardReady(true); }, []);
 
   const choose = (index: number) => { setPlaying(false); setStep(index); };
-  const reset = () => {
-    send({ type: "bw-demo", action: "reset" });
-    sentFor.current = 0;
-    setRun(value => value + 1);
-    setStep(0);
-    setPlaying(!reduced);
-  };
-
   return <section ref={root} className={styles.tour} aria-labelledby="tour-title">
     <div className={styles.head}>
       <div>
         <p className={styles.kicker}>Follow one referral</p>
         <h2 id="tour-title">One tap.<br /><em>One connected workspace.</em></h2>
-      </div>
-      <div className={styles.controls}>
-        <button type="button" onClick={() => setPlaying(value => step >= steps.length - 1 ? false : !value)} disabled={step >= steps.length - 1}
-          aria-label={playing ? "Pause the tour" : "Play the tour"}>
-          {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}<span>{playing ? "Pause" : "Play"}</span>
-        </button>
-        <button type="button" onClick={reset}><RotateCcw size={16} aria-hidden="true" /><span>Reset</span></button>
       </div>
     </div>
 
@@ -100,7 +84,7 @@ export default function ProductTour() {
         <button type="button" aria-current={step === index ? "step" : undefined} data-done={index < step || undefined} onClick={() => choose(index)}>
           <span className={styles.stepNumber}>{index < step ? <Check size={13} aria-hidden="true" /> : `0${index + 1}`}</span>
           <span><b>{item.title}</b><small>{item.text}</small></span>
-          {step === index && playing && !reduced && <span className={styles.progress} key={`${run}-${index}`} aria-hidden="true" />}
+          {step === index && playing && !reduced && <span className={styles.progress} key={index} aria-hidden="true" />}
         </button>
       </li>)}
     </ol>
