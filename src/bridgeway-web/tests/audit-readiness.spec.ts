@@ -25,7 +25,7 @@ test("marketing routes expose metadata and private routes are excluded from inde
   expect(sitemapText).toContain("/blog"); expect(sitemapText).toContain("/faq"); expect(sitemapText).not.toContain("/staff");
   await page.goto("/industries/dental");
   await expect(page).toHaveURL(/\/industries\/healthcare$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Healthcare referral software");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("From one practice to the next.");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com/industries/healthcare");
   await page.goto("/referral-management-software");
   await expect(page).toHaveURL(/\/referral-tracking-software$/);
