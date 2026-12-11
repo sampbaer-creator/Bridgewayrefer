@@ -11,8 +11,10 @@ export default function Page() {
     <BridgeHero
       keyword="CONTRACTOR REFERRAL TRACKING SOFTWARE"
       title="Contractor referral software for customer follow-up"
+      accentWords={2}
       description="BridgeWay Refer is referral software for contractors. Plumbing, HVAC, roofing and other home-service teams use it to track job referrals from contractors, realtors and local partners. See which partner sent each request, route it to the right crew, and give your office a clear next step."
       photo="bridge-trades"
+      rotate={["bridge-trades-1", "bridge-trades-2", "bridge-trades-3", "bridge-trades-4", "bridge-trades-5", "bridge-trades-6"]}
     />
     <article className="bw-doc public-content">
       <h2>Digital referral cards for referring partners</h2>
@@ -42,6 +44,6 @@ export default function Page() {
     </article>
     {/* TODO(Sam): Add the approved pilot results and contractor testimonial here. */}
     <PublicFaq items={publicFaqs["/industries/trades"]} />
-    <PublicClosing title="Your best customers are already talking." secondary="See how it works" />
+    <PublicClosing title="Your best customers are already talking." secondary="See how it works" accentWords={2} />
   </main>;
 }

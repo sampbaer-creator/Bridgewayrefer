@@ -12,8 +12,15 @@ import {
   useReducedMotion,
 } from "motion/react";
 import { ArrowRight, Check } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import HeroCables from "./HeroCables";
+import RotatingPhotos from "./RotatingPhotos";
 import styles from "./HomepageExperience.module.css";
+
+const demoOrder = ["ready", "form", "sent"] as const;
+type DemoStage = typeof demoOrder[number];
+/** Like Maven's hero and story tabs: each step holds for 7s while a progress line fills. */
+const stepMs = 7000;
 
 const stories = [
   {
@@ -36,33 +43,45 @@ const stories = [
   },
 ];
 
+/** Groups content for the site-wide scroll reveal (components/SiteMotion.tsx). */
 function Reveal({
   children,
   className,
-  delay = 0,
 }: {
   children: ReactNode;
   className?: string;
   delay?: number;
 }) {
-  const reducedMotion = useReducedMotion();
-
-  return (
-    <motion.div
-      className={className}
-      initial={reducedMotion ? false : { opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.22 }}
-      transition={{ duration: 0.65, delay, ease: [0.2, 0.75, 0.25, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={className}>{children}</div>;
 }
 
 export default function HomepageExperience() {
   const reducedMotion = useReducedMotion();
-  const [demoStage, setDemoStage] = useState<"ready" | "form" | "sent">("ready");
+  const [demoStage, setDemoStageNow] = useState<DemoStage>("ready");
+  const [autoplay, setAutoplay] = useState(true);
+  const [demoInView, setDemoInView] = useState(false);
+  const demoRef = useRef<HTMLDivElement>(null);
+  // Any tap or click hands the demo to the visitor; the automatic tour stops.
+  const setDemoStage = (stage: DemoStage) => { setAutoplay(false); setDemoStageNow(stage); };
+
+  useEffect(() => {
+    const stage = demoRef.current;
+    if (!stage || typeof IntersectionObserver !== "function") return;
+    const observer = new IntersectionObserver(([entry]) => setDemoInView(entry.isIntersecting), { threshold: 0.35 });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
+
+  const demoPlaying = autoplay && demoInView && !reducedMotion;
+  useEffect(() => {
+    if (!demoPlaying) return;
+    const timer = window.setTimeout(() => {
+      setDemoStageNow(stage => demoOrder[(demoOrder.indexOf(stage) + 1) % demoOrder.length]);
+    }, stepMs);
+    return () => window.clearTimeout(timer);
+  }, [demoPlaying, demoStage]);
+  const activeStep = demoOrder.indexOf(demoStage);
+
   return (
     <main
       id="main-content"
@@ -70,20 +89,20 @@ export default function HomepageExperience() {
     >
       <section
         id="top"
-        className={`${styles.hero} bw-hero-camera home-cover cover`}
+        className={`${styles.hero} mm-hero`}
         aria-labelledby="hero-title"
       >
-        <div
-          className={`${styles.heroPhoto} bw-hero-camera-photo home-cover-image`}
-        >
+        <div className="mm-hero-frame">
+        <div className="home-cover-image mm-hero-photo">
           <BridgePhoto
             photo="bridge-home"
             alt="A suspension bridge over calm water at sunset"
-            className={styles.heroImage}
           />
+          <RotatingPhotos photos={["bridge-home-clifton", "bridge-home-1", "bridge-home-2", "bridge-home-3", "bridge-home-4", "bridge-home-5"]} />
         </div>
-        <div className={styles.heroShade} />
-        <div className={`${styles.heroCopy} cover-copy`}>
+        <div className="mm-hero-shade" />
+        <HeroCables />
+        <div className={`${styles.heroCopy} mm-hero-copy`}>
           {/* CSS animations (not JS) so the hero is visible as soon as the HTML paints, even before scripts load. */}
           <h1 className="public-eyebrow">REFERRAL TRACKING SOFTWARE &amp; NFC REFERRAL CARDS</h1>
           <h2 id="hero-title" className={styles.heroTitle}>
@@ -109,6 +128,7 @@ export default function HomepageExperience() {
             </WalkthroughLink>
           </div>
         </div>
+        </div>
       </section>
 
       <section className={styles.handoffSection} id="handoff-demo" aria-labelledby="handoff-title">
@@ -123,7 +143,7 @@ export default function HomepageExperience() {
             </p>
           </Reveal>
         </div>
-        <div className={styles.handoffDemo}>
+        <div className={styles.handoffDemo} ref={demoRef}>
           <div className={styles.beamStage}>
             <motion.svg
               key={`beam-${demoStage}`}
@@ -225,10 +245,13 @@ export default function HomepageExperience() {
               </div>
             </Reveal>
           </div>
-          <div className={styles.demoCaption}>
-            <span><b>01</b> Share a card</span>
-            <span><b>02</b> Tap the card to refer</span>
-            <span><b>03</b> Follow up with care</span>
+          <div className={styles.demoCaption} data-playing={demoPlaying ? "" : undefined}>
+            {[<><b>01</b> Share a card</>, <><b>02</b> Tap the card to refer</>, <><b>03</b> Follow up with care</>].map((label, index) => (
+              <span key={index} data-active={index === activeStep ? "" : undefined} data-done={index < activeStep ? "" : undefined}>
+                {label}
+                <i key={index === activeStep ? demoStage : "idle"} className={styles.progress} aria-hidden="true" />
+              </span>
+            ))}
           </div>
         </div>
       </section>

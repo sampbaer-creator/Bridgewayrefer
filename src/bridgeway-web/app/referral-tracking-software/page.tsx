@@ -11,8 +11,9 @@ export default function Page() {
     <BridgeHero
       keyword="REFERRAL TRACKING SOFTWARE FOR PARTNER REFERRALS"
       title="Referral tracking software that shows who sent every referral"
+      accentWords={2}
       description="Give each referral partner a business referral card. Every request lands in one dashboard, tagged to the partner who sent it and assigned to the person who calls back."
-      photo="bridge-how-it-works"
+      photo="bridge-referral-software"
     />
     <article className="bw-doc public-content">
       <h2>What BridgeWay Refer referral tracking software does</h2>
@@ -35,6 +36,6 @@ export default function Page() {
       <p>Referral Workspace is $50 per month. <a href="/pricing">See all plans.</a></p>
       <p>Trusted by dental practices, specialists and home service teams who would rather know than guess.</p>
     </article>
-    <PublicClosing title="Stop guessing where referrals come from." secondary="Book a walkthrough" />
+    <PublicClosing title="Stop guessing where referrals come from." secondary="Book a walkthrough" accentWords={2} />
   </main>;
 }

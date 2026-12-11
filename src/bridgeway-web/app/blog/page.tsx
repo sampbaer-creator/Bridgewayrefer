@@ -1,3 +1,4 @@
+import PagePhoto from "../../components/PagePhoto";
 import Image from "next/image";
 import Link from "next/link";
 import { pageMetadata } from "../../lib/seo";
@@ -17,9 +18,9 @@ const posts = [
 ];
 
 export default function Page() {
-  return <main className="editorial-article" id="main-content">
+  return <main className="editorial-article" id="main-content"><PagePhoto photo="bridge-blog" />
     <h1 className="public-eyebrow">The BridgeWay Refer journal</h1>
-    <h2 className="public-headline">Referral tracking guides</h2>
+    <h2 className="public-headline">Referral tracking <em>guides</em></h2>
     <p>Practical guides for getting referrals and generating more of them from local partners. Start with your first NFC referral card, then learn how to track the partners who send you work.</p>
     {posts.map(({ href, title }, index) => <Link className="journal-card" href={href} key={href}>
       {index === 0 && <Image src="/photos/referral-handoff.jpg" alt="A business referral card being handed to a customer" width={720} height={450} />}

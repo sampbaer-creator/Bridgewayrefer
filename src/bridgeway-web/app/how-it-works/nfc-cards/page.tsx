@@ -1,3 +1,4 @@
+import PagePhoto from "../../../components/PagePhoto";
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { breadcrumbJsonLd, pageMetadata } from "../../../lib/seo";
@@ -21,7 +22,7 @@ const notes = [
 ];
 
 export default function Page() {
-  return <main id="main-content" className={styles.page}>
+  return <main id="main-content" className={styles.page}><PagePhoto photo="bridge-nfc-cards" />
     <JsonLd data={breadcrumbJsonLd([["How it works", "/how-it-works"], ["NFC cards", "/how-it-works/nfc-cards"]])} />
     <header className={styles.hero}>
       <h1 className="public-eyebrow">Personalized NFC referral cards</h1>

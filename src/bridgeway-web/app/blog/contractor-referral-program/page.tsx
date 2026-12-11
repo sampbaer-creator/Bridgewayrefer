@@ -1,3 +1,4 @@
+import PagePhoto from "../../../components/PagePhoto";
 import { pageMetadata, articleJsonLd } from "../../../lib/seo";
 import JsonLd from "../../../components/JsonLd";
 
@@ -6,10 +7,10 @@ const description = "Set up a referral program with realtors, suppliers and othe
 export const metadata = pageMetadata(title, description, "/blog/contractor-referral-program", { type: "article" });
 
 export default function Page() {
-  return <main className="bw-page" id="main-content"><article className="bw-doc">
+  return <main className="bw-page" id="main-content"><PagePhoto photo="bridge-article-lift" /><article className="bw-doc">
     <JsonLd data={articleJsonLd(title, description, "/blog/contractor-referral-program", "2026-12-07")} />
     <h1 className="public-eyebrow">Contractor referral programs</h1>
-      <h2 className="public-headline">How to run a contractor referral program you can actually track</h2>
+      <h2 className="public-headline">How to run a contractor referral program you can <em>actually track</em></h2>
     <a href="/blog">← All field notes</a>
     <p>Realtors, property managers, suppliers and other trades send home-service businesses a steady stream of work. The problem is rarely getting referrals. It&apos;s knowing who sent which job, and calling back before a competitor does.</p>
     <h2>Pick five partners to start</h2>

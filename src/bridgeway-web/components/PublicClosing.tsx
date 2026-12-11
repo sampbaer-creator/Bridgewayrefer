@@ -1,13 +1,17 @@
 import Link from "next/link";
 import WalkthroughLink from "./WalkthroughLink";
+import { accent } from "./Accent";
 
-export default function PublicClosing({ title, description, secondary }: {
+export default function PublicClosing({ title, description, secondary, accentWords = 1 }: {
   title: string;
   description?: string;
   secondary?: "See how it works" | "Book a walkthrough" | "Contact us";
+  /** How many of the title's last words are set in the italic accent. */
+  accentWords?: number;
 }) {
   return <section className="public-closing" aria-labelledby="public-closing-title">
-    <h2 id="public-closing-title">{title}</h2>
+    <div className="mm-glow" aria-hidden="true"><span /><span /></div>
+    <h2 id="public-closing-title">{accent(title, accentWords)}</h2>
     {description && <p>{description}</p>}
     <div className="public-closing-actions">
       <WalkthroughLink>Start Your Bridge</WalkthroughLink>

@@ -1,3 +1,5 @@
+import PagePhoto from "../../components/PagePhoto";
+import type { CSSProperties } from "react";
 import PublicClosing from "../../components/PublicClosing";
 import PublicFaq from "../../components/PublicFaq";
 import { publicFaqs } from "../../lib/public-faqs";
@@ -16,20 +18,20 @@ const included = [
 ];
 
 export default function PricingPage() {
-  return <main className="bw-page" id="main-content">
+  return <main className="bw-page" id="main-content"><PagePhoto photo="bridge-pricing" rotate={["bridge-pricing-1", "bridge-pricing-2", "bridge-pricing-3", "bridge-pricing-4", "bridge-pricing-5", "bridge-pricing-6"]} />
     <JsonLd data={breadcrumbJsonLd([["Pricing", "/pricing"]])} />
     <article className="bw-doc bw-pricing">
       <h1 className="public-eyebrow">Referral Tracking Software Pricing</h1>
-      <h2 className="public-headline">Simple pricing</h2>
+      <h2 className="public-headline">Simple <em>pricing</em></h2>
       <p>Referral tracking software priced simply. Pay one simple monthly price. It includes one dashboard for your whole office, and you can invite as many team members as you need at no extra cost. Cancel from your workspace at any time.</p>
       <div className="bw-pricing-grid">
         {publishedPlans.map(plan => <section key={plan.id} className="bw-pricing-plan" aria-labelledby={`plan-${plan.id}`}>
           <h2 id={`plan-${plan.id}`}>{plan.name}</h2>
-          <p className="bw-pricing-price"><strong>${plan.price}</strong> <span>{plan.unit}</span></p>
+          <p className="bw-pricing-price" style={{ "--mm-ring-to": 100 - Math.min(100, Number(plan.price) / 4) } as CSSProperties}><svg className="mm-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle className="mm-ring-track" cx="50" cy="50" r="47" pathLength={100} /><circle className="mm-ring-value" cx="50" cy="50" r="47" pathLength={100} /></svg><strong>${plan.price}</strong> <span>{plan.unit}</span></p>
         </section>)}
         <section className="bw-pricing-plan" aria-labelledby="plan-corporate">
           <h2 id="plan-corporate">Corporate</h2>
-          <p className="bw-pricing-price"><strong>Custom</strong> <span>for groups and multi-location brands.</span></p>
+          <p className="bw-pricing-price" style={{ "--mm-ring-to": 0 } as CSSProperties}><svg className="mm-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle className="mm-ring-track" cx="50" cy="50" r="47" pathLength={100} /><circle className="mm-ring-value" cx="50" cy="50" r="47" pathLength={100} /></svg><strong>Custom</strong> <span>for groups and multi-location brands.</span></p>
           <p>Volume pricing, consolidated billing and help moving your referring partners onto cards.</p>
         </section>
       </div>
@@ -40,6 +42,6 @@ export default function PricingPage() {
       <p>Book a 20-minute walkthrough. We&apos;ll show you a partner tapping a card, where the request lands, and how your team follows up.</p>
     </article>
     <PublicFaq items={publicFaqs["/pricing"]} />
-    <PublicClosing title="Simple pricing. Real referrals." />
+    <PublicClosing title="Simple pricing. Real referrals." accentWords={2} />
   </main>;
 }

@@ -8,7 +8,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { motionCssVariables } from "../lib/motion";
 import Header from "../components/Header";
 import Analytics from "../components/Analytics";
-import ScrollReveal from "../components/ScrollReveal";
+import SiteMotion from "../components/SiteMotion";
 import "@fontsource-variable/dm-sans";
 import "./globals.css";
 import "./liquid-materials.css";
@@ -16,6 +16,7 @@ import "./redesign.css";
 import "./walkthrough.css";
 import "./auth-slab.css";
 import "./public-content.css";
+import "./maven.css";
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FDFDFE" };
 
@@ -36,7 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <JsonLd data={organizationJsonLd} />
         <Header />
         <Analytics />
-        <ScrollReveal />
+        <SiteMotion />
         {children}
         <footer className="site-footer">
           <Walkthrough />

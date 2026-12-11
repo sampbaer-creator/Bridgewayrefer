@@ -14,6 +14,7 @@ export default function Page() {
         title="From tap to follow-up"
         description="Give each referral partner an NFC referral card for business. Customers open your form in their browser. Your team sees who sent the referral, assigns it to the right team member, and can reach out with a warm welcome."
         photo="bridge-how-it-works"
+        rotate={["bridge-how-1", "bridge-how-2", "bridge-how-3", "bridge-how-4", "bridge-how-5", "bridge-how-6"]}
       />
       <div className={styles.page}>
         <section className={styles.section} aria-labelledby="explore-title">
@@ -40,22 +41,28 @@ export default function Page() {
         </section>
       </div>
       <section className="bw-doc public-content" id="tour">
-        <h2>Four steps from introduction to welcome.</h2>
+        <h2>Four steps from introduction <em>to welcome.</em></h2>
         <ol className="public-tile-grid public-steps">
           <li><h3>Design your card.</h3><p>Choose your material and add your logo. Each partner gets their own card.</p></li>
           <li><h3>Hand it to a partner.</h3><p>Referring offices and happy customers keep the cards close.</p></li>
           <li><h3>One tap shares the details.</h3><p>The person taps the card and fills out a short form in their browser.</p></li>
           <li><h3>Your team takes it from there.</h3><p>The referral appears in your dashboard with the partner attached, ready to assign and follow up.</p></li>
         </ol>
-        <h2>Find your fit.</h2>
+        <h2>Find your <em>fit.</em></h2>
         <div className="public-tile-grid public-audiences">
           <Link href="/industries/healthcare">Dental &amp; specialty practices</Link>
           <Link href="/industries/trades">Home service teams</Link>
           <Link href="/pricing">Multi-location groups</Link>
+          {/* Decorative: the photo beside the list changes with the hovered link. */}
+          <div className="mm-swap" aria-hidden="true">
+            <img src="/photos/healthcare.jpg" alt="" loading="lazy" />
+            <img src="/photos/trades.jpg" alt="" loading="lazy" />
+            <img src="/photos/office.jpg" alt="" loading="lazy" />
+          </div>
         </div>
       </section>
       <PublicFaq items={publicFaqs["/how-it-works"]} />
-      <PublicClosing title="Ready to build your bridge?" secondary="Book a walkthrough" />
+      <PublicClosing title="Ready to build your bridge?" secondary="Book a walkthrough" accentWords={2} />
     </main>
   );
 }
