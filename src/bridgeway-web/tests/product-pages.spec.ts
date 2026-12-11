@@ -26,7 +26,7 @@ test("the sample dashboard works without the API and keeps its numbers consisten
   await expect(completed).toHaveText("9");
 
   // Completing the overdue, unassigned referral takes it out of the follow-up queue and counts it as completed.
-  await page.getByRole("link", { name: "Referral inbox" }).first().click();
+  await page.getByRole("link", { name: "Referrals", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Referrals", level: 1 })).toBeVisible();
   await page.getByLabel("Assigned staff for Avery L.").selectOption({ label: "Dana M." });
   await page.getByLabel("Status for Avery L.").selectOption("Completed");
