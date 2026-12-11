@@ -229,7 +229,7 @@ jobs:
         shell: bash
         run: bash scripts/check-infrastructure.sh check config
 
-      # The 15-minute infrastructure watch is the independent safeguard; a release must not leave it switched off.
+      # The 30-minute infrastructure watch is the independent safeguard; a release must not leave it switched off.
       - name: Confirm the infrastructure watch is enabled
         if: always() && steps.rollout.outcome == 'success'
         shell: bash

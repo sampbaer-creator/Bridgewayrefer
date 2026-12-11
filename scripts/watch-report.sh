@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sends the infrastructure watch's result to the private Log Analytics table BridgeWayWatch_CL through the Azure
 # Monitor Logs Ingestion API. The Azure log alert in infra/monitoring.bicep emails the owner when a result is
-# "failed" or "remediated", and when no result has arrived for 75 minutes (the watch stopped running).
+# "failed" or "remediated", and when no result has arrived for 120 minutes (the watch stopped running).
 #
 # Usage: watch-report.sh <ok|skipped|remediated|failed> [detail file]
 # Required env: WATCH_DCR_ENDPOINT (data collection rule logs ingestion endpoint), WATCH_DCR_ID (its immutable ID).
