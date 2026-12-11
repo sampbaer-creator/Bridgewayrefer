@@ -154,7 +154,7 @@ export default function OwnerOnboarding() {
             <dt>Subscription</dt><dd>{planLabels[status.plan] ?? status.plan}{status.monthlyPriceUsd != null && ` · $${status.monthlyPriceUsd}/month`}</dd>
             {cards && <><dt>NFC card request</dt><dd>{cards.quantity} {cards.material}{cards.finish ? ` · ${cards.finish}` : ""}{cards.logo ? " · Logo added" : ""}</dd></>}
           </dl>
-          <p>Stripe collects your subscription payment. BridgeWay will confirm card pricing, available finishes, and delivery with you separately.</p>
+          <p>Your custom NFC cards are included in your subscription. We’ll use your saved design to make your cards after payment.</p>
           <div className="bw-signup-actions">
             {!status.detailsSaved && <button type="button" className="bw-btn bw-btn-secondary" disabled={busy} onClick={() => setStep("cards")}>Back</button>}
             <button className="bw-btn bw-btn-primary" disabled={busy} onClick={() => void pay()}>{busy ? "Opening Stripe…" : status.testMode ? "Continue to test payment" : "Continue to payment"}</button>

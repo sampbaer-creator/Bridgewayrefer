@@ -4,7 +4,7 @@ import { CopyButton } from "./CopyButton";
 import MailboxSettings from "./MailboxSettings";
 import { api } from "../lib/api";
 
-type Customer = { cardRequest?: { material: string; quantity: number; finish?: string; logoUrl?: string }; testMode?: boolean; businessId: string; name: string; ownerEmail: string; ownerName?: string; notes?: string; plan: string; status: string; billingStatus?: string; createdAt: string; linkExpiresAt?: string; ownerSignedIn: boolean; lastEmail?: string; canIssueLink: boolean };
+type Customer = { readyToEngrave?: boolean; cardRequest?: { material: string; quantity: number; finish?: string; logoUrl?: string }; testMode?: boolean; businessId: string; name: string; ownerEmail: string; ownerName?: string; notes?: string; plan: string; status: string; billingStatus?: string; createdAt: string; linkExpiresAt?: string; ownerSignedIn: boolean; lastEmail?: string; canIssueLink: boolean };
 type Config = { testMode?: boolean; stripeIssue?: string | null; stripe: boolean; managedCalling: boolean; email: boolean; identity: boolean };
 type Issued = { businessId: string; link: string; email: string };
 
@@ -91,6 +91,7 @@ export default function AdminOnboarding() {
         <td data-label="Plan">{planLabels[c.plan] ?? c.plan}</td>
         <td data-label="Status"><span className="admin-status-pill" data-live={c.status === "Owner account connected"}>{c.status}</span>{c.testMode && <small className="muted"> Sandbox workspace</small>}{c.lastEmail && <small className="muted">Email: {c.lastEmail}</small>}{c.linkExpiresAt && c.canIssueLink && <small className="muted"> link expires {new Date(c.linkExpiresAt).toLocaleDateString()}</small>}</td>
         <td data-label="NFC card request">{c.cardRequest && <>
+          <strong>{c.readyToEngrave ? "Paid card design" : "Check billing before engraving"}</strong><br />
           {c.cardRequest.quantity} {c.cardRequest.material}{c.cardRequest.finish ? ` · ${c.cardRequest.finish}` : ""}
           {c.cardRequest.logoUrl && <small><a href={c.cardRequest.logoUrl} target="_blank" rel="noreferrer">View logo</a></small>}
         </>}</td>

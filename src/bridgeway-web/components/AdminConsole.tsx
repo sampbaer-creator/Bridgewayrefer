@@ -431,7 +431,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
     event.preventDefault(); if (!detail) return; const form = event.currentTarget; const data = new FormData(form);
     const partner = String(data.get("partnerId") || "");
     void run("cards", async () => {
-      const result = await api<{ partnerName: string; cards: { id: string; label: string; url: string }[] }>("/api/admin/businesses/" + detail.business.businessId + "/cards", { method: "POST", body: JSON.stringify({ partnerId: partner && partner !== "__new" ? partner : null, partnerName: partner === "__new" ? data.get("partnerName") : null, officeId: data.get("officeId") || null, quantity: Number(data.get("quantity") || 1), label: data.get("label") || null }) });
+      const result = await api<{ partnerName: string; cards: { id: string; label: string; url: string }[] }>("/api/admin/businesses/" + detail.business.businessId + "/cards", { method: "POST", body: JSON.stringify({ partnerId: partner && partner !== "__new" && partner !== "__direct" ? partner : null, ...(partner === "__direct" ? { direct: true } : {}), partnerName: partner === "__new" ? data.get("partnerName") : null, officeId: data.get("officeId") || null, quantity: Number(data.get("quantity") || 1), label: data.get("label") || null }) });
       form.reset(); setIssued(result.cards); setNotice(`${result.cards.length} card link${result.cards.length === 1 ? "" : "s"} issued for ${result.partnerName}. Write each URL to an NFC tag.`); await refreshAll();
     });
   }
@@ -932,9 +932,9 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         </ol>
       </section>}
       {workspaceView === "cards" && <section className="card admin-card-issuer" key={b.businessId}><h2>Issue NFC cards</h2>
-        <p className="muted">Copy the patient form link to NFC Tools. Choose Write, add a URL record, then tap the card against your phone.</p>
+        <p className="muted">Choose direct referrals or a referring partner. Write each issued URL to its NFC card. Every card opens this workspace’s branded referral form.</p>
         <form className="form-grid" onSubmit={issueCards}>
-          <label htmlFor="card-partner">Referring partner<select id="card-partner" name="partnerId" required defaultValue=""><option value="" disabled>Choose partner</option>{detail.partners.filter(p => p.active).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}<option value="__new">+ New partner…</option></select></label>
+          <label htmlFor="card-partner">Referring partner<select id="card-partner" name="partnerId" required defaultValue=""><option value="" disabled>Choose routing</option><option value="__direct">Direct to this business</option>{detail.partners.filter(p => p.active).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}<option value="__new">+ New partner…</option></select></label>
           <label htmlFor="card-partner-name">New partner name<input id="card-partner-name" name="partnerName" maxLength={120} placeholder="Only for a new partner"/></label>
           <label htmlFor="card-office">Receiving office<select id="card-office" name="officeId" defaultValue="">{detail.offices.filter(o => o.active).map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
           <label htmlFor="card-quantity">How many cards<input id="card-quantity" name="quantity" type="number" min={1} max={50} defaultValue={1}/></label>
@@ -943,7 +943,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         </form>
         {issued.length > 0 && <div className="notice"><strong>Write these URLs to NFC tags:</strong>{issued.map(c => <div className="card-row" key={c.url}><div><strong>{c.label || "Card"}</strong><small>{c.url}</small></div><CopyButton value={c.url} name={`Copy ${c.label || "card"} link`} /></div>)}<CopyButton value={issued.map(c => c.url).join("\n")} label="Copy all" /></div>}
         <div className="section-heading" style={{ marginTop: 24 }}><p className="eyebrow">ISSUED CARDS</p>{detail.cards.length > 0 && <button className="secondary" onClick={downloadCsv}>Download CSV</button>}</div>
-        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName} → {card.officeName}</strong><dl className="facts">{[["Status", card.retired ? "Retired" : card.active ? "Active" : "Inactive"], ["Link opens", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><CopyButton value={card.url} label="Copy NFC link" copiedName="NFC link copied" />{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}{!card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button>}{!card.active && !card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => retireCard(card)}>Retire card</button>}</div></article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
+        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName || "Direct referrals"} → {card.officeName}</strong><dl className="facts">{[["Status", card.retired ? "Retired" : card.active ? "Active" : "Inactive"], ["Link opens", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><CopyButton value={card.url} label="Copy NFC link" copiedName="NFC link copied" />{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}{!card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button>}{!card.active && !card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => retireCard(card)}>Retire card</button>}</div></article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
       </section>}
       <div className="admin-settings-grid" hidden={workspaceView !== "patient"}>
         <section className="card">
@@ -978,7 +978,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
               {b.patientCardCode && !detail.cards.some(card => card.active && card.id === b.patientCardCode) &&
                 <option value={b.patientCardCode} disabled>Previous card unavailable</option>}
               {detail.cards.filter(card => card.active).map(card => <option key={card.id} value={card.id}>
-                {card.officeName} / {card.partnerName}{card.label ? " / " + card.label : ""}
+                {card.officeName} / {card.partnerName || "Direct referrals"}{card.label ? " / " + card.label : ""}
               </option>)}
             </select>
             <p className="hint">Select an active card to enable this business's unique patient link.</p>
@@ -990,10 +990,10 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         </section>
         <section className="card">
           <h2>Unique patient page</h2>
-          {!routingCard && <p className="muted">Choose an active card and save to publish this workspace's patient page.</p>}
+          {!routingCard && <p className="muted">Choose an active card and save to publish this workspace’s shareable referral form. Choose a direct card for general referrals.</p>}
           <dl className="admin-service-list">
             <div><dt>Intake</dt><dd>{b.intakeOpen ? "Open" : "Closed"}</dd></div>
-            <div><dt>Routing</dt><dd>{routingCard ? routingCard.officeName + " / " + routingCard.partnerName : "Choose an active card"}</dd></div>
+            <div><dt>Routing</dt><dd>{routingCard ? routingCard.officeName + " / " + (routingCard.partnerName || "Direct referrals") : "Choose an active card"}</dd></div>
             <div><dt>Logo</dt><dd>{effectiveLogo ? logoCheck?.url === effectiveLogo ? (logoCheck.loaded ? "Loads" : "Could not load") : "Checking" : "Office name in text"}</dd></div>
           </dl>
           {effectiveLogo && workspaceView === "patient" && <img className="admin-business-logo" src={effectiveLogo} alt="Patient form logo"

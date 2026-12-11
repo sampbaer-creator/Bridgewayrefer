@@ -90,7 +90,7 @@ export default function PatientForm({ config, code = "", preview = false }: { co
         <h2>{design?.successHeading || (consultation ? "We look forward to meeting you." : "Thanks for getting in touch.")}</h2>
         <p>{office} has your request. Their team will contact you using the email or phone number you provided.</p>
         {callback && <p>Need to reach them sooner? Call {callback}.</p>}
-        {website && <a href={website}>Visit the office website</a>}
+        {website && <a href={website}>Visit the website</a>}
       </section>
         : <section className="bw-card" id="form-panel">
           {config.partnerName
@@ -120,10 +120,10 @@ export default function PatientForm({ config, code = "", preview = false }: { co
             <textarea id="notes" name="notes" rows={3} maxLength={2000} placeholder="Questions, preferences, or a good time to call" />
             <p className="bw-intake-notice">Please leave out payment details, clinical records, and other sensitive information.</p>
             <div className="trap" aria-hidden="true"><label htmlFor="website">Website</label><input id="website" name="website" tabIndex={-1} autoComplete="off" /></div>
-            <label className="bw-check"><input type="checkbox" name="consent" required /><span>I agree that {config.businessName || config.officeName} may contact me by phone or email about this request. A parent or guardian may submit for a child. <a href="/privacy">Privacy notice</a>.</span></label>
+            <label className="bw-check"><input type="checkbox" name="consent" required /><span>I agree that {config.businessName || config.officeName} may contact me by phone or email about this request. {consultation && "A parent or guardian may submit for a child. "}<a href="/privacy">Privacy notice</a>.</span></label>
             <button type="submit" className="bw-btn bw-btn-primary bw-btn-lg" disabled={busy || preview}>{busy ? "Sending your request..." : design?.submitLabel || (consultation ? "Request my consultation" : "Send my request")}<span aria-hidden="true">→</span></button>
             <p id="form-error" role="alert">{error}</p>
-            {callback && <p className="hint">For urgent help, call the office directly at {callback}.</p>}
+            {callback && <p className="hint">For urgent help, call directly at {callback}.</p>}
           </form>}
         </section>}
       {!preview && <p className="hint">Powered by BridgeWay referral tracking</p>}

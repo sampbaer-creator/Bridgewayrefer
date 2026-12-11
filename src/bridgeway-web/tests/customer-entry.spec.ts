@@ -36,55 +36,54 @@ test("the homepage has customer paths for both industries and one walkthrough fo
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test("platform admin issues a card for the selected office", async ({ page }) => {
-  let issued = false;
-  const business = { businessId: "business-test", name: "Test Practice", cards: 0, taps: 0, referrals: 0 };
-  const office = { id: "office-main", name: "Test Office", active: true };
-  const partner = { id: "partner-test", name: "Test Partner", active: true };
-  await page.route("**/api/admin/session", route => route.fulfill({ json: { acceptingGlobally: true, smtpConfigured: true, stripeConfigured: true } }));
-  await page.route("**/api/admin/demo-requests", route => route.fulfill({ json: { requests: [] } }));
-  await page.route("**/api/admin/businesses", route => route.fulfill({ json: { businesses: [business], totals: { businesses: 1, cards: 0, taps: 0, referrals: 0 } } }));
-  const card = { id: "test-card", label: "", url: "/r/test-card", active: true, partnerName: "Test Partner", officeName: "Test Office", taps: 0, referrals: 0 };
-  await page.route("**/api/admin/businesses/business-test/cards/test-card/preview", route =>
-    route.fulfill({ json: { accepting: true, officeName: "Test Office", businessName: "Test Practice", welcomeText: "Welcome to Test Practice", logoUrl: "/brand-mark.png" } }));
-  await page.route("**/api/admin/businesses/business-test", route =>
-    route.fulfill({ json: { business, offices: [office], partners: [partner], cards: issued ? [card] : [], members: [], invitations: [] } }));
-  await page.route("**/api/admin/businesses/business-test/cards", async route => {
-    expect(route.request().method()).toBe("POST");
-    expect(route.request().postDataJSON()).toEqual({
-      officeId: office.id, partnerId: partner.id, partnerName: null, quantity: 1, label: null,
+for (const direct of [false, true]) {
+  test(`platform admin issues a ${direct ? "direct" : "partner"} card for the selected office`, async ({ page }) => {
+    let issued = false;
+    const business = { businessId: "business-test", name: "Test Practice", cards: 0, taps: 0, referrals: 0 };
+    const office = { id: "office-main", name: "Test Office", active: true };
+    const partner = { id: "partner-test", name: "Test Partner", active: true };
+    await page.route("**/api/admin/session", route => route.fulfill({ json: { acceptingGlobally: true, smtpConfigured: true, stripeConfigured: true } }));
+    await page.route("**/api/admin/demo-requests", route => route.fulfill({ json: { requests: [] } }));
+    await page.route("**/api/admin/businesses", route => route.fulfill({ json: { businesses: [business], totals: { businesses: 1, cards: 0, taps: 0, referrals: 0 } } }));
+    const card = { id: "test-card", label: "", url: "/r/test-card", active: true, partnerName: "Test Partner", officeName: "Test Office", taps: 0, referrals: 0 };
+    await page.route("**/api/admin/businesses/business-test/cards/test-card/preview", route =>
+      route.fulfill({ json: { accepting: true, officeName: "Test Office", businessName: "Test Practice", welcomeText: "Welcome to Test Practice", logoUrl: "/brand-mark.png" } }));
+    await page.route("**/api/admin/businesses/business-test", route =>
+      route.fulfill({ json: { business, offices: [office], partners: [partner], cards: issued ? [card] : [], members: [], invitations: [] } }));
+    await page.route("**/api/admin/businesses/business-test/cards", async route => {
+      expect(route.request().method()).toBe("POST");
+      expect(route.request().postDataJSON()).toEqual({
+        officeId: office.id, partnerId: direct ? null : partner.id, ...(direct ? { direct: true } : {}), partnerName: null, quantity: 1, label: null,
+      });
+      issued = true;
+      await route.fulfill({ status: 201, json: { partnerName: partner.name, cards: [{ id: "test-card", url: "/r/test-card" }] } });
     });
-    issued = true;
-    await route.fulfill({ status: 201, json: { partnerName: partner.name, cards: [{ id: "test-card", url: "/r/test-card" }] } });
+    await page.goto("/admin");
+    const sections = page.getByRole("navigation", { name: "Admin sections" });
+    await sections.getByRole("button", { name: "NFC cards", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Connect NFC cards" })).toBeVisible();
+    await sections.getByRole("button", { name: "Setup links", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Setup links", level: 1, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Businesses", exact: true })).toBeHidden();
+    await sections.getByRole("button", { name: "Businesses", exact: true }).click();
+    await page.getByRole("button", { name: "Test Practice" }).click();
+    await expect(sections.getByRole("button", { name: "NFC cards", exact: true })).toHaveAttribute("aria-current", "page");
+    await page.getByLabel("Referring partner").selectOption(direct ? "__direct" : partner.id);
+    await page.locator("#card-office").selectOption(office.id);
+    await page.getByRole("button", { name: "Issue card links" }).click();
+    await expect(page.getByText("/r/test-card", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open patient form" })).toHaveAttribute("href", "/r/test-card");
+    await expect(page.getByRole("button", { name: "Copy NFC link" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Show .*QR/i })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Download QR/i })).toHaveCount(0);
+    await page.getByRole("button", { name: "Preview patient form" }).click();
+    const preview = page.getByRole("dialog", { name: "Patient form preview" });
+    await expect(preview.getByText("Welcome to Test Practice", { exact: true })).toBeVisible();
+    await expect(preview.getByRole("button", { name: "Send my request" })).toBeDisabled();
+    await preview.getByRole("button", { name: "Close preview" }).click();
+    await expect(preview).toHaveCount(0);
   });
-  await page.goto("/admin");
-  const sections = page.getByRole("navigation", { name: "Admin sections" });
-  await sections.getByRole("button", { name: "NFC cards", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Connect NFC cards" })).toBeVisible();
-  await sections.getByRole("button", { name: "Setup links", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Setup links", level: 1, exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Businesses", exact: true })).toBeHidden();
-  await sections.getByRole("button", { name: "Businesses", exact: true }).click();
-  await page.getByRole("button", { name: "Test Practice" }).click();
-  await expect(sections.getByRole("button", { name: "NFC cards", exact: true })).toHaveAttribute("aria-current", "page");
-  await page.getByLabel("Referring partner").selectOption(partner.id);
-  await page.locator("#card-office").selectOption(office.id);
-  await page.getByRole("button", { name: "Issue card links" }).click();
-  await expect(page.getByText("/r/test-card", { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open patient form" })).toHaveAttribute("href", "/r/test-card");
-  await expect(page.getByRole("button", { name: "Copy NFC link" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Show .*QR/i })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Download QR/i })).toHaveCount(0);
-  await page.getByRole("button", { name: "Preview patient form" }).click();
-  const preview = page.getByRole("dialog", { name: "Patient form preview" });
-  await expect(preview.getByText("Welcome to Test Practice", { exact: true })).toBeVisible();
-  await expect(preview.getByRole("button", { name: "Send my request" })).toBeDisabled();
-  await preview.getByRole("button", { name: "Close preview" }).click();
-  await expect(preview).toHaveCount(0);
-});
-
-
-
+}
 
 test("platform admin edits a business logo and can archive and restore the workspace", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

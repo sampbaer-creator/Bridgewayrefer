@@ -86,6 +86,9 @@ public static class OnboardingRules
         business["onboardingStatus"] = Active;
         business["onboardingCompletedAt"] = now.ToString("O");
         business["signupCompleted"] = true;
+        if (business["cardRequest"]?.Value<string>("logoUrl") is { Length: > 0 } logo &&
+            string.IsNullOrWhiteSpace(business.Value<string>("logoUrl")))
+            business["logoUrl"] = logo;
         if (existingMembership is not null) return null;
         return store.Membership(businessId, tenant, oid, business.Value<string>("ownerEmail") ?? "", "Admin", businessName: business.Value<string>("name") ?? businessId);
     }
@@ -180,6 +183,7 @@ public static class OnboardingEndpoints
         createdAt = b.Value<string>("createdAt"), linkExpiresAt = b.Value<string>("onboardingLinkExpiresAt"),
         ownerSignedIn = !string.IsNullOrEmpty(b.Value<string>("ownerOid")), lastEmail = b.Value<string>("onboardingLastEmail"),
         canIssueLink = b.Value<string>("onboardingPlan") != OnboardingRules.Corporate && b.Value<string>("onboardingStatus") is OnboardingRules.AwaitingPayment or OnboardingRules.NeedsAttention,
+        readyToEngrave = b.Value<string>("billingStatus") == "active" && b.Value<bool?>("billingCancelAtPeriodEnd") != true,
         cardRequest = b.Value<string>("onboardingStatus") == OnboardingRules.Active ? b["cardRequest"] : null,
         etag = b.Value<string>("_etag"),
     };

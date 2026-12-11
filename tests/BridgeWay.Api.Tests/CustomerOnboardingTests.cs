@@ -83,9 +83,13 @@ public class CustomerOnboardingTests
         var business = PendingBusiness();
         business["ownerTenant"] = "google"; business["ownerOid"] = "oid-1"; business["subscriptionPlan"] = "workspace";
 
+        const string logo = "https://example.invalid/logos/practice.png";
+        business["cardRequest"] = new JObject { ["logoUrl"] = logo };
+
         // No access before payment is confirmed.
         Assert.Null(OnboardingRules.ApplyActivation(business, null, store, Now));
         Assert.True(OnboardingRules.IsPending(business));
+        Assert.Null(business["logoUrl"]);
 
         business["billingStatus"] = "active";
         var member = OnboardingRules.ApplyActivation(business, null, store, Now);
@@ -96,6 +100,7 @@ public class CustomerOnboardingTests
         Assert.Equal(CosmosStore.MembershipId("google", "oid-1"), member.Value<string>("id"));
         Assert.Equal(OnboardingRules.Active, business.Value<string>("onboardingStatus"));
         Assert.False(OnboardingRules.IsPending(business));
+        Assert.Equal(logo, business.Value<string>("logoUrl"));
 
         // Repeated webhook events never create a second membership.
         Assert.Null(OnboardingRules.ApplyActivation(business, null, store, Now));

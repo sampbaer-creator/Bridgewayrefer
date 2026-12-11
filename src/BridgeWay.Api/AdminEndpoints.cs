@@ -491,11 +491,20 @@ public static class AdminEndpoints
         {
             var business = await RequireBusiness(store, businessId, ct);
             if (BusinessRules.IsArchived(business)) throw new ApiError(409, "Restore this business before issuing cards.");
-            if (BusinessRules.SignupPending(business)) throw new ApiError(409, "This business is still awaiting its first payment.");
+            if (BusinessRules.SignupPending(business) || OnboardingRules.IsPending(business))
+                throw new ApiError(409, "This business is still awaiting its first payment.");
             if (data.Quantity is < 1 or > MaxCardsPerRequest) throw new ApiError(400, $"Create between 1 and {MaxCardsPerRequest} cards at a time.");
             var label = data.Label?.Trim() ?? ""; if (label.Length > 80) throw new ApiError(400, "Keep the card label under 80 characters.");
-            JObject partner;
-            if (!string.IsNullOrWhiteSpace(data.PartnerId))
+            var officeId = string.IsNullOrWhiteSpace(data.OfficeId) ? "office-main" : data.OfficeId;
+            var office = await store.Read(officeId, ct);
+            if (office?.Value<string>("type") != "office" || office.Value<bool>("active") != true) throw new ApiError(400, "Choose an active receiving office.");
+            JObject? partner = null;
+            if (data.Direct)
+            {
+                if (!string.IsNullOrWhiteSpace(data.PartnerId) || !string.IsNullOrWhiteSpace(data.PartnerName))
+                    throw new ApiError(400, "Choose direct referrals or a referring partner.");
+            }
+            else if (!string.IsNullOrWhiteSpace(data.PartnerId))
             {
                 partner = await store.Read(data.PartnerId, ct) ?? throw new ApiError(400, "Choose an active referring partner.");
                 if (partner.Value<string>("type") != "partner" || partner.Value<bool>("active") != true) throw new ApiError(400, "Choose an active referring partner.");
@@ -508,9 +517,6 @@ public static class AdminEndpoints
                 using var created = await store.Operations.CreateTransactionalBatch(store.BusinessKey).CreateItem(partner).CreateItem(store.Audit(Actor(ctx), "platform-create-partner", partner.Value<string>("id")!)).ExecuteAsync(ct);
                 CosmosStore.Check(created);
             }
-            var officeId = string.IsNullOrWhiteSpace(data.OfficeId) ? "office-main" : data.OfficeId;
-            var office = await store.Read(officeId, ct);
-            if (office?.Value<string>("type") != "office" || office.Value<bool>("active") != true) throw new ApiError(400, "Choose an active receiving office.");
             var issued = new List<object>();
             for (var i = 0; i < data.Quantity; i++)
             {
@@ -519,14 +525,14 @@ public static class AdminEndpoints
                 await store.Create(store.Audit(Actor(ctx), "platform-create-card", code), ct);
                 var card = new JObject
                 {
-                    ["id"] = code, ["businessId"] = businessId, ["officeId"] = officeId, ["partnerId"] = partner.Value<string>("id"), ["partnerName"] = partner.Value<string>("name"),
+                    ["id"] = code, ["businessId"] = businessId, ["officeId"] = officeId, ["partnerId"] = partner?.Value<string>("id"), ["partnerName"] = partner?.Value<string>("name"),
                     ["officeName"] = office.Value<string>("name"), ["label"] = cardLabel, ["active"] = true, ["welcomeText"] = "Share a few details and our team will be in touch.",
                     ["createdAt"] = DateTimeOffset.UtcNow.ToString("O"), ["createdBy"] = Actor(ctx),
                 };
                 await store.Cards.CreateItemAsync(card, new PartitionKey(code), cancellationToken: ct);
                 issued.Add(new { id = code, label = cardLabel, url = CardUrl(settings, code) });
             }
-            return Results.Json(new { partnerId = partner.Value<string>("id"), partnerName = partner.Value<string>("name"), cards = issued }, statusCode: 201);
+            return Results.Json(new { partnerId = partner?.Value<string>("id"), partnerName = partner?.Value<string>("name") ?? "direct referrals", cards = issued }, statusCode: 201);
         });
 
         admin.MapGet("/businesses/{businessId}/cards/{code}/preview", async (string businessId, string code, CosmosStore store, CancellationToken ct) =>
