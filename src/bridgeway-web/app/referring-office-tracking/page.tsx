@@ -29,7 +29,6 @@ export default function Page() {
         <li>The patient taps, and their details come straight to you</li>
         <li>Your team welcomes them and tracks the next step</li>
       </ol>
-      <p><a href="/pricing">See pricing</a> · <a href="/industries/healthcare">Healthcare referral software</a></p>
     </article>
     <PublicFaq items={publicFaqs["/referring-office-tracking"]} />
     <PublicClosing title="Your referring offices deserve a thank-you." description="See who sends you patients, and let them know you noticed." />

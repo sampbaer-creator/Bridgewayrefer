@@ -40,6 +40,7 @@ export default function Page() {
         <li>One simple monthly price that fits a small shop.</li>
       </ul>
     </article>
+    {/* TODO(Sam): Add the approved pilot results and contractor testimonial here. */}
     <PublicFaq items={publicFaqs["/industries/trades"]} />
     <PublicClosing title="Your best customers are already talking." secondary="See how it works" />
   </main>;

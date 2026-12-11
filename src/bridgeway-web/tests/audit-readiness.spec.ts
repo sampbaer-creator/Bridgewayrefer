@@ -182,7 +182,7 @@ test("a workspace invitation stays in the tab through sign-in and requires expli
 test("each public FAQ matches its structured data", async ({ page }) => {
   for (const [path, count] of [
     ["/", 4], ["/industries/healthcare", 4], ["/industries/trades", 3],
-    ["/referring-office-tracking", 1], ["/how-it-works", 4], ["/pricing", 4],
+    ["/referring-office-tracking", 1], ["/how-it-works", 4], ["/pricing", 3],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);

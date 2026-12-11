@@ -23,7 +23,7 @@ export default function Page() {
     <h2>Tools that help</h2>
     <ul>
       <li><a href="/blog/nfc-referral-cards">NFC referral cards</a> so each office&apos;s referrals are recorded automatically</li>
-      <li><a href="/referring-office-tracking">BridgeWay referring office tracking</a> when a spreadsheet stops keeping up</li>
+      <li><a href="/referring-office-tracking">BridgeWay Refer referring office tracking</a> when a spreadsheet stops keeping up</li>
     </ul>
   </article></main>;
 }

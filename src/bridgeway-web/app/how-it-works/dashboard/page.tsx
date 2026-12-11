@@ -77,8 +77,8 @@ export default function Page() {
         <Link className={styles.pairCard} href="/how-it-works#tour">
           <p className={styles.kicker}>How it works</p>
           <h3>Follow one referral end to end</h3>
-          <p>Watch a tap become a referral form, then a new row in the dashboard credited to the right partner.</p>
-          <span>See the full tour <ArrowRight size={14} aria-hidden="true" /></span>
+          <p>See the steps from handing out a card to following up in the dashboard.</p>
+          <span>See the four steps <ArrowRight size={14} aria-hidden="true" /></span>
         </Link>
       </div>
     </section>

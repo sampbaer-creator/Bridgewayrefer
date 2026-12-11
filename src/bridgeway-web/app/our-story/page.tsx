@@ -19,7 +19,6 @@ export default function Page() {
     <section className="card">
       <h2>The handoff deserves a next step.</h2>
       <p>Our focus is simple: keep every referral partner visible, give the receiving team a dashboard, and make it clear who owns the next conversation.</p>
-      <a href="/how-it-works">See how the handoff works →</a>
     </section>
     <section className="card">
       <h2>People first. Always.</h2>
@@ -29,6 +28,7 @@ export default function Page() {
         <li>Partners should feel seen. When you know who sends you work, you can thank them.</li>
       </ul>
     </section>
+    {/* TODO(Sam): Add the approved founder note here. */}
     <PublicClosing title="Let's build a better bridge." secondary="Contact us" />
   </main>;
 }

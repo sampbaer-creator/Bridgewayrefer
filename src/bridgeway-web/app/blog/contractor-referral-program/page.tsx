@@ -26,6 +26,6 @@ export default function Page() {
       <li>Time to first contact</li>
       <li>Referrals that became quoted or completed jobs</li>
     </ul>
-    <p>See how <a href="/industries/trades">BridgeWay works for contractors</a>.</p>
+    <p>See how <a href="/industries/trades">BridgeWay Refer works for contractors</a>.</p>
   </article></main>;
 }

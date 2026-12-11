@@ -74,10 +74,7 @@ export const publicFaqs = {
     }
   ],
   "/pricing": [
-    {
-      "question": "Are the cards included?",
-      "answer": "Contact BridgeWay Refer to confirm card quantities and refill pricing for your plan."
-    },
+    // TODO(Sam): Add “Are the cards included?” once quantities and refill pricing are confirmed.
     {
       "question": "Is there a contract?",
       "answer": "No. Pay monthly and cancel from your dashboard anytime."

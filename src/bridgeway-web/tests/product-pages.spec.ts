@@ -58,16 +58,14 @@ test("the card designer switches materials and shows a local logo", async ({ pag
   await expect(card.locator("img")).toHaveCount(0);
 });
 
-test("the product tour delivers its referral to the dashboard once", async ({ page }) => {
-  await page.goto("/how-it-works");
-  await page.locator("#tour").scrollIntoViewIfNeeded();
-  await expect(metric(page, "Submissions")).toHaveText("16");
-  await page.getByRole("button", { name: /It lands in your dashboard/ }).click();
-  await expect(metric(page, "Submissions")).toHaveText("17");
-  await expect(metric(page, "Needs attention")).toHaveText("4");
-  await page.getByRole("button", { name: /It lands in your dashboard/ }).click();
-  await expect(metric(page, "Submissions")).toHaveText("17");
-  await expect(page.getByRole("button", { name: /^(play|pause|reset)\b/i })).toHaveCount(0);
+test("the How it works anchor opens the approved four-step journey", async ({ page }) => {
+  await page.goto("/how-it-works#tour");
+  const journey = page.locator("#tour");
+  await expect(journey.getByRole("heading", { level: 2 }).first()).toHaveText("Four steps from introduction to welcome.");
+  await expect(journey.getByRole("heading", { level: 3 })).toHaveText([
+    "Design your card.", "Hand it to a partner.", "One tap shares the details.", "Your team takes it from there.",
+  ]);
+  await expect(page.getByRole("region", { name: "One tap. One connected workspace." })).toHaveCount(0);
 });
 
 test("only the sample dashboard may be framed, and only by this site", async ({ request }) => {

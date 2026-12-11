@@ -1,6 +1,5 @@
 import { pageMetadata, breadcrumbJsonLd } from "../../../lib/seo";
 import JsonLd from "../../../components/JsonLd";
-import WalkthroughLink from "../../../components/WalkthroughLink";
 
 export const metadata = pageMetadata("BridgeWay Refer vs. a Referral Tracking Spreadsheet", "Compare tracking referrals in a spreadsheet with BridgeWay Refer NFC referral cards and a shared follow-up dashboard.", "/blog/referral-tracking-spreadsheet", { absoluteTitle: true, type: "article" });
 
@@ -24,7 +23,6 @@ export default function Page() {
         <thead><tr><th scope="col">What matters</th><th scope="col">Spreadsheet</th><th scope="col">BridgeWay Refer</th></tr></thead>
         <tbody>{rows.map(([label, sheet, bridgeway]) => <tr key={label}><th scope="row">{label}</th><td data-label="Spreadsheet">{sheet}</td><td data-label="BridgeWay Refer">{bridgeway}</td></tr>)}</tbody>
       </table></div>
-      <p><a href="/pricing">See pricing</a> or <WalkthroughLink className="bw-text-link" showArrow={false}>request a walkthrough</WalkthroughLink></p>
     </article>
   </main>;
 }

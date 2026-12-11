@@ -24,7 +24,7 @@ test("the homepage has customer paths for both industries and one walkthrough fo
   const main = page.getByRole("main");
   await expect(main.locator(".home-cover-image img")).toHaveAttribute("alt", "A suspension bridge over calm water at sunset");
   await expect(main.getByRole("link", { name: /Healthcare/ })).toHaveAttribute("href", "/industries/healthcare");
-  await expect(main.getByRole("link", { name: /Trades/ })).toHaveAttribute("href", "/industries/trades");
+  await expect(main.getByRole("link", { name: "Local services", exact: true })).toHaveAttribute("href", "/industries/trades");
   await expect(main.locator('a[href^="/signup"], a[href="/pricing"]')).toHaveCount(0);
   const footer = page.locator("body > footer.site-footer");
   await expect(footer.locator("#walkthrough")).toHaveCount(1);
