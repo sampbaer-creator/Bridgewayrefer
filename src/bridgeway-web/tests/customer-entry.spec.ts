@@ -30,8 +30,8 @@ test("the homepage has customer paths for both industries and one walkthrough fo
   await expect(footer.locator("#walkthrough")).toHaveCount(1);
   await expect(footer.locator("#walkthrough + [class*='liveToolbar']")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Request a walkthrough" })).toBeVisible();
-  await main.getByRole("button", { name: "Tap the BridgeWay referral card" }).click();
-  await expect(main.getByText("Preview only — nothing is sent or stored.")).toBeVisible();
+  await main.getByRole("button", { name: "Tap the BridgeWay Refer referral card" }).click();
+  await expect(main.getByText("Preview only, nothing is sent or stored.")).toBeVisible();
   expect(apiRequests).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

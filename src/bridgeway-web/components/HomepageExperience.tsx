@@ -219,7 +219,7 @@ export default function HomepageExperience() {
                 type="button"
                 className={styles.nfcCard}
                 onClick={() => setDemoStage(demoStage === "ready" ? "form" : "ready")}
-                aria-label={demoStage === "ready" ? "Tap the BridgeWay referral card" : "Reset the referral card demo"}
+                aria-label={demoStage === "ready" ? "Tap the BridgeWay Refer referral card" : "Reset the referral card demo"}
               >
                 <NfcCard material="metal" name="BridgeWay Refer" logo="/brand-mark.png" size="medium" />
               </button>
