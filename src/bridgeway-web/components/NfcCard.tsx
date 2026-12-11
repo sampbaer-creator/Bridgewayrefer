@@ -6,8 +6,10 @@ import { useReducedMotionPreference } from "../lib/reduced-motion";
 import type { CardMaterial } from "../lib/card-materials";
 import styles from "./NfcCard.module.css";
 
+export const nfcMaterialLabels = { metal: "Metal", wood: "Wood", plastic: "Plastic" } as const;
+
 type Props = {
-  material: CardMaterial["id"];
+  material: CardMaterial["id"] | "plastic";
   name: string;
   logo?: string | null;
   /** The referring partner the card is assigned to, printed on the back. */
@@ -23,7 +25,7 @@ type Props = {
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]?.toUpperCase()).join("") || "YB";
 
 /**
- * A physical NFC referral card drawn with CSS and SVG. Metal and wood each have their own
+ * A physical NFC referral card drawn with CSS and SVG. The materials each have their own
  * surface and their own logo treatment; the customer's business is the main identity and
  * BridgeWay appears only as a small mark on the back.
  */
@@ -32,7 +34,7 @@ export default function NfcCard({ material, name, logo, partner = "Canyon Family
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const drag = useRef<{ x: number; id: number } | null>(null);
   const [dragX, setDragX] = useState(0);
-  const label = `${material === "metal" ? "Metal" : "Wood"} NFC referral card, ${side} view, for ${name}`;
+  const label = `${nfcMaterialLabels[material]} NFC referral card, ${side} view, for ${name}`;
 
   const move = (event: ReactPointerEvent<HTMLSpanElement>) => {
     if (!interactive || reduced) return;
@@ -89,7 +91,7 @@ export default function NfcCard({ material, name, logo, partner = "Canyon Family
           <span className={styles.tapText}>Tap your phone here</span>
         </span>
         <span className={styles.backFoot}>
-          <span className={styles.referred}><small>Referred by</small>{partner}</span>
+          {partner ? <span className={styles.referred}><small>Referred by</small>{partner}</span> : <span />}
           <span className={styles.bridgeway}>BridgeWay</span>
         </span>
       </div>
