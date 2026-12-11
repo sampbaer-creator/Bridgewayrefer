@@ -228,6 +228,9 @@ html:has(body > .public-header) {
     transition: opacity var(--mm-d3) var(--mm-in-out);
   }
   & .mm-hero-photo:has(img + img) img:not(.mm-on) { opacity: 0; }
+  /* .home-cover-image stays on the homepage hero for tests; its old cover animations do not apply. */
+  & .mm-hero-photo.home-cover-image { position: absolute; inset: 0; }
+  & .mm-hero-photo.home-cover-image > img { z-index: auto; animation: none; }
   & .mm-hero-shade {
     position: absolute;
     inset: 0;

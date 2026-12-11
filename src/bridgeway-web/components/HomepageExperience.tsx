@@ -93,7 +93,7 @@ export default function HomepageExperience() {
         aria-labelledby="hero-title"
       >
         <div className="mm-hero-frame">
-        <div className="mm-hero-photo">
+        <div className="home-cover-image mm-hero-photo">
           <BridgePhoto
             photo="bridge-home"
             alt="A suspension bridge over calm water at sunset"
