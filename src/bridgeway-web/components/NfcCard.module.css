@@ -125,3 +125,12 @@
 @media (prefers-reduced-motion: reduce) {
   .card { transition: none; }
 }
+
+.plastic {
+  background: linear-gradient(155deg, #fdfdfe, #e2e9f0);
+  color: #243b5a;
+  border: 1px solid rgb(36 59 90 / 18%);
+}
+.plastic .surface {
+  background: linear-gradient(105deg, transparent calc(var(--shine) - 24%), rgb(255 255 255 / 65%) var(--shine), transparent calc(var(--shine) + 24%));
+}

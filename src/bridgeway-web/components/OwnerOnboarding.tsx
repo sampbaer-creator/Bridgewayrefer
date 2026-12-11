@@ -1,13 +1,17 @@
 "use client";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { api, ApiError, WORKSPACE_KEY } from "../lib/api";
 import { ProviderButton } from "./GoogleSignIn";
+
+import NfcCard, { nfcMaterialLabels } from "./NfcCard";
+import styles from "./OwnerOnboarding.module.css";
 
 const KEY = "bridgeway.onboarding";
 type Status = { testMode?: boolean; detailsSaved?: boolean; ownerName?: string; ownerEmail?: string; alertEmail?: string; industry?: string; specialty?: string; monthlyPriceUsd?: number; businessName?: string; plan: string; status: "active" | "awaiting_payment"; paymentConfirmed: boolean };
 type View = "loading" | "missing" | "signed-out" | "ready" | "confirming" | "active" | "error";
 type OfficeDetails = { firstName: string; lastName: string; businessName: string; phone: string; industry: string; specialty: string };
-type CardDetails = { material: string; quantity: number; finish: string; logo?: string };
+type Material = keyof typeof nfcMaterialLabels;
+type CardDetails = { material: Material; quantity: number; finish: string; logo?: string };
 const planLabels: Record<string, string> = { workspace: "Workspace", "managed-calling": "Managed Calling" };
 
 export default function OwnerOnboarding() {
@@ -15,6 +19,10 @@ export default function OwnerOnboarding() {
   const [view, setView] = useState<View>("loading"), [status, setStatus] = useState<Status | null>(null);
   const [office, setOffice] = useState<OfficeDetails>();
   const [cards, setCards] = useState<CardDetails>();
+  const [material, setMaterial] = useState<Material | "">("");
+  const [logo, setLogo] = useState<string>();
+  const [readingLogo, setReadingLogo] = useState(false);
+  const [side, setSide] = useState<"front" | "back">("front");
   const [step, setStep] = useState<"office" | "cards" | "review">("office");
   const [message, setMessage] = useState(""), [busy, setBusy] = useState(false), [checkout, setCheckout] = useState("");
 
@@ -78,34 +86,43 @@ export default function OwnerOnboarding() {
     setMessage("");
   }
 
-  async function saveCards(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const file = fields.get("logo");
-    setBusy(true);
+  async function previewLogo(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    setReadingLogo(true);
     setMessage("");
     try {
-      let logo = cards?.logo;
-      if (file instanceof File && file.size > 0) {
-        if (file.size > 2 * 1024 * 1024) throw new Error("Choose a logo up to 2 MB.");
-        logo = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result).split(",")[1]);
-          reader.onerror = () => reject(new Error("Could not read that logo. Try another file."));
-          reader.readAsDataURL(file);
-        });
-      }
-      setCards({ material: String(fields.get("material")), quantity: Number(fields.get("quantity")), finish: String(fields.get("finish")).trim(), logo });
-      setStep("review");
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) throw new Error("Choose a PNG, JPEG, or WebP logo.");
+      if (file.size > 2 * 1024 * 1024) throw new Error("Choose a logo up to 2 MB.");
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Could not read that logo. Try another file."));
+        reader.readAsDataURL(file);
+      });
+      setLogo(dataUrl);
+      setSide("front");
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not save the card selection.");
+      input.value = "";
+      setMessage(e instanceof Error ? e.message : "Could not read that logo.");
     } finally {
-      setBusy(false);
+      setReadingLogo(false);
     }
   }
 
+  function saveCards(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!material || readingLogo) return;
+    const fields = new FormData(event.currentTarget);
+    setCards({ material, quantity: Number(fields.get("quantity")), finish: String(fields.get("finish")).trim(), logo: logo?.split(",")[1] });
+    setMessage("");
+    setStep("review");
+  }
+
   const signIn = (provider: "microsoft" | "google") => <ProviderButton provider={provider} hrefOverride={`/staff/login?flow=onboard&provider=${provider}`} />;
-  return <section className="bw-access" aria-label="Finish setup">
+  return <section className={`bw-access ${step === "cards" && view === "ready" && !status?.detailsSaved ? styles.designMode : ""}`} aria-label="Finish setup">
     <div className="bw-access-card">
       <p className="eyebrow">BRIDGEWAY SETUP</p>
       <h1>{status?.businessName ? `Finish setting up ${status.businessName}` : "Finish your BridgeWay setup"}</h1>
@@ -133,18 +150,35 @@ export default function OwnerOnboarding() {
           <label className="bw-field">Business specialty<input name="specialty" defaultValue={office?.specialty ?? status.specialty} placeholder="e.g. Orthodontics" required maxLength={120} /></label>
           <button className="bw-btn bw-btn-primary">Next: Choose NFC cards</button>
         </form>}
-        {!status.detailsSaved && step === "cards" && <form className="bw-contact-form" onSubmit={saveCards}>
+        {!status.detailsSaved && step === "cards" && <form className={styles.designer} onSubmit={saveCards}>
           <h2>Design your NFC cards</h2>
-          <label className="bw-field">Material<select name="material" defaultValue={cards?.material ?? ""} required>
-            <option value="" disabled>Choose a material</option><option value="metal">Metal</option><option value="wood">Wood</option><option value="plastic">Plastic</option>
-          </select></label>
-          <label className="bw-field">Quantity<input name="quantity" type="number" min={1} max={1000} step={1} defaultValue={cards?.quantity ?? 1} required /></label>
-          <label className="bw-field">Preferred color or finish (optional)<input name="finish" maxLength={60} defaultValue={cards?.finish} /></label>
-          <label className="bw-field">Upload logo (optional)<input name="logo" type="file" accept="image/png,image/jpeg,image/webp" /></label>
-          <p className="hint">{cards?.logo ? "Logo selected. Choose another file to replace it." : "PNG, JPEG, or WebP, up to 2 MB and 2048 × 2048 pixels."}</p>
-          <div className="bw-signup-actions">
-            <button type="button" className="bw-btn bw-btn-secondary" disabled={busy} onClick={() => setStep("office")}>Back</button>
-            <button className="bw-btn bw-btn-primary" disabled={busy}>Next: Review and pay</button>
+          <div className={styles.preview} role="group" aria-label="NFC card preview">
+            <div key={material} className={styles.cardEntrance}>
+              <NfcCard material={material || "metal"} name={office?.businessName || "Your business"} logo={logo}
+                partner="" side={side} interactive onFlip={() => setSide(value => value === "front" ? "back" : "front")} />
+            </div>
+            <div className={styles.sides} role="group" aria-label="Card side">
+              <button type="button" aria-pressed={side === "front"} onClick={() => setSide("front")}>Front</button>
+              <button type="button" aria-pressed={side === "back"} onClick={() => setSide("back")}>Back</button>
+            </div>
+            <p className="hint">{material ? `${nfcMaterialLabels[material]} card preview · Standard finish` : "Sample metal card · Choose a material to preview yours"}</p>
+          </div>
+          <div className={styles.fields}>
+            <label className="bw-field">Material<select name="material" value={material} required onChange={event => {
+              setMaterial(event.target.value as Material);
+              setSide("front");
+            }}>
+              <option value="" disabled>Choose a material</option>
+              {Object.entries(nfcMaterialLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></label>
+            <label className="bw-field">Quantity<input name="quantity" type="number" min={1} max={1000} step={1} defaultValue={cards?.quantity ?? 1} required /></label>
+            <label className="bw-field">Preferred color or finish (optional)<input name="finish" maxLength={60} defaultValue={cards?.finish} /></label>
+            <label className="bw-field">Upload logo (optional)<input name="logo" type="file" accept="image/png,image/jpeg,image/webp" disabled={readingLogo} onChange={previewLogo} aria-describedby="onboarding-logo-hint" /></label>
+            <p id="onboarding-logo-hint" className="hint">{logo ? "Logo added to the preview. Choose another file to replace it." : "PNG, JPEG, or WebP, up to 2 MB and 2048 × 2048 pixels."}</p>
+            <div className="bw-signup-actions">
+              <button type="button" className="bw-btn bw-btn-secondary" disabled={readingLogo} onClick={() => setStep("office")}>Back</button>
+              <button className="bw-btn bw-btn-primary" disabled={readingLogo}>Next: Review and pay</button>
+            </div>
           </div>
         </form>}
         {(status.detailsSaved || step === "review") && <>

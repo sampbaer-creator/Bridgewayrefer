@@ -55,6 +55,7 @@ test("the invited owner selects NFC cards, opens Checkout and reaches the dashbo
   let signedIn = false;
   let confirmed = false;
   const token = "a".repeat(64);
+  const logo = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aFfQAAAAASUVORK5CYII=";
   await page.route("**/api/auth/providers", route => route.fulfill({ json: { google: true } }));
   await page.route("**/api/onboarding/status", route => {
     expect(route.request().postDataJSON()).toEqual({ workspace: "biz-a", token });
@@ -65,7 +66,7 @@ test("the invited owner selects NFC cards, opens Checkout and reaches the dashbo
   await page.route("**/api/onboarding/checkout", route => {
     expect(route.request().postDataJSON()).toEqual({
       workspace: "biz-a", token, confirmDetails: true,
-      details: { firstName: "Pat", lastName: "Owner", businessName: "Fictional Dental", phone: "", industry: "healthcare", specialty: "Orthodontics", material: "metal", quantity: 3, finish: "Matte black", logo: "aGVsbG8=" },
+      details: { firstName: "Pat", lastName: "Owner", businessName: "Fictional Dental", phone: "", industry: "healthcare", specialty: "Orthodontics", material: "metal", quantity: 3, finish: "Matte black", logo },
     });
     return route.fulfill({ json: { url: "/checkout-placeholder" } });
   });
@@ -83,10 +84,25 @@ test("the invited owner selects NFC cards, opens Checkout and reaches the dashbo
   await page.getByLabel("Practice or office name").fill("Fictional Dental");
   await page.getByLabel("Business specialty").fill("Orthodontics");
   await page.getByRole("button", { name: "Next: Choose NFC cards" }).click();
+  const preview = page.getByRole("group", { name: "NFC card preview" });
+  await expect(preview.getByRole("img", { name: "Metal NFC referral card, front view, for Fictional Dental" })).toBeVisible();
+  expect((await preview.boundingBox())?.width).toBeGreaterThan(300);
+  await page.getByLabel("Material").selectOption("wood");
+  await expect(preview.getByRole("img", { name: /^Wood NFC referral card, front view/ })).toBeVisible();
+  await preview.getByRole("button", { name: "Back" }).click();
+  await expect(preview.getByRole("img", { name: /^Wood NFC referral card, back view/ })).toBeVisible();
+  await page.getByLabel("Material").selectOption("plastic");
+  await expect(preview.getByRole("img", { name: /^Plastic NFC referral card, front view/ })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.getByLabel("Material").selectOption("metal");
   await page.getByLabel("Quantity").fill("3");
   await page.getByLabel("Preferred color or finish").fill("Matte black");
-  await page.getByLabel("Upload logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from("hello") });
+  await page.getByLabel("Upload logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from(logo, "base64") });
+  await expect(preview.locator("img")).toHaveAttribute("src", `data:image/png;base64,${logo}`);
+  await page.getByRole("button", { name: "Next: Review and pay" }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(preview.locator("img")).toHaveAttribute("src", `data:image/png;base64,${logo}`);
   await page.getByRole("button", { name: "Next: Review and pay" }).click();
   await expect(page.getByText("3 metal · Matte black · Logo added")).toBeVisible();
   await expect(page.getByText(/\$50\/month/)).toBeVisible();
