@@ -26,25 +26,20 @@ test("Create account switches in place and keeps new businesses on the walkthrou
   await expect(page.getByText("Not a member?")).toBeVisible();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
-  await expect(page.getByRole("heading", { name: "Create your account.", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Book a walkthrough" })).toHaveAttribute("href", "/#walkthrough");
+  await expect(page.getByRole("heading", { name: "Set up your workspace", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Request a setup link" })).toHaveAttribute("href", "/contact#walkthrough");
   await expect(page.locator('main a[href^="/signup"]')).toHaveCount(0);
 
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Hello again!", level: 1 })).toBeVisible();
 });
 
-test("business setup starts on Create account with the setup form", async ({ page }) => {
+test("legacy signup page keeps the sign-in switch", async ({ page }) => {
   await providers(page);
-  await page.route("**/api/signup", route => route.fulfill({ json: { signedIn: true, enabled: true, plans: { workspace: { amountUsd: 50, available: true }, managedCalling: { amountUsd: 400, available: true } } } }));
   await page.goto("/signup");
-  await expect(page.getByRole("heading", { name: "Create your account.", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Set up your workspace", level: 1 })).toBeVisible();
   await expect(page.getByText("Already have an account?")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await page.getByLabel("Business name").fill("Fictional Dental Studio");
-  await page.getByLabel("Industry").selectOption("healthcare");
-  await page.getByLabel("Business specialty").selectOption({ index: 1 });
-  await expect(page.getByLabel("Business name")).toHaveValue("Fictional Dental Studio");
 });
 
 test("an expired staff session offers the accounts directly", async ({ page }) => {

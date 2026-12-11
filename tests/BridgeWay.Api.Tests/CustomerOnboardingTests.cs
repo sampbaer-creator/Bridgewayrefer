@@ -130,7 +130,8 @@ public class CustomerOnboardingTests
     [Fact]
     public void StatusesAreClearForTheAdmin()
     {
-        Assert.Equal("Awaiting payment", OnboardingRules.DisplayStatus(PendingBusiness(), Now));
+        Assert.Equal("Waiting to start", OnboardingRules.DisplayStatus(PendingBusiness(), Now));
+        Assert.Equal("Awaiting payment", OnboardingRules.DisplayStatus(new JObject(PendingBusiness()) { ["onboardingDetailsConfirmedAt"] = Now.ToString("O") }, Now));
         Assert.Equal("Link expired", OnboardingRules.DisplayStatus(PendingBusiness(), Now.AddDays(4)));
         Assert.Equal("Payment confirmed", OnboardingRules.DisplayStatus(new JObject(PendingBusiness()) { ["billingStatus"] = "active" }, Now));
         Assert.Equal("Needs attention", OnboardingRules.DisplayStatus(new JObject(PendingBusiness()) { ["billingStatus"] = "past_due" }, Now));
@@ -177,8 +178,10 @@ public class CustomerOnboardingTests
         Assert.Contains("StripePriceId", await response.Content.ReadAsStringAsync());
         var invalid = await client.PostAsJsonAsync("/api/admin/onboarding", new { name = "Fictional Dental", ownerName = "Pat Owner", ownerEmail = "not-an-email", industry = "healthcare", specialty = "Orthodontics", plan = "workspace" });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
-        var noOwner = await client.PostAsJsonAsync("/api/admin/onboarding", new { name = "Fictional Dental", ownerEmail = "owner@example.invalid", industry = "healthcare", specialty = "Orthodontics", plan = "workspace" });
+        var noOwner = await client.PostAsJsonAsync("/api/admin/onboarding", new { plan = "workspace" });
         Assert.Equal(HttpStatusCode.BadRequest, noOwner.StatusCode);
+        var corporate = await client.PostAsJsonAsync("/api/admin/onboarding", new { ownerEmail = "owner@example.invalid", plan = "corporate" });
+        Assert.Equal(HttpStatusCode.BadRequest, corporate.StatusCode);
         var badPlan = await client.PostAsJsonAsync("/api/admin/onboarding", new { name = "Fictional Dental", ownerName = "Pat Owner", ownerEmail = "owner@example.invalid", industry = "healthcare", specialty = "Orthodontics", plan = "free" });
         Assert.Equal(HttpStatusCode.BadRequest, badPlan.StatusCode);
     }

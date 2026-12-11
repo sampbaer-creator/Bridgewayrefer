@@ -128,35 +128,11 @@ test("the mobile menu restores focus and navigates to homepage anchors", async (
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
 
-test("unavailable Managed Calling asks the customer to contact BridgeWay; the chooser still switches plans", async ({ page }) => {
-  let posts = 0;
-  await page.route("**/api/signup", route => {
-    if (route.request().method() === "POST") posts++;
-    return route.fulfill({ json: { signedIn: true, enabled: true, plans: { workspace: { amountUsd: 50, available: true }, managedCalling: { amountUsd: 400, available: false } } } });
-  });
+test("old public signup links require an invitation", async ({ page }) => {
   await page.goto("/signup?plan=managed-calling");
-  // The sign-in slab adds its own progress status; check the plan message itself.
-  await expect(page.getByRole("status").filter({ hasText: "This plan requires help from BridgeWay" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /continue to stripe/i })).toHaveCount(0);
-  await expect(page.getByRole("radio")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Business signup" }).getByRole("link", { name: "Contact BridgeWay" }).last()).toHaveAttribute("href", "/#walkthrough");
-  // The general /signup page keeps the chooser, and switching plans updates the address.
-  await page.goto("/signup");
-  await page.getByRole("radio", { name: /^managed calling/i }).check();
-  await expect(page).toHaveURL(/plan=managed-calling$/);
-  await page.getByRole("radio", { name: /^referral workspace/i }).check();
-  await expect(page).toHaveURL(/plan=workspace$/);
-  await expect(page.getByRole("region", { name: "Business signup" }).getByRole("radio", { name: /^referral workspace/i })).toBeChecked();
-  expect(posts).toBe(0);
-});
-
-test("both signup providers receive the chosen plan", async ({ page }) => {
-  await page.route("**/api/signup", route => route.fulfill({ json: { signedIn: false, enabled: true, plans: { workspace: { amountUsd: 50, available: true }, managedCalling: { amountUsd: 400, available: true } } } }));
-  await page.route("**/api/auth/providers", route => route.fulfill({ json: { google: true } }));
-  await page.goto("/signup?plan=managed-calling");
-  for (const provider of ["Microsoft", "Google"]) {
-    await expect(page.getByRole("link", { name: `Sign up with ${provider}` })).toHaveAttribute("href", new RegExp(`flow=signup&plan=managed-calling&provider=${provider.toLowerCase()}`));
-  }
+  await expect(page.getByRole("main").getByText(/Open the setup link BridgeWay sent/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Request a setup link" })).toHaveAttribute("href", "/contact#walkthrough");
+  await expect(page.getByRole("link", { name: /Sign up with/ })).toHaveCount(0);
 });
 
 test("the cookie banner stays fixed and dismissing it does not move the homepage", async ({ page }) => {
