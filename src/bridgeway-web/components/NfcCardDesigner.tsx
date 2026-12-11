@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcw, Repeat2, Upload } from "lucide-react";
+import { Repeat2, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import NfcCard from "./NfcCard";
 import { cardMaterials, materialById, type CardMaterial } from "../lib/card-materials";
@@ -50,7 +50,6 @@ export default function NfcCardDesigner() {
     reader.readAsDataURL(file);
   };
 
-  const reset = () => { setCard(DEFAULT_DEMO_CARD); setSide("front"); setError(""); };
 
   return <div className={styles.designer}>
     <div className={styles.preview}>
@@ -94,7 +93,6 @@ export default function NfcCardDesigner() {
         </p>
       </div>
 
-      <button type="button" className={styles.reset} onClick={reset}><RotateCcw size={14} aria-hidden="true" /> Reset design</button>
     </form>
   </div>;
 }

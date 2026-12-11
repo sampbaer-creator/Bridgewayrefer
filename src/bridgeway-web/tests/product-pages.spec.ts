@@ -54,8 +54,7 @@ test("the card designer switches materials and shows a local logo", async ({ pag
   await expect(card.locator("img")).toHaveAttribute("src", /^data:image\/svg\+xml/);
   await designer.getByRole("button", { name: "Back", exact: true }).click();
   await expect(card).toHaveAccessibleName(/back view/);
-  await designer.getByRole("button", { name: "Reset design" }).click();
-  await expect(designer.getByLabel("Business name")).toHaveValue("Juniper Dental Studio");
+  await designer.getByRole("button", { name: "Remove logo" }).click();
   await expect(card.locator("img")).toHaveCount(0);
 });
 
@@ -68,8 +67,7 @@ test("the product tour delivers its referral to the dashboard once", async ({ pa
   await expect(metric(page, "Needs attention")).toHaveText("4");
   await page.getByRole("button", { name: /It lands in your dashboard/ }).click();
   await expect(metric(page, "Submissions")).toHaveText("17");
-  await page.getByRole("button", { name: "Reset" }).click();
-  await expect(metric(page, "Submissions")).toHaveText("16");
+  await expect(page.getByRole("button", { name: /^(play|pause|reset)\b/i })).toHaveCount(0);
 });
 
 test("only the sample dashboard may be framed, and only by this site", async ({ request }) => {
