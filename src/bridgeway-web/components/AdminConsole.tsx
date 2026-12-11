@@ -8,9 +8,8 @@ import { SessionLoader } from "./SessionLoader";
 import { useSectionExit } from "../lib/section-exit";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, Check, ClipboardList, CreditCard, DollarSign, ExternalLink, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, Check, ClipboardList, CreditCard, DollarSign, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
 import AdminOnboarding from "./AdminOnboarding";
-import { planCopy } from "../lib/plan-copy";
 import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
 import AuthSlab from "./AuthSlab";
 import AdminStripeSubscription from "./AdminStripeSubscription";
@@ -31,7 +30,7 @@ type AdminCard = { retired?: boolean; id: string; label: string; partnerId: stri
 type Detail = { lastTestReferral?: { id: string; createdAt: string; status: string; cardId: string; partnerId: string; officeId: string } | null; business: BusinessSummary; cards: AdminCard[]; partners: { id: string; name: string; active: boolean; etag?: string }[]; offices: { id: string; name: string; logoUrl?: string; active: boolean; etag?: string }[]; members: { id: string; etag: string; email: string; role: string }[]; invitations: { id: string; etag: string; email: string; role: string; expiresAt: string }[] };
 
 const adminIcons = {
-  offices: Building2, businesses: Building2, cards: CreditCard, create: Plus, website: Activity, financial: DollarSign, requests: Inbox, signup: ExternalLink, onboarding: UserPlus };
+  offices: Building2, businesses: Building2, cards: CreditCard, website: Activity, financial: DollarSign, requests: Inbox, onboarding: UserPlus };
 type WalkthroughRequest = { id: string; contacted: boolean; name: string; email: string; businessName: string; phone?: string; notes?: string; createdAt: string };
 
 const paid = ["active", "trialing", "past_due"];
@@ -91,7 +90,7 @@ function sumRevenue(values: (number | undefined | null)[]) {
     ? null : values.reduce<number>((total, value) => total + (value ?? 0), 0);
 }
 
-const adminTabs = ["businesses", "offices", "cards", "create", "website", "financial", "requests", "signup", "onboarding"] as const;
+const adminTabs = ["businesses", "offices", "cards", "website", "financial", "requests", "onboarding"] as const;
 const workspaceViews = ["cards", "offices", "partners", "inspection", "patient", "settings", "people", "activity"] as const;
 type AdminTab = typeof adminTabs[number];
 type WorkspaceView = typeof workspaceViews[number];
@@ -104,6 +103,7 @@ function parseAdminRoute(hash: string): AdminRoute {
     const view = (workspaceViews as readonly string[]).includes(parts[2]) ? parts[2] as WorkspaceView : "cards";
     return { tab: "cards", selected: parts[1], view };
   }
+  if (parts[0] === "create" || parts[0] === "signup") return { tab: "onboarding" };
   return { tab: (adminTabs as readonly string[]).includes(parts[0]) ? parts[0] as AdminTab : "businesses" };
 }
 function formatAdminRoute(tab: AdminTab, selected: string, view: WorkspaceView) {
@@ -272,13 +272,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
     });
   }
 
-  function createBusiness(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
-    void run("business", async () => {
-      const created = await api<{ businessId: string; name: string; inviteUrl: string }>("/api/admin/businesses", { method: "POST", body: JSON.stringify({ name: data.get("name"), adminEmail: data.get("adminEmail"), alertEmail: data.get("alertEmail") || null, billingExempt: data.get("billingExempt") === "on" }) });
-      form.reset(); setNotice(`${created.name} created. Send the business admin this sign-in link: ${created.inviteUrl}`); await loadList(); setSelected(created.businessId); setWorkspaceView("cards"); setTab("cards");
-    });
-  }
+
   async function updateBusiness(changes: { suspended?: boolean; billingExempt?: boolean; alertEmail?: string; logoUrl?: string; archived?: boolean; acceptReferrals?: boolean; welcomeText?: string; phone?: string; patientCardCode?: string; patientForm?: PatientFormDesign }) {
     if (!detail) return false;
     return run("update", async () => { await api("/api/admin/businesses/" + detail.business.businessId, { method: "PATCH", body: JSON.stringify({ ...changes, etag: detail.business.etag }) }); if (changes.archived !== undefined) {
@@ -437,7 +431,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
     event.preventDefault(); if (!detail) return; const form = event.currentTarget; const data = new FormData(form);
     const partner = String(data.get("partnerId") || "");
     void run("cards", async () => {
-      const result = await api<{ partnerName: string; cards: { id: string; label: string; url: string }[] }>("/api/admin/businesses/" + detail.business.businessId + "/cards", { method: "POST", body: JSON.stringify({ partnerId: partner && partner !== "__new" ? partner : null, partnerName: partner === "__new" ? data.get("partnerName") : null, officeId: data.get("officeId") || null, quantity: Number(data.get("quantity") || 1), label: data.get("label") || null }) });
+      const result = await api<{ partnerName: string; cards: { id: string; label: string; url: string }[] }>("/api/admin/businesses/" + detail.business.businessId + "/cards", { method: "POST", body: JSON.stringify({ partnerId: partner && partner !== "__new" && partner !== "__direct" ? partner : null, ...(partner === "__direct" ? { direct: true } : {}), partnerName: partner === "__new" ? data.get("partnerName") : null, officeId: data.get("officeId") || null, quantity: Number(data.get("quantity") || 1), label: data.get("label") || null }) });
       form.reset(); setIssued(result.cards); setNotice(`${result.cards.length} card link${result.cards.length === 1 ? "" : "s"} issued for ${result.partnerName}. Write each URL to an NFC tag.`); await refreshAll();
     });
   }
@@ -537,7 +531,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
   const visibleRequests = requests?.filter(request =>
     (!requestStatus || request.contacted === (requestStatus === "contacted")) &&
     [request.name, request.businessName, request.email].some(value => value.toLowerCase().includes(requestQuery.trim().toLowerCase())));
-  const sectionTitle = { businesses: "Businesses", offices: "Offices", cards: b?.name ?? "NFC cards", create: "Create business", website: "Website status", financial: "Financial overview", requests: "Walkthrough requests", signup: "Customer signup", onboarding: "Customer onboarding" }[shownTab];
+  const sectionTitle = { businesses: "Businesses", offices: "Offices", cards: b?.name ?? "NFC cards", website: "Website status", financial: "Financial overview", requests: "Walkthrough requests", onboarding: "Setup links" }[shownTab];
   const isMobileOverflowSection = !(["businesses", "cards", "requests", "financial"] as readonly string[]).includes(tab);
   const query = search.trim().toLowerCase();
   const billingLabel = (business: BusinessSummary) => business.billingExempt ? "Exempt" : business.billingStatus === "not_configured" ? "Not configured" : (business.billingStatus ?? "Unknown").replaceAll("_", " ");
@@ -587,8 +581,8 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       </div>
       <div className="admin-navigation" id="admin-navigation">
       {([
-        { label: "Workspaces", items: [["businesses", "Businesses"], ["offices", "Offices"], ["cards", "NFC cards"], ["onboarding", "Customer onboarding"], ["create", "Create business"]] },
-        { label: "Platform", items: [["website", "Website status"], ["financial", "Financial"], ["requests", "Walkthrough requests"], ["signup", "Customer signup"]] },
+        { label: "Workspaces", items: [["businesses", "Businesses"], ["offices", "Offices"], ["cards", "NFC cards"], ["onboarding", "Setup links"]] },
+        { label: "Platform", items: [["website", "Website status"], ["financial", "Financial"], ["requests", "Walkthrough requests"]] },
       ] as const).map(group => <div className="admin-nav-group" key={group.label}>
         <p>{group.label}</p>
         {group.items.map(([key, label]) => {
@@ -624,8 +618,8 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         <button type="button" className="admin-more-close" aria-label="Close sections" onClick={() => setMoreSectionsOpen(false)}><X size={20} aria-hidden="true" /></button>
       </header>
       {([
-        { label: "Workspaces", items: [["offices", "Offices"], ["create", "Create business"], ["onboarding", "Customer onboarding"]] },
-        { label: "Platform", items: [["website", "Website status"], ["signup", "Customer signup"]] },
+        { label: "Workspaces", items: [["offices", "Offices"], ["onboarding", "Setup links"]] },
+        { label: "Platform", items: [["website", "Website status"]] },
       ] as const).map(group => <section className="admin-more-group" key={group.label} aria-label={group.label}>
         <h3>{group.label}</h3>
         {group.items.map(([key, label]) => {
@@ -740,31 +734,6 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
 
     {shownTab === "onboarding" && <AdminOnboarding />}
 
-    {shownTab === "signup" && <section className="card admin-signup-links" aria-label="Customer signup links">
-      <div className="admin-directory-heading"><div><h2>Public signup links</h2><p className="muted">For special cases only. Each link opens a page for just that plan, and the customer creates the business themselves.</p></div></div>
-      <div className="admin-signup-standard">
-        <div><strong>Adding a customer? Use Customer onboarding.</strong><span>You create the business, they pay, and their account connects to it automatically.</span></div>
-        <button type="button" className="admin-primary-action" onClick={() => setTab("onboarding")}>Create customer</button>
-      </div>
-      <div className="admin-signup-grid">{[
-        { key: "workspace", name: planCopy.workspace.name, price: `From $${planCopy.workspace.fromUsd}/month`, path: "/signup?plan=workspace", detail: "Customer signs in and pays through Stripe Checkout." },
-        { key: "managed-calling", name: planCopy.managedCalling.name, price: `From $${planCopy.managedCalling.fromUsd}/month`, path: "/signup?plan=managed-calling", detail: "Customer signs in and pays through Stripe Checkout." },
-        { key: "corporate", name: "Corporate", price: "Custom pricing", path: "/signup?plan=corporate", detail: "No checkout. Customer requests a quote from you." },
-      ].map(plan => {
-        const url = new URL(plan.path, session?.publicOrigin || "https://bridgewayrefer.com").href;
-        return <article className="admin-signup-tile" key={plan.key} aria-label={plan.name + " link"}>
-          <p className="admin-signup-price">{plan.price}</p>
-          <h3>{plan.name}</h3>
-          <p className="muted">{plan.detail}</p>
-          <code title={url}>{url.replace(/^https?:\/\//, "")}</code>
-          <div className="admin-signup-actions">
-            <CopyButton value={url} label="Copy link" name={`Copy ${plan.name} link`} copiedName={`${plan.name} link copied`} className="admin-primary-action" />
-            <a className="secondary" href={plan.path} target="_blank" rel="noopener noreferrer" aria-label={`Preview ${plan.name} page (new tab)`}>Preview <ExternalLink size={14} aria-hidden="true" /></a>
-          </div>
-        </article>;
-      })}</div>
-    </section>}
-
     {shownTab === "requests" && <section className="card" id="admin-requests" aria-label="Walkthrough requests">
       <div className="admin-directory-heading"><div><h2>Walkthrough requests</h2><p className="muted">Everyone who filled out the Request a walkthrough form, newest first.</p></div><span className="muted">{requests ? `${requests.length} total` : ""}</span></div>
       <div className="platform-ops-toolbar">
@@ -772,7 +741,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         <select aria-label="Filter walkthrough status" value={requestStatus} onChange={event => setRequestStatus(event.target.value)}>
           <option value="">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option>
         </select>
-        <CopyButton value={typeof window === "undefined" ? "/signup" : new URL("/signup", window.location.origin).href} label="Copy signup link" />
+        <button type="button" className="secondary" onClick={() => navigateAdminTab("onboarding")}>Setup links</button>
       </div>
       <div className="admin-table"><table className="office-table"><thead><tr><th>Received</th><th>Name</th><th>Business</th><th>Email</th><th>Phone</th><th>Notes</th><th>Status and actions</th></tr></thead><tbody>
         {(visibleRequests ?? []).map(r => <tr key={r.id}><td data-label="Received">{new Date(r.createdAt).toLocaleString()}</td><td data-label="Name">{r.name}</td><td data-label="Business">{r.businessName}</td><td data-label="Email"><a href={"mailto:" + r.email}>{r.email}</a></td><td data-label="Phone">{r.phone ? <a href={"tel:" + r.phone}>{r.phone}</a> : "—"}</td><td data-label="Notes">{r.notes || "—"}</td>
@@ -816,8 +785,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       <div className="admin-directory-heading">
         <h2 id="platform-directory-title">Workspace directory</h2>
         <div className="platform-directory-actions">
-          <button type="button" className="secondary" onClick={() => navigateAdminTab("create")}><Plus size={17} aria-hidden="true" />Add business</button>
-          <button type="button" className="admin-primary-action" onClick={() => navigateAdminTab("onboarding")}>Onboard customer</button>
+          <button type="button" className="secondary" onClick={() => navigateAdminTab("onboarding")}><Plus size={17} aria-hidden="true" />Create setup link</button>
         </div>
       </div>
       <div className="admin-filters">
@@ -964,9 +932,9 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         </ol>
       </section>}
       {workspaceView === "cards" && <section className="card admin-card-issuer" key={b.businessId}><h2>Issue NFC cards</h2>
-        <p className="muted">Copy the patient form link to NFC Tools. Choose Write, add a URL record, then tap the card against your phone.</p>
+        <p className="muted">Choose direct referrals or a referring partner. Write each issued URL to its NFC card. Every card opens this workspace’s branded referral form.</p>
         <form className="form-grid" onSubmit={issueCards}>
-          <label htmlFor="card-partner">Referring partner<select id="card-partner" name="partnerId" required defaultValue=""><option value="" disabled>Choose partner</option>{detail.partners.filter(p => p.active).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}<option value="__new">+ New partner…</option></select></label>
+          <label htmlFor="card-partner">Referring partner<select id="card-partner" name="partnerId" required defaultValue=""><option value="" disabled>Choose routing</option><option value="__direct">Direct to this business</option>{detail.partners.filter(p => p.active).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}<option value="__new">+ New partner…</option></select></label>
           <label htmlFor="card-partner-name">New partner name<input id="card-partner-name" name="partnerName" maxLength={120} placeholder="Only for a new partner"/></label>
           <label htmlFor="card-office">Receiving office<select id="card-office" name="officeId" defaultValue="">{detail.offices.filter(o => o.active).map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
           <label htmlFor="card-quantity">How many cards<input id="card-quantity" name="quantity" type="number" min={1} max={50} defaultValue={1}/></label>
@@ -975,7 +943,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         </form>
         {issued.length > 0 && <div className="notice"><strong>Write these URLs to NFC tags:</strong>{issued.map(c => <div className="card-row" key={c.url}><div><strong>{c.label || "Card"}</strong><small>{c.url}</small></div><CopyButton value={c.url} name={`Copy ${c.label || "card"} link`} /></div>)}<CopyButton value={issued.map(c => c.url).join("\n")} label="Copy all" /></div>}
         <div className="section-heading" style={{ marginTop: 24 }}><p className="eyebrow">ISSUED CARDS</p>{detail.cards.length > 0 && <button className="secondary" onClick={downloadCsv}>Download CSV</button>}</div>
-        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName} → {card.officeName}</strong><dl className="facts">{[["Status", card.retired ? "Retired" : card.active ? "Active" : "Inactive"], ["Link opens", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><CopyButton value={card.url} label="Copy NFC link" copiedName="NFC link copied" />{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}{!card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button>}{!card.active && !card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => retireCard(card)}>Retire card</button>}</div></article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
+        <div className="partner-card-list">{detail.cards.map(card => <article className="card-row" key={card.id}><div><strong>{card.label ? card.label + " · " : ""}{card.partnerName || "Direct referrals"} → {card.officeName}</strong><dl className="facts">{[["Status", card.retired ? "Retired" : card.active ? "Active" : "Inactive"], ["Link opens", String(card.taps)], ["Referrals", String(card.referrals)]].map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl><small className="card-url"><a href={card.url} target="_blank" rel="noreferrer">Open patient form</a><br /><span>{card.url}</span></small></div><div className="card-row-actions"><CopyButton value={card.url} label="Copy NFC link" copiedName="NFC link copied" />{card.active && <button className="secondary" disabled={Boolean(busy)} onClick={() => previewCard(b, card)}>Preview patient form</button>}{!card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => toggleCard(card)}>{card.active ? "Deactivate" : "Activate"}</button>}{!card.active && !card.retired && <button className="secondary" disabled={busy === card.id} onClick={() => retireCard(card)}>Retire card</button>}</div></article>)}{!detail.cards.length && <p className="empty">No cards yet.</p>}</div>
       </section>}
       <div className="admin-settings-grid" hidden={workspaceView !== "patient"}>
         <section className="card">
@@ -1010,7 +978,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
               {b.patientCardCode && !detail.cards.some(card => card.active && card.id === b.patientCardCode) &&
                 <option value={b.patientCardCode} disabled>Previous card unavailable</option>}
               {detail.cards.filter(card => card.active).map(card => <option key={card.id} value={card.id}>
-                {card.officeName} / {card.partnerName}{card.label ? " / " + card.label : ""}
+                {card.officeName} / {card.partnerName || "Direct referrals"}{card.label ? " / " + card.label : ""}
               </option>)}
             </select>
             <p className="hint">Select an active card to enable this business's unique patient link.</p>
@@ -1022,10 +990,10 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         </section>
         <section className="card">
           <h2>Unique patient page</h2>
-          {!routingCard && <p className="muted">Choose an active card and save to publish this workspace's patient page.</p>}
+          {!routingCard && <p className="muted">Choose an active card and save to publish this workspace’s shareable referral form. Choose a direct card for general referrals.</p>}
           <dl className="admin-service-list">
             <div><dt>Intake</dt><dd>{b.intakeOpen ? "Open" : "Closed"}</dd></div>
-            <div><dt>Routing</dt><dd>{routingCard ? routingCard.officeName + " / " + routingCard.partnerName : "Choose an active card"}</dd></div>
+            <div><dt>Routing</dt><dd>{routingCard ? routingCard.officeName + " / " + (routingCard.partnerName || "Direct referrals") : "Choose an active card"}</dd></div>
             <div><dt>Logo</dt><dd>{effectiveLogo ? logoCheck?.url === effectiveLogo ? (logoCheck.loaded ? "Loads" : "Could not load") : "Checking" : "Office name in text"}</dd></div>
           </dl>
           {effectiveLogo && workspaceView === "patient" && <img className="admin-business-logo" src={effectiveLogo} alt="Patient form logo"
@@ -1144,17 +1112,6 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       </dl>}
       <div className="admin-site-links"><a className="text-link" href="/">Public website</a><a className="text-link" href="/staff">Staff dashboard</a></div>
     </section>}
-    <div className="admin-onboarding">
-      <section className="card" id="admin-create" hidden={shownTab !== "create"}><p className="eyebrow">ONBOARD</p><h2>Create a business</h2><p className="muted">Creates the workspace and its main office, and invites the business admin.</p>
-        <form className="form-grid" onSubmit={createBusiness}>
-          <label htmlFor="new-name">Business name<input id="new-name" name="name" required maxLength={120}/></label>
-          <label htmlFor="new-admin">Business admin email<input id="new-admin" name="adminEmail" type="email" required maxLength={254}/></label>
-          <label htmlFor="new-alert">Alert email (optional)<input id="new-alert" name="alertEmail" type="email" maxLength={254} placeholder="Defaults to admin email"/></label>
-          <label className="check span-two"><input className="bw-admin-check" type="checkbox" name="billingExempt"/><span>Billing exempt (pilot or comped account). Otherwise intake opens after they subscribe.</span></label>
-          <button className="primary span-two" disabled={busy === "business"}>Create business</button>
-        </form>
-      </section>
-    </div>
     </CountSync>
     </div>
   </div></main>;

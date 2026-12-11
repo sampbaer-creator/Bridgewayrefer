@@ -24,7 +24,7 @@ import { markSession, rememberReturn, restoreReturn, useHistoryDismiss } from ".
 
 type CardLink = { id: string; partnerId: string; partnerName: string; officeId?: string; officeName: string; active: boolean; etag: string; url: string };
 type Member = { id: string; name: string; email: string; role: string; etag: string };
-type BusinessProfile = { name: string; officeName: string; welcomeText: string; phone: string; logoUrl: string; acceptReferrals: boolean; accepting: boolean; suspended: boolean; alertEmail: string; billingStatus: string; monthlyPriceUsd: number; etag: string };
+type BusinessProfile = { referralFormUrl?: string | null; name: string; officeName: string; welcomeText: string; phone: string; logoUrl: string; acceptReferrals: boolean; accepting: boolean; suspended: boolean; alertEmail: string; billingStatus: string; monthlyPriceUsd: number; etag: string };
 const billingStatusLabels: Record<string, string> = { active: "Active", trialing: "Trial", past_due: "Payment failed", canceled: "Canceled", unpaid: "Unpaid", incomplete: "Payment incomplete", incomplete_expired: "Payment expired", paused: "Paused", not_configured: "No subscription yet", none: "No subscription yet" };
 function billingStatusLabel(billing: Billing | null | undefined) {
   if (!billing) return "Loading";
@@ -920,6 +920,10 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
           <WorkspaceHeading title="Settings" id="settings-title" description="Workspace profile and notifications." />
           <div className="v3-screen-pair">
             <section className="v3-screen-panel"><h2>Business profile</h2>
+            {profile?.referralFormUrl && <div className="billing-actions">
+              <a href={profile.referralFormUrl} target="_blank" rel="noreferrer">Open referral form</a>
+              <CopyButton value={profile.referralFormUrl} label="Copy referral form link" />
+            </div>}
             {profile ? <form className="form-grid v3-profile-form" onSubmit={saveProfile}><fieldset><legend>Business identity</legend><label htmlFor="profile-name">Business name<input id="profile-name" name="name" maxLength={120} defaultValue={profile.name} required/></label><label htmlFor="profile-phone">Business phone<input id="profile-phone" name="phone" maxLength={40} defaultValue={profile.phone}/></label><label htmlFor="profile-logo">Logo URL<input id="profile-logo" name="logoUrl" maxLength={500} defaultValue={profile.logoUrl} placeholder="https://…"/></label></fieldset><fieldset><legend>Referral intake</legend><label className="span-two" htmlFor="profile-welcome">Form welcome<input id="profile-welcome" name="welcomeText" maxLength={500} defaultValue={profile.welcomeText}/></label><label className="check span-two bw-intake-switch"><input className="sr-only" type="checkbox" role="switch" name="acceptReferrals" defaultChecked={profile.acceptReferrals}/><span aria-hidden="true" className="bw-switch-track" /><span>Accept referral requests from our cards.</span></label></fieldset><fieldset><legend>Notifications</legend><label className="span-two" htmlFor="profile-alert">New-referral alert email<input id="profile-alert" name="alertEmail" type="email" maxLength={254} defaultValue={profile.alertEmail} placeholder="frontdesk@yourbusiness.com"/></label></fieldset><button className="primary span-two" disabled={busy === "profile"}>Save business profile</button></form> : <p className="staff-chart-empty" role="status">{refreshing ? "Loading the business profile…" : "The business profile is unavailable."}</p>}
             </section>
             <div className="v3-settings-side">

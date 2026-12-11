@@ -1,7 +1,6 @@
 "use client";
 import AuthSlab, { type AuthPane } from "./AuthSlab";
 import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
-import SignupForm from "./SignupForm";
 
 const providers = <div className="bw-auth-providers">
   <ProviderButton provider="microsoft" />
@@ -20,16 +19,11 @@ const signInPane: AuthPane = {
 
 /** Staff sign-in (/sign-in) and business setup (/signup) share one card and switch in place. */
 export default function StaffSignIn({ initial }: { initial: "signIn" | "create" }) {
-  const createPane: AuthPane = initial === "create"
-    ? { title: "Create your account.", body: <SignupForm embedded /> }
-    : {
-      title: "Create your account.",
-      description: "New businesses start with a short walkthrough so BridgeWay can set up your cards and partners.",
-      body: <>
-        <a className="bw-slab-button bw-slab-button-primary" href="/#walkthrough">Book a walkthrough</a>
-        <p className="bw-slab-note">Already have a setup link from BridgeWay? Open it to choose your plan and sign in.</p>
-      </>,
-    };
+  const createPane: AuthPane = {
+    title: "Set up your workspace",
+    description: "Open the setup link BridgeWay sent to your email or phone.",
+    body: <a className="bw-slab-button bw-slab-button-primary" href="/contact#walkthrough">Request a setup link</a>,
+  };
   return <AuthSlab label={initial === "create" ? "Business signup" : "Staff sign in"} wide={initial === "create"}
     modes={{ initial, signIn: signInPane, create: createPane }} />;
 }

@@ -2,13 +2,14 @@
 
 import Image from "next/image";
 import BridgePhoto from "./BridgePhoto";
+import NfcCard from "./NfcCard";
 import WalkthroughLink from "./WalkthroughLink";
 import {
   AnimatePresence,
   motion,
   useReducedMotion,
 } from "motion/react";
-import { ArrowLeft, ArrowRight, Check, Nfc, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import styles from "./HomepageExperience.module.css";
 
@@ -218,18 +219,7 @@ export default function HomepageExperience() {
                 onClick={() => setDemoStage(demoStage === "ready" ? "form" : "ready")}
                 aria-label={demoStage === "ready" ? "Tap the BridgeWay referral card" : "Reset the referral card demo"}
               >
-                <span className={styles.nfcCardBrand}>
-                  <Image src="/brand-mark-white.png" alt="" width={26} height={26} />
-                  <span>BridgeWay</span>
-                </span>
-                <span className={styles.nfcCardPattern} aria-hidden="true" />
-                <span className={styles.nfcCardFooter}>
-                  <span>PEOPLE FIRST. ALWAYS.</span>
-                  <Nfc size={20} aria-hidden="true" />
-                </span>
-                <span className={styles.tapHint}>
-                  {demoStage === "ready" ? "Tap to try it" : "Tap to reset"}
-                </span>
+                <NfcCard material="metal" name="BridgeWay" logo="/brand-mark.png" size="medium" />
               </button>
             </Reveal>
             <div className={styles.beamPoint} aria-hidden="true" />
@@ -295,7 +285,6 @@ export default function HomepageExperience() {
                       <p className={styles.phoneText}>
                         This is only a sample. No referral has been submitted.
                       </p>
-                      <button type="button" className={styles.phoneButton} onClick={() => setDemoStage("ready")}>Start again</button>
                     </motion.div>
                   )}
                 </AnimatePresence>

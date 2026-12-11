@@ -32,7 +32,7 @@ public sealed record CustomerSignup(string Name, string? OfficeName = null, stri
 public sealed record BillingCheckout(string? Plan = null);
 public sealed record BusinessCreate(string Name, string AdminEmail, string? AlertEmail = null, bool BillingExempt = false);
 public sealed record PartnerCreate(string Name);
-public sealed record CardCreate(string? PartnerId = null, string? PartnerName = null, string? OfficeId = null, int Quantity = 1, string? Label = null);
+public sealed record CardCreate(string? PartnerId = null, string? PartnerName = null, string? OfficeId = null, int Quantity = 1, string? Label = null, bool Direct = false);
 public sealed record InvitationCreate(string Email, string Role);
 public sealed record MemberStatusUpdate(bool Active, string Etag);
 public sealed record InvitationCancel(string Etag);
