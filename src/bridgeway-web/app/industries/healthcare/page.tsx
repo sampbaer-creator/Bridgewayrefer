@@ -9,45 +9,55 @@ import styles from "./healthcare.module.css";
 
 export const metadata = pageMetadata("Healthcare Referral Management Software for Practices", "Track patient referrals from referring offices. Use digital referral cards, see who sent each patient request, and assign follow-up for dental, orthodontic and specialty practices.", "/industries/healthcare");
 
+const steps = [
+  { title: "Share a card", detail: "Give the offices that refer to you NFC cards with your practice’s name." },
+  { title: "Make an introduction", detail: "A patient taps the card to open your branded form and request a call." },
+  { title: "Follow up with care", detail: "Your team sees which office referred the patient and can assign the next call." },
+];
+
 export default function Page() {
-  return <main className={product.page} id="main-content">
+  return <main className={`${product.page} ${styles.page}`} id="main-content">
     <header className={styles.hero}>
-      <div className={styles.photograph} aria-hidden="true">
-        <BridgePhoto photo="bridge-dental" />
-      </div>
-      <div className={styles.heroInner}>
-        <div className={styles.heroCopy}>
-          <p className={product.kicker}>For dental and specialty practices</p>
-          <h1>From a referral<br />to <em>a follow-up.</em></h1>
-          <p>Your referring offices hand out a branded NFC card. One tap lets the patient request a call, and your team sees who sent them.</p>
-          <div className={styles.actions}>
-            <WalkthroughLink className={`editorial-button ${styles.primary}`} />
-            <a className={styles.demoLink} href="#referral-demo">How referrals work <ArrowDown size={16} aria-hidden="true" /></a>
-          </div>
+      <div className={styles.heroCopy}>
+        <p className={product.kicker}>For dental and specialty practices</p>
+        <h1>From one practice <em>to the next.</em></h1>
+        <p>Turn an in-person referral into a request your team can follow up on. A patient taps your branded card, and you see who sent them.</p>
+        <div className={styles.actions}>
+          <WalkthroughLink className={styles.primary} />
+          <a className={styles.textLink} href="#referral-demo">How referrals work <ArrowDown size={16} aria-hidden="true" /></a>
         </div>
+      </div>
+
+      <div className={styles.heroVisual}>
+        <div className={styles.photograph}>
+          <BridgePhoto photo="bridge-home" alt="A suspension bridge over calm water at sunset" />
+        </div>
+        <Link className={styles.cardLink} href="/how-it-works/nfc-cards#designer" aria-label="Design your NFC referral card">
+          <NfcCard material="metal" name="Juniper Dental Studio" size="large" />
+        </Link>
       </div>
     </header>
 
-    <section className={styles.cardStory} id="referral-demo" aria-labelledby="card-story-title">
-      <figure className={styles.cardStage}>
-        <NfcCard material="metal" name="Juniper Dental Studio" size="large" />
-      </figure>
-      <div className={styles.storyCopy}>
-        <h2 id="card-story-title">An introduction they can take with them.</h2>
-        <p>A dentist hands the patient a card with your practice’s name on it. The patient can tap it whenever they’re ready to request a call.</p>
-        <ol className={styles.steps}>
-          <li><strong>Share a card.</strong> Give each referring office its own NFC cards.</li>
-          <li><strong>Make an introduction.</strong> A tap opens your branded referral form.</li>
-          <li><strong>Follow up with care.</strong> Your team sees who sent the patient and who should call.</li>
-        </ol>
-        <Link className={product.textLink} href="/how-it-works/nfc-cards#designer">Design your referral card <ArrowRight size={16} aria-hidden="true" /></Link>
+    <section className={styles.workflow} id="referral-demo" aria-labelledby="workflow-title">
+      <div className={styles.workflowIntro}>
+        <h2 id="workflow-title">How a referral reaches your team</h2>
+        <Link className={styles.textLink} href="/how-it-works/nfc-cards#designer">Try the card designer <ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
+      <ol className={styles.steps}>
+        {steps.map((step, index) => <li key={step.title}>
+          <span className={styles.stepNumber} aria-hidden="true">0{index + 1}</span>
+          <h3>{step.title}</h3>
+          <p>{step.detail}</p>
+        </li>)}
+      </ol>
     </section>
 
     <section className={styles.close} aria-labelledby="pilot-title">
-      <h2 id="pilot-title">Start with five referring offices.</h2>
-      <p>Give each office a card, pick who will call new patients, and see which introductions turn into a scheduled next step.</p>
-      <WalkthroughLink className="editorial-button public-nav-cta" />
+      <div>
+        <h2 id="pilot-title">Start with five referring offices.</h2>
+        <p>Pick five practices you already work with. Give each one a card and see which introductions lead to a scheduled next step.</p>
+      </div>
+      <WalkthroughLink className={styles.primary} />
     </section>
   </main>;
 }
