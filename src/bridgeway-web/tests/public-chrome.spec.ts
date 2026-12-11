@@ -48,17 +48,14 @@ for (const width of [390, 1440]) {
       // the page down once more, so keep nudging up rather than relying on a single scroll event.
       await expect.poll(async () => {
         await page.evaluate(() => window.scrollBy({ top: -40, behavior: "instant" }));
-        return bar.evaluate(element => element.hasAttribute("data-tucked"));
-      }, { intervals: [100, 250, 500] }).toBe(false);
-      await expect.poll(async () => (await bar.boundingBox())!.y).toBe(initial.y);
-      const current = (await bar.boundingBox())!;
-      expect(current.y).toBe(initial.y);
-      expect(current.height).toBe(initial.height);
-      const hit = await bar.evaluate(element => {
-        const box = element.getBoundingClientRect();
-        return element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
-      });
-      expect(hit).toBe(true);
+        await page.waitForTimeout(450); // let the 0.4s slide-in finish before measuring
+        // One snapshot: shown, at its original place and size, and on top so it takes clicks.
+        return bar.evaluate((element, start) => {
+          const box = element.getBoundingClientRect();
+          return !element.hasAttribute("data-tucked") && box.y === start.y && box.height === start.height &&
+            element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+        }, initial);
+      }, { timeout: 15000, intervals: [0] }).toBe(true);
     }
   });
 }
