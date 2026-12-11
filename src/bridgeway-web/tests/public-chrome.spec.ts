@@ -33,6 +33,8 @@ test("public chrome adapts on scroll and falls back for increased contrast", asy
 });
 
 for (const width of [390, 1440]) {
+  // The bar slides away while reading down and returns on any scroll up (Maven-style);
+  // whenever it is showing it sits pinned at the top and takes clicks.
   test(`public chrome stays pinned from top to footer at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 820 });
     await page.goto("/");
@@ -42,6 +44,9 @@ for (const width of [390, 1440]) {
     for (const top of [500, 100000, 160]) {
       await page.evaluate(y => window.scrollTo({ top: y, behavior: "instant" }), top);
       await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+      await page.evaluate(() => window.scrollBy({ top: -40, behavior: "instant" }));
+      await expect(bar).not.toHaveAttribute("data-tucked");
+      await expect.poll(async () => (await bar.boundingBox())!.y).toBe(initial.y);
       const current = (await bar.boundingBox())!;
       expect(current.y).toBe(initial.y);
       expect(current.height).toBe(initial.height);

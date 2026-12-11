@@ -152,7 +152,7 @@ html:has(body > .public-header) {
   /* ================= Buttons ================= */
   & :is(.editorial-button, .bw-btn-primary, .walkthrough button[type="submit"]) {
     display: inline-flex;
-    min-height: 46px;
+    min-height: 48px;
     align-items: center;
     justify-content: center;
     gap: 10px;
@@ -271,7 +271,7 @@ html:has(body > .public-header) {
     line-height: 1.65;
   }
   /* :is(#top, …) lifts these over older id-based button rules. */
-  & :is(#top, .mm-hero).mm-hero :is(.editorial-button, .public-nav-cta) { border-color: var(--mm-white); background: var(--mm-white); box-shadow: none; color: var(--mm-graphite); }
+  & :is(#top, .mm-hero).mm-hero :is(.editorial-button, .public-nav-cta) { padding: 10px 18px; border-color: var(--mm-white); background: var(--mm-white); box-shadow: none; color: var(--mm-graphite); }
   & :is(#top, .mm-hero).mm-hero :is(.editorial-button, .public-nav-cta):hover { border-color: var(--mm-sand); background: var(--mm-sand); color: var(--mm-graphite); }
 
   /* Cables across the bottom of every hero. */
@@ -810,7 +810,7 @@ html:has(body > .public-header) {
   & .site-footer .home-walkthrough-copy h2 { font-family: var(--mm-sans); font-weight: 300; letter-spacing: -.035em; }
   & .site-footer .home-walkthrough-copy h2 em { font-family: var(--mm-serif); font-style: italic; color: var(--mm-sand); }
   & .site-footer .home-walkthrough-kicker { color: var(--mm-sand); }
-  & .site-footer .walkthrough button[type="submit"] { border-color: var(--mm-white); background: var(--mm-white); color: var(--mm-graphite); }
+  & .site-footer .walkthrough button[type="submit"] { border-radius: var(--mm-r-tiny); border-color: var(--mm-white); background: var(--mm-white); color: var(--mm-graphite); }
   & .site-footer .walkthrough button[type="submit"]:hover { border-color: var(--mm-sand); background: var(--mm-sand); }
   & .footer-inner { max-width: var(--mm-max); padding-block: clamp(40px, 6vw, 72px) 28px; padding-inline: max(var(--mm-gutter), calc((100% - var(--mm-max)) / 2)); }
   & .footer-brand-logo { height: clamp(40px, 5vw, 56px); }
