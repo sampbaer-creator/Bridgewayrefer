@@ -83,6 +83,10 @@ public sealed class Settings
     public bool IdentityConfigured => TenantId.Length > 0 && ClientId.Length > 0 && ClientSecret.Length > 0;
     public bool SmtpConfigured => AlertsEnabled && SmtpUsername.Length > 0 && (SmtpPassword.Length > 0 || (IdentityConfigured && MicrosoftMailbox.RequiresOAuth(SmtpUsername)));
     public bool EmailDeliveryConfigured => SmtpConfigured || CloudflareEmailSendingConfigured;
+    // Referral notifications honor the global alert switch regardless of provider.
+    // Reuse the existing approved branded sender; no new DNS or mailbox is required.
+    public bool ReferralEmailConfigured => AlertsEnabled && EmailDeliveryConfigured;
+    public string ReferralFromAddress => CloudflareEmailSendingConfigured ? OnboardingFromAddress : SmtpUsername;
     public bool IsPlatformAdmin(string? tenantId, string? oid) =>
         !string.IsNullOrWhiteSpace(oid) && string.Equals(tenantId, TenantId, StringComparison.OrdinalIgnoreCase) &&
         PlatformAdminObjectIds.Contains(oid, StringComparer.OrdinalIgnoreCase);
@@ -151,6 +155,11 @@ public static class BusinessRules
     public static bool SignupPending(Newtonsoft.Json.Linq.JObject? business) =>
         business?.Value<bool?>("customerSignup") == true && business.Value<bool?>("signupCompleted") != true;
 
+    // Queue a notification even if the transport is temporarily unconfigured.
+    // An empty recipient or the global alert switch still disables notifications.
+    public static string ReferralAlertRecipient(Settings settings, Newtonsoft.Json.Linq.JObject? business) =>
+        settings.AlertsEnabled ? business?.Value<string>("alertEmail")?.Trim() ?? "" : "";
+
     public static string AlertEmail(Settings settings, Newtonsoft.Json.Linq.JObject? business) =>
-        settings.SmtpConfigured ? business?.Value<string>("alertEmail")?.Trim() ?? "" : "";
+        settings.ReferralEmailConfigured ? ReferralAlertRecipient(settings, business) : "";
 }

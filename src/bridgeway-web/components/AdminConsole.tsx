@@ -695,7 +695,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
     </div>}
     <p className="hint" role="status" hidden={!notice}>{notice}</p>
     {session?.canonicalOriginReady === false && <p className="notice">Public URLs currently use {session.publicOrigin}. Coordinate the API PublicOrigin and Microsoft callback registration for https://bridgewayrefer.com before customer onboarding.</p>}
-    {session && (!session.acceptingGlobally || !session.smtpConfigured || !session.stripeConfigured) && <p className="notice">{!session.acceptingGlobally && "Global intake is off (AcceptReferrals). "}{!session.smtpConfigured && "Email alerts are not configured (SMTP). "}{!session.stripeConfigured && "Stripe billing is not configured."}</p>}
+    {session && (!session.acceptingGlobally || !session.smtpConfigured || !session.stripeConfigured) && <p className="notice">{!session.acceptingGlobally && "Global intake is off (AcceptReferrals). "}{!session.smtpConfigured && "Email alerts are not configured. "}{!session.stripeConfigured && "Stripe billing is not configured."}</p>}
 
     {shownTab === "offices" && <PlatformOffices businesses={businesses} onOpen={businessId => {
       setSelected(businessId);
