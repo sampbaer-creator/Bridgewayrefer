@@ -2,7 +2,10 @@ using System.Text.RegularExpressions;
 namespace BridgeWay.Api;
 public sealed record Submission(string FirstName = "", string LastName = "", string Email = "", string Phone = "", string Notes = "", bool Consent = false, string Code = "", string SubmissionId = "", string Website = "", string ServiceType = "", string PostalCode = "")
 {
+    /// <summary>Every status a stored referral can have, including retired ones kept for older records.</summary>
     public static readonly string[] Statuses = ["New", "Contacted", "Scheduled", "Completed", "Quoted", "Won", "Closed"];
+    /// <summary>Statuses staff can set. Quoted and Won are retired: older records keep them, new changes cannot choose them.</summary>
+    public static readonly string[] SettableStatuses = ["New", "Contacted", "Scheduled", "Completed", "Closed"];
     public void Validate()
     {
         if (FirstName is null || LastName is null || Email is null || Phone is null || Notes is null) throw new ApiError(400, "Please check the form.");
@@ -15,7 +18,8 @@ public sealed record Submission(string FirstName = "", string LastName = "", str
 }
 public sealed record TestReferralCreate(string CardCode, string SubmissionId);
 public sealed record LinkOpen(string Code, string EventId);
-public sealed record StatusUpdate(string Status, string Etag, string? NextActionAt = null, string? NextAction = null);
+public sealed record StatusUpdate(string Status, string Etag, string? NextActionAt = null, string? NextAction = null, string? CloseReason = null);
+public sealed record ActivityCreate(string ClientId, string Kind, string? Outcome, string? Body, string? OccurredAt, string Etag);
 public sealed record CardUpdate(bool Active, string Etag, bool Retire = false);
 public sealed record CustomerSignup(string Name, string? OfficeName = null, string? AlertEmail = null, string? Plan = null, string? Industry = null, string? Specialty = null)
 {
