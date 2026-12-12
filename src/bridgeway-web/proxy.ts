@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { apiOrigin } from "./lib/api-origin";
-import { getLocalPreviewResponse, type LocalPreviewRole } from "./lib/local-preview";
+import { getLocalPreviewResponse, handleLocalPreviewWrite, type LocalPreviewRole } from "./lib/local-preview";
 
 const LOCAL_PREVIEW_COOKIE = "bridgeway_local_preview";
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
@@ -9,7 +9,7 @@ function isLocalDevelopmentRequest(request: NextRequest) {
   return process.env.NODE_ENV === "development" && LOOPBACK_HOSTS.has(request.nextUrl.hostname);
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isDashboardPage = pathname === "/staff" || pathname === "/admin";
   if (isDashboardPage) {
@@ -50,6 +50,9 @@ export function proxy(request: NextRequest) {
   if (isLocalDevelopmentRequest(request) && (previewRole === "staff" || previewRole === "admin")) {
     if (pathname.startsWith("/api/")) {
       if (request.method !== "GET") {
+        const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+        const written = handleLocalPreviewWrite(previewRole, request.method, pathname, body && typeof body === "object" ? body : {});
+        if (written) return NextResponse.json(written.body, { status: written.status, headers: { "Cache-Control": "no-store" } });
         return NextResponse.json(
           { error: "Local preview is read-only. This request was not sent to the API." },
           { status: 403, headers: { "Cache-Control": "no-store" } },

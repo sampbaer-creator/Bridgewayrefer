@@ -3,56 +3,94 @@ export type LocalPreviewRole = "staff" | "admin";
 const workspaceId = "preview-redwood-dental";
 const workspaceName = "Redwood Family Dental";
 
-const referrals = [
-  {
-    id: "preview-referral-1",
-    name: "Jordan Lee",
-    firstName: "Jordan",
-    lastName: "Lee",
-    email: "jordan@example.invalid",
-    phone: "(555) 010-0101",
-    notes: "Interested in a new-patient consultation.",
-    doctorCode: "preview-card-1",
-    doctorName: "Main Office",
-    partnerId: "preview-partner-1",
-    partnerName: "Canyon Family Dental",
-    officeId: "preview-office-1",
-    cardId: "preview-card-1",
-    ownerId: "preview-member-1",
-    ownerName: "Taylor Morgan",
-    serviceType: "New patient consultation",
-    postalCode: "84043",
-    status: "New",
-    createdAt: "2026-11-24T17:30:00Z",
-    updatedAt: "2026-11-24T17:30:00Z",
-    nextAction: "Contact within one business day",
-    etag: "preview-referral-v1",
-  },
-  {
-    id: "preview-referral-2",
-    name: "Casey Rivera",
-    firstName: "Casey",
-    lastName: "Rivera",
-    email: "casey@example.invalid",
-    phone: "(555) 010-0102",
-    notes: "",
-    doctorCode: "preview-card-2",
-    doctorName: "Main Office",
-    partnerId: "preview-partner-2",
-    partnerName: "Maple Orthodontics",
-    officeId: "preview-office-1",
-    cardId: "preview-card-2",
-    ownerId: "preview-member-2",
-    ownerName: "Sam Lee",
-    serviceType: "Orthodontic consultation",
-    postalCode: "84042",
-    status: "Scheduled",
-    createdAt: "2026-11-20T16:15:00Z",
-    updatedAt: "2026-11-22T18:00:00Z",
-    nextAction: "Confirm the next step",
-    etag: "preview-referral-v1",
-  },
+type PreviewReferral = Record<string, unknown> & { id: string; status: string; etag: string };
+const day = 86400000;
+const ago = (days: number) => new Date(Date.now() - days * day).toISOString();
+const owners = [
+  { ownerId: "preview-member-1", ownerName: "Taylor Morgan" },
+  { ownerId: "preview-member-2", ownerName: "Sam Lee" },
+  {},
 ];
+const partners = [
+  { partnerId: "preview-partner-1", partnerName: "Canyon Family Dental", cardId: "preview-card-1", doctorCode: "preview-card-1" },
+  { partnerId: "preview-partner-2", partnerName: "Maple Orthodontics", cardId: "preview-card-2", doctorCode: "preview-card-2" },
+];
+// [first, last, partner, owner, service, status, received days ago, last outreach, resolved days ago, close reason, follow-up due in days]
+const seed: [string, string, number, number, string, string, number, [string, string, number]?, number?, string?, number?][] = [
+  ["Olivia", "Bennett", 0, 2, "New patient consultation", "New", 0.2],
+  ["Liam", "Anderson", 1, 0, "Orthodontic consultation", "New", 2, ["call", "no_answer", 1], undefined, undefined, -1],
+  ["Avery", "Morgan", 0, 1, "New patient consultation", "New", 1],
+  ["Sofia", "Ramirez", 0, 0, "Endodontic consultation", "Contacted", 4, ["text", "reached", 2], undefined, undefined, 1],
+  ["Noah", "Wilson", 1, 1, "Orthodontic consultation", "Scheduled", 6, ["call", "reached", 3], undefined, undefined, 2],
+  ["Isabella", "Chen", 0, 0, "Implant consultation", "Scheduled", 9, ["email", "reached", 4]],
+  ["Mason", "Brooks", 0, 1, "Endodontic consultation", "Completed", 14, ["call", "reached", 10], 3],
+  ["Emma", "Patel", 1, 0, "Orthodontic consultation", "Completed", 18, ["email", "reached", 12], 6],
+  ["Lucas", "Hill", 0, 0, "Implant consultation", "Closed", 20, ["call", "reached", 9], 4, "Chose another provider"],
+  ["Ella", "Kim", 1, 1, "New patient consultation", "Closed", 60, ["call", "no_answer", 45], 40, "Duplicate referral"],
+];
+const previewActivity: Record<string, Record<string, unknown>[]> = {};
+const previewHistory: Record<string, Record<string, unknown>[]> = {};
+const referrals: PreviewReferral[] = seed.map(([first, last, partner, owner, service, status, received, outreach, resolved, reason, due], index) => {
+  const id = `ref-preview-${String(index + 1).padStart(4, "0")}`;
+  const createdAt = ago(received);
+  previewActivity[id] = outreach ? [{ id: `activity-preview-${index}`, kind: outreach[0], outcome: outreach[1], body: outreach[1] === "reached" ? "Discussed next steps." : "No response. Try again tomorrow.", actor: (owners[owner] as { ownerName?: string }).ownerName ?? "Taylor Morgan", occurredAt: ago(outreach[2]), createdAt: ago(outreach[2]) }] : [];
+  previewHistory[id] = status === "New" ? [] : [{ kind: "status", status, reason: reason ?? null, actor: "Taylor Morgan", changedAt: ago(resolved ?? Math.max(0.5, (outreach?.[2] ?? 1) - 0.5)) }];
+  return {
+    id, name: `${first} ${last}`, firstName: first, lastName: last,
+    email: `${first.toLowerCase()}@example.invalid`, phone: `(555) 010-${String(100 + index).padStart(4, "0")}`, notes: index === 0 ? "Interested in a new-patient consultation." : "",
+    doctorName: "Main Office", officeId: "preview-office-1", ...partners[partner], ...owners[owner],
+    serviceType: service, postalCode: "84043", status, createdAt, updatedAt: ago(resolved ?? Math.min(received, outreach?.[2] ?? received)),
+    nextAction: due !== undefined ? "Call back" : undefined, nextActionAt: due !== undefined ? new Date(Date.now() + due * day).toISOString() : null,
+    resolvedAt: resolved !== undefined ? ago(resolved) : null, closeReason: reason ?? null,
+    lastOutreachAt: outreach ? ago(outreach[2]) : null, lastOutreachKind: outreach?.[0] ?? null, lastOutreachOutcome: outreach?.[1] ?? null,
+    lastReachedAt: outreach?.[1] === "reached" ? ago(outreach[2]) : null,
+    etag: "preview-referral-v1",
+  };
+});
+const terminal = (status: string) => ["Completed", "Won", "Closed"].includes(status);
+type WriteResult = { status: number; body: unknown };
+/** Local preview keeps board moves and contact logs in memory until the dev server restarts. Nothing reaches the API. */
+export function handleLocalPreviewWrite(role: LocalPreviewRole, method: string, pathname: string, body: Record<string, unknown>): WriteResult | undefined {
+  if (role !== "staff") return undefined;
+  const match = /^\/api\/staff\/referrals\/([^/]+)(\/activity)?$/.exec(pathname);
+  if (!match) return undefined;
+  const referral = referrals.find(r => r.id === decodeURIComponent(match[1]));
+  if (!referral) return { status: 404, body: { error: "Not found." } };
+  if (body.etag !== referral.etag) return { status: 409, body: { error: "This record changed. Refresh and try again." } };
+  const now = new Date().toISOString(), bump = () => { referral.etag = "preview-referral-" + Math.random().toString(36).slice(2, 10); referral.updatedAt = now; };
+  if (!match[2] && method === "PATCH") {
+    const status = String(body.status ?? ""), reason = String(body.closeReason ?? "").trim();
+    if (!["New", "Contacted", "Scheduled", "Completed", "Closed"].includes(status)) return { status: 400, body: { error: "Choose a valid referral status." } };
+    if (status === "Closed" && !reason) return { status: 400, body: { error: "Add a reason for closing this referral." } };
+    const wasTerminal = terminal(referral.status);
+    referral.status = status;
+    referral.resolvedAt = terminal(status) ? (wasTerminal && referral.resolvedAt ? referral.resolvedAt : now) : null;
+    referral.closeReason = status === "Closed" ? reason : null;
+    if (terminal(status)) referral.nextActionAt = null;
+    (previewHistory[referral.id] ??= []).push({ kind: "status", status, reason: status === "Closed" ? reason : null, actor: "Taylor Morgan", changedAt: now });
+    bump();
+    return { status: 200, body: { ok: true } };
+  }
+  if (match[2] && method === "POST") {
+    const kind = String(body.kind ?? ""), outcome = body.outcome ? String(body.outcome) : null, text = String(body.body ?? "").trim();
+    if (!["call", "text", "email", "note"].includes(kind) || (kind === "note" ? !text : !outcome)) return { status: 400, body: { error: "Please check the contact details." } };
+    const id = "activity-" + String(body.clientId ?? Math.random());
+    const list = previewActivity[referral.id] ??= [];
+    if (list.some(entry => entry.id === id)) return { status: 200, body: { ok: true, duplicate: true } };
+    list.push({ id, kind, outcome, body: text, actor: "Taylor Morgan", occurredAt: now, createdAt: now });
+    let statusChanged = false;
+    if (kind !== "note") {
+      referral.lastOutreachAt = now; referral.lastOutreachKind = kind; referral.lastOutreachOutcome = outcome;
+      if (outcome === "reached") {
+        referral.lastReachedAt = now;
+        if (referral.status === "New") { referral.status = "Contacted"; statusChanged = true; (previewHistory[referral.id] ??= []).push({ kind: "status", status: "Contacted", actor: "Taylor Morgan", changedAt: now }); }
+      }
+      bump();
+    }
+    return { status: 200, body: { ok: true, statusChanged } };
+  }
+  return undefined;
+}
 
 const business = {
   businessId: workspaceId,
@@ -148,11 +186,16 @@ function staffPreview(pathname: string): unknown {
     return {
       referrals,
       limited: false,
-      totals: { byStatus: { New: 3, Contacted: 2, Scheduled: 2, Completed: 1 }, needsAttention: 3 },
+      totals: { byStatus: referrals.reduce<Record<string, number>>((counts, r) => ({ ...counts, [r.status]: (counts[r.status] ?? 0) + 1 }), {}), needsAttention: referrals.filter(r => r.status === "New").length },
     };
   }
   if (pathname.startsWith("/api/staff/referrals/") && pathname.endsWith("/history")) {
-    return { history: [] };
+    const id = decodeURIComponent(pathname.split("/")[4] ?? "");
+    return { history: previewHistory[id] ?? [] };
+  }
+  if (pathname.startsWith("/api/staff/referrals/") && pathname.endsWith("/activity")) {
+    const id = decodeURIComponent(pathname.split("/")[4] ?? "");
+    return { activity: [...(previewActivity[id] ?? [])].sort((a, b) => String(a.occurredAt).localeCompare(String(b.occurredAt))) };
   }
   if (pathname === "/api/staff/partners") return { partners: partnerRows };
   if (pathname === "/api/staff/cards") return { cards: cardRows };

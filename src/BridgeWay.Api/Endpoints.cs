@@ -49,7 +49,7 @@ public static class Endpoints
         while (iterator.HasMoreResults) rows.AddRange(await iterator.ReadNextAsync(ct));
         return rows;
     }
-    static object PatientView(JObject row) => new { id = row.Value<string>("id"), name = row.Value<string>("name"), firstName = row.Value<string>("firstName"), lastName = row.Value<string>("lastName"), email = row.Value<string>("email"), phone = row.Value<string>("phone"), notes = row.Value<string>("notes"), businessId = row.Value<string>("businessId"), officeId = row.Value<string>("officeId"), cardId = row.Value<string>("cardId"), doctorCode = row.Value<string>("doctorCode"), doctorName = row.Value<string>("doctorName"), partnerId = row.Value<string>("partnerId"), partnerName = row.Value<string>("partnerName") ?? row.Value<string>("doctorName"), ownerId = row.Value<string>("ownerId"), ownerName = row.Value<string>("ownerName"), serviceType = row.Value<string>("serviceType"), postalCode = row.Value<string>("postalCode"), status = row.Value<string>("status"), createdAt = row.Value<string>("createdAt"), updatedAt = row.Value<string>("updatedAt"), nextAction = row.Value<string>("nextAction"), nextActionAt = row.Value<string>("nextActionAt"), etag = row.Value<string>("_etag") };
+    static object PatientView(JObject row) => new { id = row.Value<string>("id"), name = row.Value<string>("name"), firstName = row.Value<string>("firstName"), lastName = row.Value<string>("lastName"), email = row.Value<string>("email"), phone = row.Value<string>("phone"), notes = row.Value<string>("notes"), businessId = row.Value<string>("businessId"), officeId = row.Value<string>("officeId"), cardId = row.Value<string>("cardId"), doctorCode = row.Value<string>("doctorCode"), doctorName = row.Value<string>("doctorName"), partnerId = row.Value<string>("partnerId"), partnerName = row.Value<string>("partnerName") ?? row.Value<string>("doctorName"), ownerId = row.Value<string>("ownerId"), ownerName = row.Value<string>("ownerName"), serviceType = row.Value<string>("serviceType"), postalCode = row.Value<string>("postalCode"), status = row.Value<string>("status"), createdAt = row.Value<string>("createdAt"), updatedAt = row.Value<string>("updatedAt"), nextAction = row.Value<string>("nextAction"), nextActionAt = row.Value<string>("nextActionAt"), resolvedAt = row.Value<string>("resolvedAt"), closeReason = row.Value<string>("closeReason"), lastOutreachAt = row.Value<string>("lastOutreachAt"), lastOutreachKind = row.Value<string>("lastOutreachKind"), lastOutreachOutcome = row.Value<string>("lastOutreachOutcome"), lastReachedAt = row.Value<string>("lastReachedAt"), etag = row.Value<string>("_etag") };
     static (string Tenant, string ObjectId) RequireIdentity(HttpContext ctx, Settings settings)
     {
         if (ctx.User.Identity?.IsAuthenticated != true) throw new ApiError(401, "Please sign in.");
@@ -399,10 +399,10 @@ public static class Endpoints
         });
         staff.MapPatch("/referrals/{id}", async (string id, StatusUpdate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
         {
-            if (!id.StartsWith("ref-") || !Submission.Statuses.Contains(data.Status) || string.IsNullOrEmpty(data.Etag)) throw new ApiError(400, "Please check the update.");
+            if (!id.StartsWith("ref-") || !Submission.SettableStatuses.Contains(data.Status) || string.IsNullOrEmpty(data.Etag)) throw new ApiError(400, "Please check the update.");
             var doc = await store.Read(id, ct);
             if (doc?.Value<string>("type") != "referral") throw new ApiError(404, "Not found.");
-            if (!Submission.Statuses.Contains(data.Status)) throw new ApiError(400, "Choose a valid referral status.");
+            if (!Submission.SettableStatuses.Contains(data.Status)) throw new ApiError(400, "Choose a valid referral status.");
             if (data.NextActionAt is not null)
             {
                 var description = data.NextAction?.Trim() ?? "";
@@ -414,8 +414,15 @@ public static class Endpoints
                 doc["nextAction"] = description;
                 doc["nextActionAt"] = due;
             }
+            var closeReason = data.CloseReason?.Trim() ?? "";
+            if (closeReason.Length > 500 || closeReason.Any(char.IsControl) || (data.Status == "Closed" && closeReason.Length == 0)) throw new ApiError(400, "Add a reason for closing this referral.");
+            var wasTerminal = FollowUpRules.Terminal(doc.Value<string>("status"));
             doc["status"] = data.Status; if (FollowUpRules.Terminal(data.Status)) doc["nextActionAt"] = null; doc["updatedAt"] = DateTimeOffset.UtcNow.ToString("O");
-            var history = store.Document("status-history", "history-" + Guid.NewGuid()); history["referralId"] = id; history["status"] = data.Status; history["actor"] = Actor(ctx); history["changedAt"] = doc["updatedAt"]!.DeepClone(); history["partnerId"] = doc["partnerId"]?.DeepClone() ?? doc["doctorCode"]?.DeepClone(); history["officeId"] = doc["officeId"]?.DeepClone(); history["cardId"] = doc["cardId"]?.DeepClone();
+            // resolvedAt marks the latest move into a terminal stage, so edits to a resolved referral do not reset it.
+            if (!FollowUpRules.Terminal(data.Status)) doc.Remove("resolvedAt");
+            else if (!wasTerminal || doc["resolvedAt"] is null) doc["resolvedAt"] = doc["updatedAt"]!.DeepClone();
+            if (data.Status == "Closed") doc["closeReason"] = closeReason; else doc.Remove("closeReason");
+            var history = store.Document("status-history", "history-" + Guid.NewGuid()); history["referralId"] = id; history["status"] = data.Status; history["actor"] = Actor(ctx); history["changedAt"] = doc["updatedAt"]!.DeepClone(); history["partnerId"] = doc["partnerId"]?.DeepClone() ?? doc["doctorCode"]?.DeepClone(); history["officeId"] = doc["officeId"]?.DeepClone(); history["cardId"] = doc["cardId"]?.DeepClone(); if (closeReason.Length > 0 && data.Status == "Closed") history["reason"] = closeReason;
             if (doc.Value<bool?>("isTest") == true) throw new ApiError(404, "Not found.");
             using var batch = await store.Operations.CreateTransactionalBatch(store.BusinessKey).ReplaceItem(id, doc, new TransactionalBatchItemRequestOptions { IfMatchEtag = data.Etag }).CreateItem(store.Audit(Actor(ctx), "status:" + data.Status, id)).CreateItem(history).ExecuteAsync(ct);
             CosmosStore.Check(batch); return Results.Ok(new { ok = true });
@@ -429,11 +436,65 @@ public static class Endpoints
                 kind = x.Value<string>("type") == "audit" ? "assignment" : "status",
                 status = x.Value<string>("status"),
                 ownerName = x.Value<string>("ownerName"),
+                reason = x.Value<string>("reason"),
                 unassigned = x.Value<string>("action") == "assignment:unassigned",
                 actor = x.Value<string>("actor"),
                 changedAt = x.Value<string>("changedAt") ?? x.Value<string>("createdAt")
             }).OrderBy(x => x.changedAt, StringComparer.Ordinal);
             return Results.Ok(new { history });
+        });
+        staff.MapGet("/referrals/{id}/activity", async (string id, CosmosStore store, CancellationToken ct) =>
+        {
+            if (!id.StartsWith("ref-", StringComparison.Ordinal)) throw new ApiError(404, "Not found.");
+            var referral = await store.Read(id, ct); if (referral?.Value<string>("type") != "referral" || referral.Value<bool?>("isTest") == true) throw new ApiError(404, "Not found.");
+            var activity = (await store.ReferralActivity(id, ct)).Select(x => new
+            {
+                id = x.Value<string>("id"), kind = x.Value<string>("kind"), outcome = x.Value<string>("outcome"), body = x.Value<string>("body"),
+                actor = x.Value<string>("actor"), occurredAt = x.Value<string>("occurredAt"), createdAt = x.Value<string>("createdAt")
+            }).OrderBy(x => x.occurredAt, StringComparer.Ordinal);
+            return Results.Ok(new { activity });
+        });
+        staff.MapPost("/referrals/{id}/activity", async (string id, ActivityCreate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
+        {
+            var kind = data.Kind?.Trim().ToLowerInvariant() ?? ""; var outcome = data.Outcome?.Trim().ToLowerInvariant() ?? ""; var body = data.Body?.Trim() ?? "";
+            if (!id.StartsWith("ref-", StringComparison.Ordinal) || !Guid.TryParse(data.ClientId, out var clientId) || string.IsNullOrWhiteSpace(data.Etag)
+                || kind is not ("call" or "text" or "email" or "note") || body.Length > 2000
+                || (kind == "note" ? outcome.Length > 0 || body.Length == 0 : outcome is not ("reached" or "no_answer" or "voicemail")))
+                throw new ApiError(400, "Please check the contact details.");
+            var now = DateTimeOffset.UtcNow;
+            var occurred = now;
+            if (!string.IsNullOrWhiteSpace(data.OccurredAt))
+            {
+                if (!DateTimeOffset.TryParse(data.OccurredAt, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out occurred) || occurred > now.AddMinutes(5) || occurred < now.AddDays(-90))
+                    throw new ApiError(400, "Choose when the contact happened, within the last 90 days.");
+                occurred = occurred.ToUniversalTime();
+            }
+            var activityId = "activity-" + clientId;
+            // A retried request with the same client id returns the entry it already created.
+            if (await store.Read(activityId, ct) is { } existing && existing.Value<string>("referralId") == id) return Results.Ok(new { ok = true, duplicate = true });
+            var referral = await store.Read(id, ct); if (referral?.Value<string>("type") != "referral" || referral.Value<bool?>("isTest") == true) throw new ApiError(404, "Not found.");
+            var actor = Actor(ctx);
+            var entry = store.Document("referral-activity", activityId); entry["referralId"] = id; entry["kind"] = kind; entry["outcome"] = outcome.Length > 0 ? outcome : null; entry["body"] = body; entry["actor"] = actor; entry["occurredAt"] = occurred.ToString("O");
+            var batch = store.Operations.CreateTransactionalBatch(store.BusinessKey).CreateItem(entry);
+            var statusChanged = false;
+            if (kind != "note")
+            {
+                var stamp = occurred.ToString("O");
+                if (string.CompareOrdinal(stamp, referral.Value<string>("lastOutreachAt") ?? "") >= 0) { referral["lastOutreachAt"] = stamp; referral["lastOutreachKind"] = kind; referral["lastOutreachOutcome"] = outcome; }
+                if (outcome == "reached" && string.CompareOrdinal(stamp, referral.Value<string>("lastReachedAt") ?? "") >= 0) referral["lastReachedAt"] = stamp;
+                // Contacted means the person was reached; only move forward from New, never back from a later stage.
+                if (outcome == "reached" && referral.Value<string>("status") == "New")
+                {
+                    statusChanged = true;
+                    referral["status"] = "Contacted";
+                    var history = store.Document("status-history", "history-" + Guid.NewGuid()); history["referralId"] = id; history["status"] = "Contacted"; history["actor"] = actor; history["changedAt"] = now.ToString("O"); history["partnerId"] = referral["partnerId"]?.DeepClone() ?? referral["doctorCode"]?.DeepClone(); history["officeId"] = referral["officeId"]?.DeepClone(); history["cardId"] = referral["cardId"]?.DeepClone();
+                    batch = batch.CreateItem(history).CreateItem(store.Audit(actor, "status:Contacted", id));
+                }
+                referral["updatedAt"] = now.ToString("O");
+                batch = batch.ReplaceItem(id, referral, new TransactionalBatchItemRequestOptions { IfMatchEtag = data.Etag });
+            }
+            using var result = await batch.CreateItem(store.Audit(actor, "activity:" + kind, id)).ExecuteAsync(ct);
+            CosmosStore.Check(result); return Results.Ok(new { ok = true, statusChanged });
         });
         staff.MapPatch("/referrals/{id}/assignment", async (string id, AssignmentUpdate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
         {
