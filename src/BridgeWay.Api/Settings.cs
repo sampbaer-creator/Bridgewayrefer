@@ -85,8 +85,10 @@ public sealed class Settings
     public bool EmailDeliveryConfigured => SmtpConfigured || CloudflareEmailSendingConfigured;
     // Referral notifications honor the global alert switch regardless of provider.
     // Reuse the existing approved branded sender; no new DNS or mailbox is required.
-    public bool ReferralEmailConfigured => AlertsEnabled && EmailDeliveryConfigured;
-    public string ReferralFromAddress => CloudflareEmailSendingConfigured ? OnboardingFromAddress : SmtpUsername;
+    // Cloudflare can carry referral notices only when the approved branded sender is actually set.
+    public bool ReferralCloudflareConfigured => CloudflareEmailSendingConfigured && !string.IsNullOrWhiteSpace(OnboardingFromAddress);
+    public bool ReferralEmailConfigured => AlertsEnabled && (ReferralCloudflareConfigured || SmtpConfigured);
+    public string ReferralFromAddress => ReferralCloudflareConfigured ? OnboardingFromAddress : SmtpUsername;
     public bool IsPlatformAdmin(string? tenantId, string? oid) =>
         !string.IsNullOrWhiteSpace(oid) && string.Equals(tenantId, TenantId, StringComparison.OrdinalIgnoreCase) &&
         PlatformAdminObjectIds.Contains(oid, StringComparer.OrdinalIgnoreCase);
