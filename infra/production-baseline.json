@@ -39,6 +39,7 @@
           "Bridgewayrefer__SmtpPassword",
           "Bridgewayrefer__SmtpPort",
           "Bridgewayrefer__SmtpUsername",
+          "Bridgewayrefer__StripePriceId",
           "Bridgewayrefer__SupportFromAddress",
           "Bridgewayrefer__WalkthroughFromAddress",
           "Cosmos__Database",
