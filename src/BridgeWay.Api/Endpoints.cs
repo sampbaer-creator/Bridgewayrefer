@@ -526,13 +526,14 @@ public static class Endpoints
         staff.MapGet("/alerts", async (CosmosStore store, CancellationToken ct) =>
         {
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            var recipient = BusinessRules.AlertEmail(settings, await store.Business(store.BusinessId, ct));
+            // Show the saved recipient even while delivery is paused, so staff see queued alerts instead of a request to add an email.
+            var recipient = BusinessRules.ReferralAlertRecipient(settings, await store.Business(store.BusinessId, ct));
             var alerts = await store.Query("alert", ct: ct);
             var waiting = alerts.Where(a => a.Value<string>("state") is "Pending" or "Retry" or "Sending").ToList();
             var oldest = waiting.Select(a => a.Value<string>("createdAt")).Where(value => !string.IsNullOrWhiteSpace(value)).OrderBy(value => value, StringComparer.Ordinal).FirstOrDefault();
             return Results.Ok(new
             {
-                enabled = recipient.Length > 0, smtpConfigured = settings.ReferralEmailConfigured, recipient,
+                enabled = recipient.Length > 0 && settings.ReferralEmailConfigured, smtpConfigured = settings.ReferralEmailConfigured, recipient,
                 waiting = waiting.Count, retrying = waiting.Count(a => a.Value<string>("state") == "Retry"),
                 failed = alerts.Count(a => a.Value<string>("state") == "Failed"),
                 stalled = alerts.Count(a => a.Value<string>("state") == "Sending" && (a.Value<long?>("readyAt") ?? long.MaxValue) <= now),

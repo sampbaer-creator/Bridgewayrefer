@@ -270,6 +270,20 @@ public class ParityTests
         Assert.Equal("office@example.invalid", BusinessRules.AlertEmail(settings, business));
     }
 
+    [Fact] public void BlankBrandedSenderFallsBackToSmtpInsteadOfSendingFromAnEmptyAddress()
+    {
+        var business = new JObject { ["alertEmail"] = "office@example.invalid" };
+        var cloudflareOnly = new Settings { AlertsEnabled = true, CloudflareEmailSendingAccountId = "account", CloudflareEmailSendingApiToken = "test-token", OnboardingFromAddress = " " };
+        Assert.False(cloudflareOnly.ReferralCloudflareConfigured);
+        Assert.False(cloudflareOnly.ReferralEmailConfigured);
+        Assert.Empty(BusinessRules.AlertEmail(cloudflareOnly, business));
+        Assert.Equal("office@example.invalid", BusinessRules.ReferralAlertRecipient(cloudflareOnly, business));
+        cloudflareOnly.SmtpUsername = "sender@example.invalid";
+        cloudflareOnly.SmtpPassword = "test";
+        Assert.True(cloudflareOnly.ReferralEmailConfigured);
+        Assert.Equal("sender@example.invalid", cloudflareOnly.ReferralFromAddress);
+    }
+
     [Fact] public async Task PlatformAdminConsoleRejectsEveryoneButConfiguredAdmins()
     {
         await using var app = Factory(); using var client = app.CreateClient();
