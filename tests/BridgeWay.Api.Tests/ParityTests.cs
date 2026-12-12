@@ -225,7 +225,7 @@ public class ParityTests
         client.DefaultRequestHeaders.Remove("X-Test-Identity"); client.DefaultRequestHeaders.Add("X-Test-Identity", "wrong:allowed");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/staff/session")).StatusCode);
     }
-    [Fact] public void AlertRecipientComesFromTheBusinessAndRequiresSmtp()
+    [Fact] public void AlertRecipientComesFromTheBusinessAndRequiresAnEmailProvider()
     {
         var smtp = new Settings { AlertsEnabled = true, SmtpUsername = "sender", SmtpPassword = "configured" };
         var business = new JObject { ["alertEmail"] = "office@example.invalid" };
@@ -234,6 +234,42 @@ public class ParityTests
         Assert.Empty(BusinessRules.AlertEmail(new Settings { AlertsEnabled = false, SmtpUsername = "sender", SmtpPassword = "configured" }, business));
         Assert.Empty(BusinessRules.AlertEmail(new Settings { AlertsEnabled = true }, business));
     }
+    [Fact] public void CloudflareOnlyReferralAlertsUseApprovedBrandedSenderAndRespectGlobalSwitch()
+    {
+        var settings = new Settings
+        {
+            AlertsEnabled = true,
+            CloudflareEmailSendingAccountId = "account",
+            CloudflareEmailSendingApiToken = "test-token"
+        };
+        var business = new JObject { ["alertEmail"] = " frontdesk@example.invalid " };
+        Assert.False(settings.SmtpConfigured);
+        Assert.True(settings.ReferralEmailConfigured);
+        Assert.Equal("hello@bridgewayrefer.com", settings.ReferralFromAddress);
+        Assert.True(settings.IsCloudflareSender(settings.ReferralFromAddress));
+        Assert.Equal("frontdesk@example.invalid", BusinessRules.AlertEmail(settings, business));
+        Assert.Empty(BusinessRules.AlertEmail(settings, new JObject()));
+        settings.AlertsEnabled = false;
+        Assert.False(settings.ReferralEmailConfigured);
+        Assert.Empty(BusinessRules.AlertEmail(settings, business));
+        Assert.Empty(BusinessRules.ReferralAlertRecipient(settings, business));
+    }
+
+    [Fact] public void ReferralNotificationsRemainQueueableDuringProviderConfigurationOutage()
+    {
+        var settings = new Settings { AlertsEnabled = true };
+        var business = new JObject { ["alertEmail"] = "office@example.invalid" };
+        Assert.False(settings.ReferralEmailConfigured);
+        Assert.Empty(BusinessRules.AlertEmail(settings, business));
+        Assert.Equal("office@example.invalid", BusinessRules.ReferralAlertRecipient(settings, business));
+        Assert.Empty(BusinessRules.ReferralAlertRecipient(settings, new JObject()));
+        settings.SmtpUsername = "sender@example.invalid";
+        settings.SmtpPassword = "test";
+        Assert.True(settings.ReferralEmailConfigured);
+        Assert.Equal(settings.SmtpUsername, settings.ReferralFromAddress);
+        Assert.Equal("office@example.invalid", BusinessRules.AlertEmail(settings, business));
+    }
+
     [Fact] public async Task PlatformAdminConsoleRejectsEveryoneButConfiguredAdmins()
     {
         await using var app = Factory(); using var client = app.CreateClient();

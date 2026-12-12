@@ -151,7 +151,7 @@ public static class Endpoints
             var history = store.Document("status-history", "history-" + Guid.Parse(data.SubmissionId)); history["referralId"] = id; history["status"] = "New"; history["actor"] = "system"; history["changedAt"] = record["createdAt"]!.DeepClone();
             history["partnerId"] = record["partnerId"]!.DeepClone(); history["officeId"] = record["officeId"]!.DeepClone(); history["cardId"] = record["cardId"]!.DeepClone();
             var batch = store.Operations.CreateTransactionalBatch(store.BusinessKey).CreateItem(record).CreateItem(history);
-            if (BusinessRules.AlertEmail(settings, business).Length > 0) batch.CreateItem(AlertWorker.NewAlert(store, "alert-" + Guid.Parse(data.SubmissionId)));
+            if (BusinessRules.ReferralAlertRecipient(settings, business).Length > 0) batch.CreateItem(AlertWorker.NewAlert(store, "alert-" + Guid.Parse(data.SubmissionId)));
             using var response = await batch.ExecuteAsync(ct);
             if (response.IsSuccessStatusCode) return Results.Json(new { ok = true, idempotent = false }, statusCode: 201);
             if (response.StatusCode == HttpStatusCode.Conflict && await store.Read(id, ct) is { } existing && MatchesReferralRetry(existing, code)) return Results.Json(new { ok = true, idempotent = true }, statusCode: 200);
@@ -532,7 +532,7 @@ public static class Endpoints
             var oldest = waiting.Select(a => a.Value<string>("createdAt")).Where(value => !string.IsNullOrWhiteSpace(value)).OrderBy(value => value, StringComparer.Ordinal).FirstOrDefault();
             return Results.Ok(new
             {
-                enabled = recipient.Length > 0, smtpConfigured = settings.SmtpConfigured, recipient,
+                enabled = recipient.Length > 0, smtpConfigured = settings.ReferralEmailConfigured, recipient,
                 waiting = waiting.Count, retrying = waiting.Count(a => a.Value<string>("state") == "Retry"),
                 failed = alerts.Count(a => a.Value<string>("state") == "Failed"),
                 stalled = alerts.Count(a => a.Value<string>("state") == "Sending" && (a.Value<long?>("readyAt") ?? long.MaxValue) <= now),

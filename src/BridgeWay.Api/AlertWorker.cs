@@ -28,7 +28,7 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
         {
             // Re-read each pass so a business configured in the admin console starts receiving alerts without a restart.
             var businesses = Array.Empty<(string Id, string Recipient)>();
-            if (settings.AlertWorkerEnabled && settings.SmtpConfigured)
+            if (settings.AlertWorkerEnabled && settings.ReferralEmailConfigured)
             {
                 try
                 {
@@ -74,7 +74,13 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
             catch (CosmosException e) when (e.StatusCode is HttpStatusCode.PreconditionFailed or HttpStatusCode.NotFound) { continue; }
             try
             {
-                var message = new MimeMessage(); message.From.Add(MailboxAddress.Parse(settings.SmtpUsername)); message.To.Add(MailboxAddress.Parse(doc.Value<string>("recipient") ?? recipient));
+                var message = new MimeMessage();
+                // Resolve the sender before parsing it: Cloudflare-only deployments may have no SMTP username.
+                var fromAddress = businessId == CosmosStore.PlatformPartition
+                    ? doc.Value<string>("from") ?? (settings.SmtpConfigured ? settings.SmtpUsername : settings.WalkthroughFromAddress)
+                    : settings.ReferralFromAddress;
+                message.From.Add(new MailboxAddress("BridgeWay Refer", fromAddress));
+                message.To.Add(MailboxAddress.Parse(businessId == CosmosStore.PlatformPartition ? doc.Value<string>("recipient") ?? recipient : recipient));
                 message.Subject = "New referral received - Bridgewayrefer";
                 message.MessageId = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(businessId + ":" + id))) + "@" + new Uri(settings.PublicOrigin).Host;
                 message.Body = new TextPart("plain") { Text = "A new referral is waiting in your secure office dashboard.\n\nSign in to review it:\n" + settings.PublicOrigin + "/sign-in\n\nPatient details are available only in the dashboard." };
@@ -82,7 +88,6 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
                 {
                     message.Subject = doc.Value<string>("subject")!;
                     message.Body = new TextPart("plain") { Text = doc.Value<string>("body")! };
-                    if (doc.Value<string>("from") is string from) { message.From.Clear(); message.From.Add(new MailboxAddress("BridgeWay Refer", from)); }
                     if (doc.Value<string>("replyTo") is string replyTo) message.ReplyTo.Add(MailboxAddress.Parse(replyTo));
                 }
                 await email.Send(message, ct);
