@@ -415,7 +415,7 @@ public static class Endpoints
                 doc["nextActionAt"] = due;
             }
             var closeReason = data.CloseReason?.Trim() ?? "";
-            if (closeReason.Length > 500 || closeReason.Any(char.IsControl) || (data.Status == "Closed" && closeReason.Length == 0)) throw new ApiError(400, "Add a reason for closing this referral.");
+            if (closeReason.Length > 500 || closeReason.Any(c => char.IsControl(c) && c is not ('\n' or '\r' or '\t')) || (data.Status == "Closed" && closeReason.Length == 0)) throw new ApiError(400, "Add a reason for closing this referral.");
             var wasTerminal = FollowUpRules.Terminal(doc.Value<string>("status"));
             doc["status"] = data.Status; if (FollowUpRules.Terminal(data.Status)) doc["nextActionAt"] = null; doc["updatedAt"] = DateTimeOffset.UtcNow.ToString("O");
             // resolvedAt marks the latest move into a terminal stage, so edits to a resolved referral do not reset it.
