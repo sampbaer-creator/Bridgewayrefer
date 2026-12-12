@@ -211,6 +211,7 @@ test.describe("staff dashboard", () => {
     let release!: () => void;
     const held = new Promise<void>(resolve => { release = resolve; });
     await staff(page, { holdStatusWrite: held });
+    await page.addInitScript(() => localStorage.setItem("bridgeway:referral-view", "list"));
     await page.goto("/staff#inbox");
     const statuses = page.locator("select.staff-referral-status");
     await expect(statuses).toHaveCount(4);

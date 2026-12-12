@@ -100,6 +100,7 @@ test("server search and continuation pages retrieve historical referrals", async
     }
     return route.fulfill({ json: { partners: [], offices: [], cards: [], members: [], name: "Fictional Practice", enabled: false, waiting: 0, retrying: 0 } });
   });
+  await page.addInitScript(() => localStorage.setItem("bridgeway:referral-view", "list"));
   await page.goto("/staff#inbox");
   await expect(page.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.locator(".staff-inbox-filters > summary").click();
