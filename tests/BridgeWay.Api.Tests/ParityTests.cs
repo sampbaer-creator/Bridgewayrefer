@@ -225,7 +225,7 @@ public class ParityTests
         client.DefaultRequestHeaders.Remove("X-Test-Identity"); client.DefaultRequestHeaders.Add("X-Test-Identity", "wrong:allowed");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/staff/session")).StatusCode);
     }
-    [Fact] public void AlertRecipientComesFromTheBusinessAndRequiresSmtp()
+    [Fact] public void AlertRecipientComesFromTheBusinessAndRequiresDeliveryConfiguration()
     {
         var smtp = new Settings { AlertsEnabled = true, SmtpUsername = "sender", SmtpPassword = "configured" };
         var business = new JObject { ["alertEmail"] = "office@example.invalid" };
@@ -233,6 +233,18 @@ public class ParityTests
         Assert.Empty(BusinessRules.AlertEmail(smtp, new JObject()));
         Assert.Empty(BusinessRules.AlertEmail(new Settings { AlertsEnabled = false, SmtpUsername = "sender", SmtpPassword = "configured" }, business));
         Assert.Empty(BusinessRules.AlertEmail(new Settings { AlertsEnabled = true }, business));
+        var cloudflare = new Settings { AlertsEnabled = true, CloudflareEmailSendingAccountId = "account", CloudflareEmailSendingApiToken = "token" };
+        Assert.False(cloudflare.SmtpConfigured);
+        Assert.True(cloudflare.ReferralEmailConfigured);
+        Assert.Equal("office@example.invalid", BusinessRules.AlertEmail(cloudflare, business));
+        Assert.Equal("hello@bridgewayrefer.com", cloudflare.ReferralEmailFromAddress);
+        Assert.Equal("sender", smtp.ReferralEmailFromAddress);
+        Assert.Equal("office@example.invalid", BusinessRules.ReferralAlertRecipient(new Settings { AlertsEnabled = true }, business));
+        Assert.Empty(BusinessRules.ReferralAlertRecipient(new Settings { AlertsEnabled = true }, new JObject()));
+        cloudflare.AlertsEnabled = false;
+        Assert.False(cloudflare.ReferralEmailConfigured);
+        Assert.Empty(BusinessRules.ReferralAlertRecipient(cloudflare, business));
+        Assert.Empty(BusinessRules.AlertEmail(cloudflare, business));
     }
     [Fact] public async Task PlatformAdminConsoleRejectsEveryoneButConfiguredAdmins()
     {

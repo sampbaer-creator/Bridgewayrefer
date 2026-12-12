@@ -83,6 +83,10 @@ public sealed class Settings
     public bool IdentityConfigured => TenantId.Length > 0 && ClientId.Length > 0 && ClientSecret.Length > 0;
     public bool SmtpConfigured => AlertsEnabled && SmtpUsername.Length > 0 && (SmtpPassword.Length > 0 || (IdentityConfigured && MicrosoftMailbox.RequiresOAuth(SmtpUsername)));
     public bool EmailDeliveryConfigured => SmtpConfigured || CloudflareEmailSendingConfigured;
+    // Use the existing branded sender for referral notices; no new sender/domain setup is required.
+    public bool ReferralCloudflareConfigured => CloudflareEmailSendingConfigured && !string.IsNullOrWhiteSpace(OnboardingFromAddress);
+    public bool ReferralEmailConfigured => AlertsEnabled && (ReferralCloudflareConfigured || SmtpConfigured);
+    public string ReferralEmailFromAddress => ReferralCloudflareConfigured ? OnboardingFromAddress : SmtpUsername;
     public bool IsPlatformAdmin(string? tenantId, string? oid) =>
         !string.IsNullOrWhiteSpace(oid) && string.Equals(tenantId, TenantId, StringComparison.OrdinalIgnoreCase) &&
         PlatformAdminObjectIds.Contains(oid, StringComparer.OrdinalIgnoreCase);
@@ -151,6 +155,10 @@ public static class BusinessRules
     public static bool SignupPending(Newtonsoft.Json.Linq.JObject? business) =>
         business?.Value<bool?>("customerSignup") == true && business.Value<bool?>("signupCompleted") != true;
 
+    // Queue independently of provider readiness so temporary delivery outages cannot silently lose alerts.
+    public static string ReferralAlertRecipient(Settings settings, Newtonsoft.Json.Linq.JObject? business) =>
+        settings.AlertsEnabled ? business?.Value<string>("alertEmail")?.Trim() ?? "" : "";
+
     public static string AlertEmail(Settings settings, Newtonsoft.Json.Linq.JObject? business) =>
-        settings.SmtpConfigured ? business?.Value<string>("alertEmail")?.Trim() ?? "" : "";
+        settings.ReferralEmailConfigured ? ReferralAlertRecipient(settings, business) : "";
 }

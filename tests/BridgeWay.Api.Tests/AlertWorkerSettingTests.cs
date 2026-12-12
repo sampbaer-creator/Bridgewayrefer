@@ -14,5 +14,6 @@ public class AlertWorkerSettingTests
     {
         var settings = new Settings { AlertsEnabled = true, SmtpUsername = "sender@example.invalid", SmtpPassword = "x", AlertWorkerEnabled = false };
         Assert.True(settings.SmtpConfigured);
+        Assert.True(settings.ReferralEmailConfigured);
     }
 }

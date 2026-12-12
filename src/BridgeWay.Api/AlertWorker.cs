@@ -28,7 +28,7 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
         {
             // Re-read each pass so a business configured in the admin console starts receiving alerts without a restart.
             var businesses = Array.Empty<(string Id, string Recipient)>();
-            if (settings.AlertWorkerEnabled && settings.SmtpConfigured)
+            if (settings.AlertWorkerEnabled && settings.ReferralEmailConfigured)
             {
                 try
                 {
@@ -74,7 +74,9 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
             catch (CosmosException e) when (e.StatusCode is HttpStatusCode.PreconditionFailed or HttpStatusCode.NotFound) { continue; }
             try
             {
-                var message = new MimeMessage(); message.From.Add(MailboxAddress.Parse(settings.SmtpUsername)); message.To.Add(MailboxAddress.Parse(doc.Value<string>("recipient") ?? recipient));
+                var message = new MimeMessage();
+                var fromAddress = businessId == CosmosStore.PlatformPartition ? doc.Value<string>("from") ?? settings.SmtpUsername : settings.ReferralEmailFromAddress;
+                message.From.Add(MailboxAddress.Parse(fromAddress)); message.To.Add(MailboxAddress.Parse(doc.Value<string>("recipient") ?? recipient));
                 message.Subject = "New referral received - Bridgewayrefer";
                 message.MessageId = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(businessId + ":" + id))) + "@" + new Uri(settings.PublicOrigin).Host;
                 message.Body = new TextPart("plain") { Text = "A new referral is waiting in your secure office dashboard.\n\nSign in to review it:\n" + settings.PublicOrigin + "/sign-in\n\nPatient details are available only in the dashboard." };
