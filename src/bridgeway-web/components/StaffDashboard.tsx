@@ -844,14 +844,14 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
             </details>
           {hasFilters && <button type="button" className="secondary v3-clear-filters" onClick={clearFilters}>Clear filters</button>}
         <div className="referrals staff-referrals" id="referrals" aria-busy={refreshing}>
-          {!filtered.length && !error && (inboxView === "list" || refreshing) && <p className="empty" role="status">{
+          {!filtered.length && !error && <p className="empty" role="status">{
             refreshing ? "Loading referrals…" :
             nextCursor ? "No matching referrals on the loaded pages." :
             hasFilters ? "No referrals match these filters." :
             readView === "Unread" ? "You're caught up. No unread referrals." :
             readView === "Read" ? "No read referrals yet." : "No incoming referrals yet."
           }</p>}
-          {inboxView === "board" && (filtered.length > 0 || !refreshing) && <ReferralBoard referrals={filtered} pending={pendingRows}
+          {inboxView === "board" && filtered.length > 0 && <ReferralBoard referrals={filtered} pending={pendingRows}
             onOpen={(referral, trigger) => showHistory(referral.id, trigger)} onMove={moveOnBoard}
             onViewAll={() => { chooseInboxView("list"); setStatusFilter(""); }}
             emptyText={hasFilters ? "No referrals match these filters." : "No new referrals."} />}
