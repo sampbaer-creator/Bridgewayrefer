@@ -43,6 +43,7 @@ async function dashboard(page: Page, withReferral = false, refreshedReport?: Rep
       partnerName: "Meadow Clinic", status: "New", createdAt: "2026-11-19T00:00:00Z", etag: "preview",
     }] : [], limited: false } });
     else if (url.pathname.endsWith("/history")) await route.fulfill({ json: { history: [] } });
+    else if (url.pathname.endsWith("/activity")) await route.fulfill({ json: { activity: [] } });
     else if (url.pathname.endsWith("/doctors")) await route.fulfill({ json: { doctors: [] } });
     else if (url.pathname.endsWith("/partners")) await route.fulfill({ json: { partners: [] } });
     else if (url.pathname.endsWith("/offices")) await route.fulfill({ json: { offices: [] } });

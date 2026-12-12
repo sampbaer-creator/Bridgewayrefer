@@ -150,7 +150,7 @@ test("Settings preserves profile and alert writes and remains admin-only", async
   const staff = await context.newPage();
   await workspace(staff, "Staff");
   await staff.goto("/staff#settings");
-  await expect(staff.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+  await expect(staff.getByRole("heading", { name: "Referrals", exact: true })).toBeVisible();
   await expect(staff.getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
 });
 
