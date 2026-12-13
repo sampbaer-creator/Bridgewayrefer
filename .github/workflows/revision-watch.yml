@@ -1,6 +1,8 @@
 name: Infrastructure watch
 
-# Independent cost and safety watch for production, every 30 minutes. It is separate from deployments and uses its
+# Independent cost and safety watch for production, every 30 minutes. GitHub runs schedules on a best-effort basis and
+# often skips them, so an Azure logic app (watchScheduler in infra/monitoring.bicep) also starts it at :11 and :41
+# through workflow_dispatch; the schedule below stays as a backup. It is separate from deployments and uses its
 # own Azure identity (infra/revision-watch-identity.bicep): Reader on the subscription, permission to stop (never
 # delete or change) revisions of the two production apps, and permission to write its result to the alert log.
 #
@@ -24,6 +26,11 @@ on:
     - cron: '11 1-23/3,2-23/3 * * *'
     - cron: '41 * * * *'
   workflow_dispatch:
+    inputs:
+      probe:
+        description: Probe the public site (wakes the web app if it scaled to zero)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -107,16 +114,21 @@ jobs:
         run: WATCH_REPORT="$RUNNER_TEMP/watch-report.txt" bash scripts/check-infrastructure.sh check
 
       # Every request wakes the web app when it has scaled to zero (about $0.001 per wake at 0.25 vCPU), so the
-      # public probe is scheduled in the first check of every third hour. Server errors in between raise the Azure Monitor
-      # 5xx alerts.
+      # public probe runs only in the first check of every third hour (the '11 */3' schedule, or a dispatch from the
+      # Azure scheduler with probe=true; a manual run probes unless unticked). Server errors in between raise the Azure
+      # Monitor 5xx alerts.
       - name: Probe availability through the public domain
         if: ${{ !cancelled() && steps.busy.outputs.running == '0' }}
         shell: bash
         env:
           WATCH_SCHEDULE: ${{ github.event.schedule }}
+          WATCH_PROBE: ${{ inputs.probe }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch && "$WATCH_SCHEDULE" != '11 */3 * * *' ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then probe_now="${WATCH_PROBE:-true}"
+          elif [[ "$WATCH_SCHEDULE" == '11 */3 * * *' ]]; then probe_now=true
+          else probe_now=false; fi
+          if [[ "$probe_now" != true ]]; then
             echo "Availability probe not scheduled for this run; skipped."; exit 0
           fi
           report="$RUNNER_TEMP/watch-report.txt"
