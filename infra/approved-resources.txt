@@ -1,4 +1,4 @@
-# Approved Azure resources for the whole subscription, checked by scripts/check-infrastructure.sh every 15 minutes.
+# Approved Azure resources for the whole subscription, checked by scripts/check-infrastructure.sh every 30 minutes.
 # <resource group glob>  <resource type>  <maximum count>
 # A resource that matches no line, or more resources of a type than approved, fails the infrastructure watch and
 # emails the owner. Add a line here (in a reviewed pull request) before creating anything new.
@@ -19,6 +19,8 @@ BridgeWay  Microsoft.Insights/dataCollectionRules                 1
 BridgeWay  Microsoft.Insights/actionGroups                        1
 BridgeWay  Microsoft.Insights/metricAlerts                        8
 BridgeWay  Microsoft.Insights/scheduledQueryRules                 1
+# Watch scheduler (infra/monitoring.bicep watchScheduler): starts the infrastructure watch every 30 minutes
+BridgeWay  Microsoft.Logic/workflows                              1
 
 # Staging (infra/staging.bicep; apps scale to zero and exist only while a staging release is tested)
 bw-stage-v3release  Microsoft.App/managedEnvironments                 1

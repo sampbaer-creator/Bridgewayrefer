@@ -14,6 +14,9 @@ targetScope = 'resourceGroup'
 //   Action group email notifications: the first 1,000 per month are free.
 //   Availability web test: only when availabilityUrl is set (paid). Production leaves it empty; the scheduled
 //     GitHub infrastructure watch probes availability at no Azure cost.
+//   Watch scheduler (Consumption logic app): only when watchDispatchToken is set. It starts the GitHub watch every
+//     30 minutes because GitHub's own schedule skips runs under load. About 1,500 runs a month of one built-in
+//     trigger and one built-in HTTP action, inside the free monthly built-in executions of the Consumption plan.
 
 param name string
 param location string
@@ -29,6 +32,11 @@ param dailyQuotaGb string = '0.15'
 param enableOperationsLogAlert bool = true
 @description('Working-set alert threshold per replica in bytes. Default: 85% of a 0.5 GiB replica.')
 param memoryAlertBytes int = 456340275
+@secure()
+@description('Fine-grained GitHub token for the repository below with only "Actions: read and write". When set, a logic app starts the infrastructure watch every 30 minutes. Leave empty to rely on the GitHub schedule alone.')
+param watchDispatchToken string = ''
+@description('Repository (owner/name) whose infrastructure watch the scheduler starts.')
+param watchRepository string = 'sampbaer-creator/Bridgewayrefer'
 
 resource environment 'Microsoft.App/managedEnvironments@2024-03-01' existing = { name: environmentName }
 resource workspace 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
@@ -166,6 +174,59 @@ resource operationsAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = i
     actions: { actionGroups: [alerts.id] }
   }
   dependsOn: [watchTable]
+}
+
+// GitHub runs scheduled workflows on a best-effort basis and skips many of this repository's slots, which raised the
+// silent-watch alert. Azure starts the watch at :11 and :41 instead (the GitHub schedule stays as a backup; the
+// watch's concurrency group keeps runs from overlapping). The first run of every third hour also probes the public
+// site, as the GitHub schedule does. If the token expires or is revoked, runs fail here and the silent-watch alert
+// still fires.
+resource watchScheduler 'Microsoft.Logic/workflows@2019-05-01' = if (!empty(watchDispatchToken)) {
+  name: '${name}-watch-scheduler'
+  location: location
+  properties: {
+    state: 'Enabled'
+    parameters: { githubToken: { value: watchDispatchToken } }
+    definition: {
+      '$schema': 'https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#'
+      contentVersion: '1.0.0.0'
+      parameters: { githubToken: { type: 'securestring' } }
+      triggers: {
+        everyHalfHour: {
+          type: 'Recurrence'
+          recurrence: {
+            frequency: 'Day'
+            interval: 1
+            schedule: { hours: range(0, 24), minutes: [11, 41] }
+          }
+        }
+      }
+      actions: {
+        startWatch: {
+          type: 'Http'
+          inputs: {
+            method: 'POST'
+            uri: 'https://api.github.com/repos/${watchRepository}/actions/workflows/revision-watch.yml/dispatches'
+            headers: {
+              Accept: 'application/vnd.github+json'
+              'X-GitHub-Api-Version': '2022-11-28'
+              'User-Agent': 'bridgeway-watch-scheduler'
+              Authorization: 'Bearer @{parameters(\'githubToken\')}'
+            }
+            body: {
+              ref: 'main'
+              inputs: {
+                probe: '@{if(and(equals(mod(int(formatDateTime(utcNow(), \'HH\')), 3), 0), less(int(formatDateTime(utcNow(), \'mm\')), 30)), \'true\', \'false\')}'
+              }
+            }
+            retryPolicy: { type: 'fixed', count: 3, interval: 'PT1M' }
+          }
+          runtimeConfiguration: { secureData: { properties: ['inputs'] } }
+        }
+      }
+      outputs: {}
+    }
+  }
 }
 
 resource insights 'Microsoft.Insights/components@2020-02-02' = if (!empty(availabilityUrl)) {
