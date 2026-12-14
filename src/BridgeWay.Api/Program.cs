@@ -229,7 +229,7 @@ app.Use(async (context, next) =>
         }
         await next(context);
     }
-    catch (ApiError e) { context.Response.StatusCode = e.Status; await context.Response.WriteAsJsonAsync(new { error = e.Message }); }
+    catch (ApiError e) { context.Response.StatusCode = e.Status; await context.Response.WriteAsJsonAsync(e.DuplicateId is null ? new { error = e.Message } : (object)new { error = e.Message, duplicateId = e.DuplicateId }); }
     catch (BadHttpRequestException e) { context.Response.StatusCode = e.StatusCode; await context.Response.WriteAsJsonAsync(new { error = "Please check the request." }); }
     catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { }
     catch (Exception e)

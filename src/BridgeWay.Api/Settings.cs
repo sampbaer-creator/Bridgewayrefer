@@ -118,9 +118,11 @@ public static class BillingPlans
         : throw new ApiError(400, "Choose a valid monthly plan.");
 }
 
-public sealed class ApiError(int status, string message) : Exception(message)
+public sealed class ApiError(int status, string message, string? duplicateId = null) : Exception(message)
 {
     public int Status { get; } = status;
+    /// <summary>For a 409 from the outreach CRM: the existing contact the new one would duplicate.</summary>
+    public string? DuplicateId { get; } = duplicateId;
 }
 
 public static class BusinessRules

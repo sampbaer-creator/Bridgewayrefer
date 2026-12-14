@@ -1,6 +1,7 @@
 
 "use client";
 import BillingAnomalies from "./BillingAnomalies";
+import AdminOutreach from "./AdminOutreach";
 import PlatformOffices from "./PlatformOffices";
 import SupportInspection from "./SupportInspection";
 import { CountSync, DashboardIndicator, DashboardCount, useCountSync } from "./DashboardMotion";
@@ -8,7 +9,7 @@ import { SessionLoader } from "./SessionLoader";
 import { useSectionExit } from "../lib/section-exit";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, Check, ClipboardList, CreditCard, DollarSign, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
+import { Handshake, Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, Check, ClipboardList, CreditCard, DollarSign, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
 import AdminOnboarding from "./AdminOnboarding";
 import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
 import AuthSlab from "./AuthSlab";
@@ -30,7 +31,7 @@ type AdminCard = { retired?: boolean; id: string; label: string; partnerId: stri
 type Detail = { lastTestReferral?: { id: string; createdAt: string; status: string; cardId: string; partnerId: string; officeId: string } | null; business: BusinessSummary; cards: AdminCard[]; partners: { id: string; name: string; active: boolean; etag?: string }[]; offices: { id: string; name: string; logoUrl?: string; active: boolean; etag?: string }[]; members: { id: string; etag: string; email: string; role: string }[]; invitations: { id: string; etag: string; email: string; role: string; expiresAt: string }[] };
 
 const adminIcons = {
-  offices: Building2, businesses: Building2, cards: CreditCard, website: Activity, financial: DollarSign, requests: Inbox, onboarding: UserPlus };
+  offices: Building2, businesses: Building2, cards: CreditCard, website: Activity, outreach: Handshake, requests: Inbox, onboarding: UserPlus };
 type WalkthroughRequest = { id: string; contacted: boolean; name: string; email: string; businessName: string; phone?: string; notes?: string; createdAt: string };
 
 const paid = ["active", "trialing", "past_due"];
@@ -90,13 +91,13 @@ function sumRevenue(values: (number | undefined | null)[]) {
     ? null : values.reduce<number>((total, value) => total + (value ?? 0), 0);
 }
 
-const adminTabs = ["businesses", "offices", "cards", "website", "financial", "requests", "onboarding"] as const;
+const adminTabs = ["businesses", "offices", "cards", "website", "outreach", "requests", "onboarding"] as const;
 const workspaceViews = ["cards", "offices", "partners", "inspection", "patient", "settings", "people", "activity"] as const;
 type AdminTab = typeof adminTabs[number];
 type WorkspaceView = typeof workspaceViews[number];
 type AdminRoute = { tab: AdminTab; selected?: string; view?: WorkspaceView };
 
-/** Admin sections and workspace panels are addressable: #financial, #workspace/<id>/patient. */
+/** Admin sections and workspace panels are addressable: #outreach, #workspace/<id>/patient. The old #financial opens Outreach. */
 function parseAdminRoute(hash: string): AdminRoute {
   const parts = hash.replace(/^#/, "").split("/").map(part => { try { return decodeURIComponent(part); } catch { return ""; } });
   if (parts[0] === "workspace" && parts[1]) {
@@ -104,6 +105,7 @@ function parseAdminRoute(hash: string): AdminRoute {
     return { tab: "cards", selected: parts[1], view };
   }
   if (parts[0] === "create" || parts[0] === "signup") return { tab: "onboarding" };
+  if (parts[0] === "financial") return { tab: "outreach" };
   return { tab: (adminTabs as readonly string[]).includes(parts[0]) ? parts[0] as AdminTab : "businesses" };
 }
 function formatAdminRoute(tab: AdminTab, selected: string, view: WorkspaceView) {
@@ -495,7 +497,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
   }
 
   // Every number on the open tab counts up together once its data has loaded.
-  const counts = useCountSync(tab === "financial" ? stripeFinance !== null : totals !== null, tab);
+  const counts = useCountSync(tab === "outreach" ? stripeFinance !== null : totals !== null, tab);
   const adminProviders = <div className="bw-auth-providers"><ProviderButton provider="microsoft" admin /><GoogleSignIn admin outlined /></div>;
   if (state === "signin") return <AuthSlab label="Platform admin sign-in" badge="Platform admin" pane={{
     title: "Platform admin sign-in",
@@ -531,8 +533,8 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
   const visibleRequests = requests?.filter(request =>
     (!requestStatus || request.contacted === (requestStatus === "contacted")) &&
     [request.name, request.businessName, request.email].some(value => value.toLowerCase().includes(requestQuery.trim().toLowerCase())));
-  const sectionTitle = { businesses: "Businesses", offices: "Offices", cards: b?.name ?? "NFC cards", website: "Website status", financial: "Financial overview", requests: "Walkthrough requests", onboarding: "Setup links" }[shownTab];
-  const isMobileOverflowSection = !(["businesses", "cards", "requests", "financial"] as readonly string[]).includes(tab);
+  const sectionTitle = { businesses: "Businesses", offices: "Offices", cards: b?.name ?? "NFC cards", website: "Website status", outreach: "Outreach and revenue", requests: "Walkthrough requests", onboarding: "Setup links" }[shownTab];
+  const isMobileOverflowSection = !(["businesses", "cards", "requests", "outreach"] as readonly string[]).includes(tab);
   const query = search.trim().toLowerCase();
   const billingLabel = (business: BusinessSummary) => business.billingExempt ? "Exempt" : business.billingStatus === "not_configured" ? "Not configured" : (business.billingStatus ?? "Unknown").replaceAll("_", " ");
   const shownBusinesses = businesses.filter(business =>
@@ -582,7 +584,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       <div className="admin-navigation" id="admin-navigation">
       {([
         { label: "Workspaces", items: [["businesses", "Businesses"], ["offices", "Offices"], ["cards", "NFC cards"], ["onboarding", "Setup links"]] },
-        { label: "Platform", items: [["website", "Website status"], ["financial", "Financial"], ["requests", "Walkthrough requests"]] },
+        { label: "Platform", items: [["website", "Website status"], ["outreach", "Outreach"], ["requests", "Walkthrough requests"]] },
       ] as const).map(group => <div className="admin-nav-group" key={group.label}>
         <p>{group.label}</p>
         {group.items.map(([key, label]) => {
@@ -600,7 +602,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
         ["businesses", "Business", Building2],
         ["cards", "Cards", CreditCard],
         ["requests", "Requests", Inbox],
-        ["financial", "Financial", DollarSign],
+        ["outreach", "Outreach", Handshake],
       ] as const).map(([key, label, Icon]) => <button type="button" key={key} aria-current={tab === key ? "page" : undefined}
         onClick={() => navigateAdminTab(key)}>{tab === key && <DashboardIndicator group="platform-dock" />}<Icon size={20} aria-hidden="true" /><span>{label}</span></button>)}
       <button type="button" aria-haspopup="dialog" aria-expanded={moreSectionsOpen} aria-current={isMobileOverflowSection ? "page" : undefined}
@@ -711,8 +713,11 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
           {businesses.find(business => business.businessId === item.businessId)?.name ?? "Workspace"} · {item.failedNotifications} failed
         </li>)}</ul>}
     </section>}
-    {shownTab === "financial" && <BillingAnomalies />}
-    {shownTab === "financial" && !!stripeFinance?.quantityReview?.length && <section className="card" aria-labelledby="billing-review-title">
+    {shownTab === "outreach" && <AdminOutreach businesses={businesses.filter(business => !business.archived)} subscriptions={stripeFinance?.subscriptions ?? []}
+      stripeConnected={Boolean(stripeFinance?.connected)}
+      onOpenBusiness={businessId => { setSelected(businessId); setWorkspaceView("cards"); navigateAdminTab("cards"); }} />}
+    {shownTab === "outreach" && <BillingAnomalies />}
+    {shownTab === "outreach" && !!stripeFinance?.quantityReview?.length && <section className="card" aria-labelledby="billing-review-title">
       <h2 id="billing-review-title">Billing quantity review</h2>
       <p>These differences are for review. Active offices may have billing exceptions.</p>
       <div className="table-scroll"><table className="office-table">
@@ -757,7 +762,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
       </tbody></table></div>
     </section>}
 
-    {shownTab === "financial" && <section className="admin-finance" aria-label="Financial overview">
+    {shownTab === "outreach" && <section className="admin-finance" aria-label="Financial overview">
       <div className="admin-finance-intro"><div><p className="eyebrow">REVENUE SNAPSHOT</p><h2>Subscription performance</h2><p className="muted">Recurring revenue and subscription status.</p></div><span className="admin-finance-updated">{stripeFinance?.connected ? `Stripe ${stripeFinance.mode}` : `${businesses.length} workspaces tracked`}</span></div>
       <dl className="admin-finance-metrics">
         <div className="admin-finance-primary"><DollarSign size={21} aria-hidden="true" /><dt>Active MRR</dt><dd><Revenue value={reportedActiveMrr} /><small>per month · {revenueSource}</small></dd></div>
@@ -828,7 +833,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
                 </button>
               </li>)}</ul>
             </details>}
-            <button type="button" onClick={() => navigateAdminTab("financial")}>
+            <button type="button" onClick={() => navigateAdminTab("outreach")}>
               <span>Past-due billing</span><strong>{pipeline[2].count} →</strong>
             </button>
             <button type="button" onClick={() => navigateAdminTab("requests")}>

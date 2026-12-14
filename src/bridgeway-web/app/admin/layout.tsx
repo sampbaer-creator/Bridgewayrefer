@@ -1,5 +1,6 @@
 import "../workspace-phase-one.css";
 import "./platform-console.css";
+import "./outreach.css";
 import "../dashboard-classic.css";
 import type { ReactNode } from "react";
 import MotionProvider from "../../components/MotionProvider";

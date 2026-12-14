@@ -233,6 +233,7 @@ public static class AdminEndpoints
         });
 
         SupportAccess.Map(admin);
+        CrmEndpoints.Map(admin);
 
         admin.MapGet("/businesses/{businessId}", async (string businessId, CosmosStore store, CancellationToken ct) =>
         {
