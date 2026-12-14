@@ -460,7 +460,7 @@ function ContactDialog({ contact, contacts, businesses, billing, busy, stripeCon
           <div className="crm-timeline-head"><h3 id={`crm-tl-${contact.id}`}>Activity</h3>
             <div className="crm-view-toggle" role="group" aria-label="Activity filter">{(["all", "contact", "history"] as const).map(t => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{t === "all" ? "All" : t === "contact" ? "Contact log" : "History"}</button>)}</div>
           </div>
-          <form className="crm-note" onSubmit={async (event: FormEvent) => { event.preventDefault(); if (!note.trim()) return; if (await onNote(note.trim())) setNote(""); }}>
+          <form className="crm-note" onSubmit={async (event: FormEvent) => { event.preventDefault(); if (!note.trim()) return; if (await onNote(note.trim())) { setNote(""); loadActivity(); } }}>
             <label className="sr-only" htmlFor={`crm-note-${contact.id}`}>Add a note</label>
             <textarea id={`crm-note-${contact.id}`} rows={2} maxLength={2000} placeholder="Add a note" value={note} onChange={e => setNote(e.target.value)} />
             <button type="submit" className="secondary" disabled={busy || !note.trim()}>Add note</button>

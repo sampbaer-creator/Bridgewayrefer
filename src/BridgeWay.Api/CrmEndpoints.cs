@@ -81,7 +81,8 @@ public static class CrmEndpoints
         return text;
     }
 
-    static object View(JObject c) => new
+    /// <summary>Plain CLR values only: Results.Ok uses System.Text.Json, which cannot serialize Newtonsoft tokens.</summary>
+    static object View(JObject c, string? suggestedBusinessId = null) => new
     {
         id = c.Value<string>("id"),
         kind = c.Value<string>("kind"),
@@ -92,7 +93,7 @@ public static class CrmEndpoints
         phone = c.Value<string>("phone") ?? "",
         website = c.Value<string>("website") ?? "",
         owner = c.Value<string>("owner") ?? "",
-        tags = c["tags"] as JArray ?? new JArray(),
+        tags = (c["tags"] as JArray)?.Select(t => t.ToString()).ToArray() ?? [],
         stage = c.Value<string>("stage"),
         lostReason = c.Value<string>("lostReason"),
         businessId = c.Value<string>("businessId_link"),
@@ -105,6 +106,7 @@ public static class CrmEndpoints
         createdAt = c.Value<string>("createdAt"),
         updatedAt = c.Value<string>("updatedAt"),
         etag = c.Value<string>("_etag"),
+        suggestedBusinessId,
     };
 
     static JObject NewContact(CosmosStore store, CrmContactInput data, string actorName, string source)
@@ -233,7 +235,7 @@ public static class CrmEndpoints
             return Results.Ok(new
             {
                 contacts = contacts.OrderByDescending(c => c.Value<string>("updatedAt"), StringComparer.Ordinal)
-                    .Select(c => { var view = JObject.FromObject(View(c)); view["suggestedBusinessId"] = Suggest(c); return view; }),
+                    .Select(c => View(c, Suggest(c))),
             });
         });
 
@@ -324,15 +326,19 @@ public static class CrmEndpoints
         crm.MapDelete("/contacts/{id}", async (string id, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
         {
             store.UseBusiness(CosmosStore.PlatformPartition);
-            var contact = await store.Read(id, ct);
-            if (contact?.Value<string>("type") != "crm-contact") return Results.NoContent();
-            var batch = store.Operations.CreateTransactionalBatch(store.BusinessKey).DeleteItem(id);
-            foreach (var key in Keys(contact)) batch.DeleteItem(KeyId(key));
-            using var result = await batch.ExecuteAsync(ct);
-            if (!result.IsSuccessStatusCode)
+            JObject? contact = null;
+            // Delete the contact with its current keys, guarded by its etag. A concurrent edit changes the keys,
+            // so re-read and retry rather than leave a key document pointing at a deleted contact.
+            for (var attempt = 0; ; attempt++)
             {
-                // A key document may already be gone; delete the contact alone.
-                await store.Operations.DeleteItemAsync<JObject>(id, store.BusinessKey, cancellationToken: ct);
+                contact = await store.Read(id, ct);
+                if (contact?.Value<string>("type") != "crm-contact") return Results.NoContent();
+                var batch = store.Operations.CreateTransactionalBatch(store.BusinessKey)
+                    .DeleteItem(id, new TransactionalBatchItemRequestOptions { IfMatchEtag = contact.Value<string>("_etag") });
+                foreach (var key in Keys(contact)) batch.DeleteItem(KeyId(key));
+                using var result = await batch.ExecuteAsync(ct);
+                if (result.IsSuccessStatusCode) break;
+                if (attempt == 2) throw new ApiError(409, "This contact changed. Refresh and try again.");
             }
             if (contact.Value<string>("demoRequestId") is { } requestId)
             {
