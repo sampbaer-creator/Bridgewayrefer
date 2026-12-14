@@ -93,7 +93,8 @@ resource metrics 'Microsoft.Insights/metricAlerts@2018-03-01' = [for rule in met
     scopes: [rule.id]
     evaluationFrequency: 'PT5M'
     windowSize: 'PT15M'
-    autoMitigate: true
+    autoMitigate: false
+    muteActionsDuration: 'PT24H'
     criteria: {
       'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
       allOf: [{
@@ -160,7 +161,8 @@ resource operationsAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = i
     scopes: [workspace.id]
     evaluationFrequency: 'PT15M'
     windowSize: 'PT6H'
-    autoMitigate: true
+    autoMitigate: false
+    muteActionsDuration: 'PT24H'
     skipQueryValidation: true
     criteria: {
       allOf: [{
