@@ -60,10 +60,10 @@ for (const width of [320, 390, 768]) {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     for (const [label, heading] of [
       ["Offices", "Offices"], ["NFC cards", "NFC cards"], ["Setup links", "Setup links"],
-      ["Website status", "Website status"], ["Financial", "Financial overview"], ["Walkthrough requests", "Walkthrough requests"],
+      ["Website status", "Website status"], ["Outreach", "Outreach and revenue"], ["Walkthrough requests", "Walkthrough requests"],
       ["Businesses", "Businesses"],
     ]) {
-      const phoneLabel = ({ "NFC cards": "Cards", "Walkthrough requests": "Requests", Businesses: "Business", Financial: "Financial" } as Record<string, string>)[label];
+      const phoneLabel = ({ "NFC cards": "Cards", "Walkthrough requests": "Requests", Businesses: "Business", Outreach: "Outreach" } as Record<string, string>)[label];
       if (phoneLabel) {
         await navigation.getByRole("button", { name: phoneLabel, exact: true }).click();
       } else {

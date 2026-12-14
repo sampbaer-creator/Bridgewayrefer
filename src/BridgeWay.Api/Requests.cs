@@ -83,3 +83,8 @@ public sealed record PatientFormDesign(string? Template = null, string? Headline
         return string.IsNullOrEmpty(cleaned) ? null : cleaned;
     }
 }
+
+public sealed record CrmContactInput(string Kind, string? Name, string? Organization, string? Role, string? Email, string? Phone, string? Website, string? Owner, List<string>? Tags, string? Notes);
+public sealed record CrmContactUpdate(string Etag, string? Name = null, string? Organization = null, string? Role = null, string? Email = null, string? Phone = null, string? Website = null, string? Owner = null, List<string>? Tags = null, string? Notes = null, string? Stage = null, string? LostReason = null, string? BusinessId = null);
+public sealed record CrmImport(List<CrmContactInput>? Contacts);
+public sealed record CrmActivityCreate(string ClientId, string Kind, string? Outcome, string? Body, string? OccurredAt, string Etag);

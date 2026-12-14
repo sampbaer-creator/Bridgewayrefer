@@ -89,6 +89,9 @@ public sealed class CosmosStore(CosmosClient client, IConfiguration config, Sett
     public Task<List<JObject>> ReferralActivity(string referralId, CancellationToken ct) => Collect(Operations,
         new QueryDefinition("SELECT TOP 500 c.id, c.kind, c.outcome, c.body, c.actor, c.occurredAt, c.createdAt FROM c WHERE c.businessId = @business AND c.type = 'referral-activity' AND c.referralId = @referral ORDER BY c.occurredAt DESC")
             .WithParameter("@business", BusinessId).WithParameter("@referral", referralId), BusinessKey, 500, ct);
+    public Task<List<JObject>> CrmActivity(string contactId, CancellationToken ct) => Collect(Operations,
+        new QueryDefinition("SELECT TOP 500 * FROM c WHERE c.businessId = @business AND c.type = 'crm-activity' AND c.contactId = @contact ORDER BY c.occurredAt DESC")
+            .WithParameter("@business", BusinessId).WithParameter("@contact", contactId), BusinessKey, null, ct);
     public Task<List<JObject>> TestReferrals(CancellationToken ct = default) => Collect(Operations,
         new QueryDefinition("SELECT TOP 201 * FROM c WHERE c.businessId = @business AND c.type = 'referral' AND c.isTest = true ORDER BY c.createdAt DESC")
             .WithParameter("@business", BusinessId), BusinessKey, 201, ct);
