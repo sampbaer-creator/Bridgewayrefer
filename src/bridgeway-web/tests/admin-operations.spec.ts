@@ -63,7 +63,7 @@ for (const amount of [undefined, 0, 50]) {
         } });
     });
     await page.goto("/admin");
-    await page.getByRole("button", { name: "Financial", exact: true }).click();
+    await page.getByRole("button", { name: "Outreach", exact: true }).click();
     await expect(page.locator(".admin-finance-primary dd")).toContainText(amount === undefined ? "Unavailable" : `$${amount}`);
   });
 }
@@ -84,7 +84,7 @@ test("financial anomalies load on demand and retry without exposing Stripe ident
       { connected: false } });
   });
   await page.goto("/admin");
-  await page.getByRole("navigation", { name: "Admin sections", exact: true }).getByRole("button", { name: "Financial", exact: true }).click();
+  await page.getByRole("navigation", { name: "Admin sections", exact: true }).getByRole("button", { name: "Outreach", exact: true }).click();
   expect(requests).toBe(0);
   await page.getByText("Stripe events needing review", { exact: true }).click();
   const error = page.getByRole("alert").filter({ hasText: "Billing events are unavailable." });

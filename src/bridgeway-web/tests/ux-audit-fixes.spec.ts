@@ -306,10 +306,10 @@ test.describe("platform admin", () => {
     await admin(page);
     await page.goto("/admin");
     const rail = page.locator(".admin-nav-group");
-    await rail.getByRole("button", { name: "Financial", exact: true }).click();
-    await expect(page).toHaveURL(/\/admin#financial$/);
+    await rail.getByRole("button", { name: "Outreach", exact: true }).click();
+    await expect(page).toHaveURL(/\/admin#outreach$/);
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Financial overview", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Outreach and revenue", level: 1 })).toBeVisible();
 
     await rail.getByRole("button", { name: "Businesses", exact: true }).click();
     await page.getByRole("button", { name: "Fictional Dental Studio", exact: true }).first().click();
@@ -380,7 +380,7 @@ test.describe("platform admin", () => {
   test("BW-11/06: the admin sign-in screen matches staff provider buttons and returns to the section", async ({ page }) => {
     let signedOut = true;
     await admin(page, { signedOut: () => signedOut });
-    await page.goto("/admin#financial");
+    await page.goto("/admin#outreach");
     await expect(page.getByRole("heading", { name: "Platform admin sign-in" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
     const microsoft = page.getByRole("link", { name: "Sign in with Microsoft" });
@@ -393,7 +393,7 @@ test.describe("platform admin", () => {
     expect(second.y).toBeGreaterThan(first.y + first.height);
     signedOut = false;
     await page.goto("/admin");
-    await expect(page).toHaveURL(/\/admin#financial$/);
-    await expect(page.getByRole("heading", { name: "Financial overview", level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin#outreach$/);
+    await expect(page.getByRole("heading", { name: "Outreach and revenue", level: 1 })).toBeVisible();
   });
 });

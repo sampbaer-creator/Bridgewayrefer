@@ -116,7 +116,7 @@ export default function AdminOutreach({ businesses, subscriptions, stripeConnect
   const opener = useRef<HTMLElement | null>(null);
 
   const load = useCallback(async () => {
-    try { setContacts((await api<{ contacts: CrmContact[] }>("/api/admin/crm")).contacts); setError(""); }
+    try { setContacts((await api<{ contacts?: CrmContact[] }>("/api/admin/crm")).contacts ?? []); setError(""); }
     catch (e) { setError(e instanceof Error ? e.message : "Outreach could not be loaded."); }
   }, []);
   useEffect(() => { void load(); }, [load]);

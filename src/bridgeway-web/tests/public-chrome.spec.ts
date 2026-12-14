@@ -72,7 +72,7 @@ test("platform dock keeps its selection marker and stays a plain bar", async ({ 
   await page.goto("/admin");
   const dock = page.getByRole("navigation", { name: "Primary admin sections" });
   const businesses = dock.getByRole("button", { name: "Business", exact: true });
-  const finance = dock.getByRole("button", { name: "Financial" });
+  const finance = dock.getByRole("button", { name: "Outreach" });
   await expect(businesses).toHaveAttribute("aria-current", "page");
   await expect(businesses.locator(".bw-dashboard-indicator")).toHaveCount(1);
   await finance.click();
