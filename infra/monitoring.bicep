@@ -8,7 +8,7 @@ targetScope = 'resourceGroup'
 //     (plus 1 when the optional availability test is enabled).
 //   One log alert at a 15-minute frequency: $0.50 per month (enableOperationsLogAlert). It emails the owner when an
 //     email notification fails every delivery attempt, when the 30-minute infrastructure watch reports a failure or
-//     stops an abandoned revision, and when the watch has not reported for 120 minutes.
+//     stops an abandoned revision, and when the watch has not reported for 6 hours (GitHub runs scheduled jobs late).
 //   Data collection rule and custom table for the watch results: no charge; the few kilobytes a day they ingest are
 //     part of the free 5 GB.
 //   Action group email notifications: the first 1,000 per month are free.
@@ -93,7 +93,8 @@ resource metrics 'Microsoft.Insights/metricAlerts@2018-03-01' = [for rule in met
     scopes: [rule.id]
     evaluationFrequency: 'PT5M'
     windowSize: 'PT15M'
-    autoMitigate: true
+    autoMitigate: false
+    muteActionsDuration: 'PT24H'
     criteria: {
       'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
       allOf: [{
@@ -145,7 +146,7 @@ resource watchRule 'Microsoft.Insights/dataCollectionRules@2023-03-11' = {
 var operationsQuery = '''
 let emails = union isfuzzy=true (datatable(Detail: string)[]), (ContainerAppConsoleLogs | where TimeGenerated > ago(20m) and Log has "BridgeWayNotificationExhausted" | project Detail = "An email notification failed every delivery attempt (check the referral alerts in the staff dashboard)");
 let watch = BridgeWayWatch_CL | where TimeGenerated > ago(20m) and Status in ("failed", "remediated") | project Detail = strcat("Infrastructure watch ", Status, ": ", Detail, " ", RunUrl);
-let silent = BridgeWayWatch_CL | where TimeGenerated > ago(120m) | summarize Reports = count() | where Reports == 0 | project Detail = "The 30-minute infrastructure watch has not reported for 120 minutes (GitHub workflow disabled, failing to sign in, or GitHub unavailable)";
+let silent = BridgeWayWatch_CL | where TimeGenerated > ago(6h) | summarize Reports = count() | where Reports == 0 | project Detail = "The infrastructure watch has not reported for 6 hours (GitHub workflow disabled, failing to sign in, or GitHub unavailable)";
 union emails, watch, silent
 '''
 resource operationsAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = if (enableOperationsLogAlert) {
@@ -159,8 +160,9 @@ resource operationsAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = i
     severity: 2
     scopes: [workspace.id]
     evaluationFrequency: 'PT15M'
-    windowSize: 'PT2H'
-    autoMitigate: true
+    windowSize: 'PT6H'
+    autoMitigate: false
+    muteActionsDuration: 'PT24H'
     skipQueryValidation: true
     criteria: {
       allOf: [{
