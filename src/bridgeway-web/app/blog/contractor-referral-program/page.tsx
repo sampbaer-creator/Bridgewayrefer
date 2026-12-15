@@ -4,7 +4,7 @@ import JsonLd from "../../../components/JsonLd";
 
 const title = "How to Run a Contractor Referral Program You Can Actually Track";
 const description = "Set up a referral program with realtors, suppliers and other trades, track which partner sent each job, and follow up before the lead goes cold.";
-export const metadata = pageMetadata(title, description, "/blog/contractor-referral-program", { type: "article" });
+export const metadata = pageMetadata("How to Run a Trackable Contractor Referral Program", description, "/blog/contractor-referral-program", { type: "article" });
 
 export default function Page() {
   return <main className="bw-page" id="main-content"><PagePhoto photo="bridge-article-lift" /><article className="bw-doc">
@@ -27,6 +27,7 @@ export default function Page() {
       <li>Time to first contact</li>
       <li>Referrals that became quoted or completed jobs</li>
     </ul>
+    <p>Review these numbers once a month. Thank your top partners, and check in with any who have gone quiet.</p>
     <p>See how <a href="/industries/trades">BridgeWay Refer works for contractors</a>.</p>
   </article></main>;
 }

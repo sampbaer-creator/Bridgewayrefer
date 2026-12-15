@@ -10,8 +10,8 @@ import { cardMaterials } from "../../../lib/card-materials";
 import styles from "../../../components/ProductPages.module.css";
 
 export const metadata = pageMetadata(
-  "Personalized NFC Referral Cards in Metal and Wood",
-  "Personalized NFC referral cards with your business logo, in brushed metal or natural wood. Each card is tied to a referring partner and opens your referral form with a tap.",
+  "NFC Referral Cards in Metal and Wood",
+  "Personalized NFC referral cards with your logo, in brushed metal or natural wood. Each card is tied to one partner and opens your referral form with a tap.",
   "/how-it-works/nfc-cards",
 );
 

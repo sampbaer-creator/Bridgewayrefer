@@ -5,7 +5,7 @@ import { pageMetadata, breadcrumbJsonLd } from "../../lib/seo";
 import BridgeHero from "../../components/BridgeHero";
 import JsonLd from "../../components/JsonLd";
 
-export const metadata = pageMetadata("Referring Office Tracking for Dental and Orthodontic Practices", "Track which referring offices send patients, spot offices that have gone quiet, and make sure every referred patient gets a call back.", "/referring-office-tracking", { absoluteTitle: true });
+export const metadata = pageMetadata("Referring Office Tracking for Dental & Ortho Practices", "Track which referring offices send patients, spot offices that have gone quiet, and make sure every referred patient gets a call back.", "/referring-office-tracking", { absoluteTitle: true });
 
 export default function Page() {
   return <main className="bw-page" id="main-content">

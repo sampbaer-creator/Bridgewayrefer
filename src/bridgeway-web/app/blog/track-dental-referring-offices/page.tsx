@@ -4,7 +4,7 @@ import JsonLd from "../../../components/JsonLd";
 
 const title = "How to Track Referrals From Referring Dental Offices";
 const description = "A practical system for tracking which referring dentists send patients, following up fast, and noticing when an office goes quiet.";
-export const metadata = pageMetadata(title, description, "/blog/track-dental-referring-offices", { type: "article" });
+export const metadata = pageMetadata("How to Track Referrals From Dental Offices", description, "/blog/track-dental-referring-offices", { type: "article" });
 
 export default function Page() {
   return <main className="bw-page" id="main-content"><PagePhoto photo="bridge-article-night" /><article className="bw-doc">

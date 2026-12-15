@@ -24,6 +24,12 @@ export default function Page() {
         <thead><tr><th scope="col">What matters</th><th scope="col">Spreadsheet</th><th scope="col">BridgeWay Refer</th></tr></thead>
         <tbody>{rows.map(([label, sheet, bridgeway]) => <tr key={label}><th scope="row">{label}</th><td data-label="Spreadsheet">{sheet}</td><td data-label="BridgeWay Refer">{bridgeway}</td></tr>)}</tbody>
       </table></div>
+      <h2>When a spreadsheet is enough</h2>
+      <p>If you get a few referrals a month and one person handles them all, a spreadsheet works. It is free, and everyone knows how to use it.</p>
+      <h2>Signs you have outgrown it</h2>
+      <p>Things change when more people share the file. Rows get missed. Nobody is sure who owns a follow-up. The referral source is blank because no one asked. Monthly partner reports take an afternoon to build.</p>
+      <p>BridgeWay Refer fixes those gaps. The card records the partner when it is tapped. Each request is assigned to a named person with a due date. Overdue follow-ups are flagged, and partner reports are ready each month.</p>
+      <p><a href="/how-it-works">See how BridgeWay Refer works</a>.</p>
     </article>
   </main>;
 }

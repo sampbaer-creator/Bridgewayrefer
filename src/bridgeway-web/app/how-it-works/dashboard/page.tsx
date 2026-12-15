@@ -8,8 +8,8 @@ import WalkthroughLink from "../../../components/WalkthroughLink";
 import styles from "../../../components/ProductPages.module.css";
 
 export const metadata = pageMetadata(
-  "Referral Tracking Dashboard: Interactive Demo",
-  "Try the BridgeWay Refer referral management dashboard with sample data: referral submissions, card opens, completed referrals, referring partner analytics and follow-up queues.",
+  "Referral Tracking Dashboard Demo",
+  "Try the referral management dashboard with sample data: submissions, card opens, completed referrals, partner analytics and follow-up queues.",
   "/how-it-works/dashboard",
 );
 
