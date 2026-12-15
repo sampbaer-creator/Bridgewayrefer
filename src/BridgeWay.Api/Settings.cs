@@ -31,6 +31,7 @@ public sealed class Settings
     /// Defaults to true so existing deployments are unchanged.
     /// </summary>
     public bool AlertWorkerEnabled { get; set; } = true;
+    public bool ReferralAlertsExternalWorker { get; set; }
     public string SmtpHost { get; set; } = "smtp.gmail.com";
     public int SmtpPort { get; set; } = 465;
     public string SmtpUsername { get; set; } = "";
@@ -161,8 +162,13 @@ public static class BusinessRules
 
     // Queue a notification even if the transport is temporarily unconfigured.
     // An empty recipient or the global alert switch still disables notifications.
-    public static string ReferralAlertRecipient(Settings settings, Newtonsoft.Json.Linq.JObject? business) =>
-        settings.AlertsEnabled ? business?.Value<string>("alertEmail")?.Trim() ?? "" : "";
+    public static string ReferralAlertRecipient(Settings settings, Newtonsoft.Json.Linq.JObject? business,
+        Newtonsoft.Json.Linq.JObject? office = null)
+    {
+        if (!settings.AlertsEnabled) return "";
+        var officeEmail = office?.Value<string>("type") == "office" ? office.Value<string>("alertEmail")?.Trim() : null;
+        return !string.IsNullOrEmpty(officeEmail) ? officeEmail : business?.Value<string>("alertEmail")?.Trim() ?? "";
+    }
 
     public static string AlertEmail(Settings settings, Newtonsoft.Json.Linq.JObject? business) =>
         settings.ReferralEmailConfigured ? ReferralAlertRecipient(settings, business) : "";

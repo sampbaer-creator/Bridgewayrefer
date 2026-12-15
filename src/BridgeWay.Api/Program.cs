@@ -13,7 +13,9 @@ using Microsoft.Azure.Cosmos;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.AspNetCore.HttpOverrides;
 
-var builder = WebApplication.CreateBuilder(args);
+const string alertJobArgument = "--deliver-referral-alerts";
+var alertJob = args.Contains(alertJobArgument, StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(arg => arg != alertJobArgument).ToArray());
 var settings = new Settings();
 builder.Configuration.GetSection("BridgeWay").Bind(settings); // Preserve existing deployment settings.
 builder.Configuration.GetSection("Bridgewayrefer").Bind(settings);
@@ -24,8 +26,8 @@ if (settings.RequireStripeTestMode && (!settings.AllowStripeTestMode || !StripeB
 if (settings.BusinessId.Length > 0 && !Regex.IsMatch(settings.BusinessId, @"\A[A-Za-z0-9_-]{1,80}\z")) throw new InvalidOperationException("BusinessId contains invalid characters.");
 if (!Uri.TryCreate(settings.PublicOrigin, UriKind.Absolute, out var origin) || origin.AbsolutePath != "/" || origin.Query.Length > 0 || origin.Fragment.Length > 0 || origin.UserInfo.Length > 0) throw new InvalidOperationException("PublicOrigin must be an origin without a path.");
 if (production && origin.Scheme != "https") throw new InvalidOperationException("Production requires an HTTPS PublicOrigin.");
-if (production && !settings.IdentityConfigured) throw new InvalidOperationException("Production requires Bridgewayrefer:TenantId, ClientId and ClientSecret for staff sign-in.");
-if (production && settings.PlatformAdminObjectIds.Length == 0) throw new InvalidOperationException("Set Bridgewayrefer:PlatformAdminObjectIds:0 to your Entra object ID so someone can reach /admin.");
+if (production && !alertJob && !settings.IdentityConfigured) throw new InvalidOperationException("Production requires Bridgewayrefer:TenantId, ClientId and ClientSecret for staff sign-in.");
+if (production && !alertJob && settings.PlatformAdminObjectIds.Length == 0) throw new InvalidOperationException("Set Bridgewayrefer:PlatformAdminObjectIds:0 to your Entra object ID so someone can reach /admin.");
 var cosmosDatabase = builder.Configuration["Cosmos:Database"];
 if (string.IsNullOrWhiteSpace(cosmosDatabase))
 {
@@ -60,7 +62,7 @@ if (!string.IsNullOrWhiteSpace(keyVaultKey))
     if (!Uri.TryCreate(keyVaultKey, UriKind.Absolute, out var keyUri) || keyUri.Scheme != "https") throw new InvalidOperationException("DataProtection:KeyVaultKeyUri must be an HTTPS Key Vault key identifier.");
     dataProtection.ProtectKeysWithAzureKeyVault(keyUri, new DefaultAzureCredential());
 }
-else if (production) throw new InvalidOperationException("Set DataProtection:KeyVaultKeyUri so the cookie key ring stored in Cosmos is encrypted at rest.");
+else if (production && (!alertJob || settings.SmtpConfigured)) throw new InvalidOperationException("Set DataProtection:KeyVaultKeyUri so the cookie key ring stored in Cosmos is encrypted at rest.");
 builder.Services.AddOptions<KeyManagementOptions>().Configure<IXmlRepository>((options, repository) => options.XmlRepository = repository);
 builder.Services.AddScoped<BusinessContext>();
 builder.Services.AddScoped<CosmosStore>();
@@ -75,7 +77,19 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
     foreach (var proxy in trustedProxies) options.KnownProxies.Add(proxy);
 });
-builder.Services.AddHostedService<AlertWorker>();
+builder.Services.AddSingleton<AlertWorker>();
+if (alertJob)
+{
+    if (!bool.TryParse(builder.Configuration["AlertDelivery:LiveBilling"], out var liveBilling))
+        throw new InvalidOperationException("Set AlertDelivery:LiveBilling explicitly for the referral alert job.");
+    if (!settings.ReferralEmailConfigured)
+        throw new InvalidOperationException("Configure referral email delivery before running the referral alert job.");
+    await using var jobApp = builder.Build();
+    using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(4));
+    await jobApp.Services.GetRequiredService<AlertWorker>().DeliverReferralsOnce(liveBilling, timeout.Token);
+    return;
+}
+builder.Services.AddHostedService<AlertWorker>(services => services.GetRequiredService<AlertWorker>());
 var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.Cookie.Name = "BridgeWay.Staff"; options.Cookie.HttpOnly = true;

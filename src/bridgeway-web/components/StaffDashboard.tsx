@@ -24,6 +24,8 @@ import { CopyButton } from "./CopyButton";
 import { useConfirm } from "./ConfirmDialog";
 import { markSession, rememberReturn, restoreReturn, useHistoryDismiss } from "../lib/navigation";
 
+type ReceivingOffice = { id: string; name: string; active: boolean; etag?: string; alertEmail?: string };
+
 type CardLink = { id: string; partnerId: string; partnerName: string; officeId?: string; officeName: string; active: boolean; etag: string; url: string };
 type Member = { id: string; name: string; email: string; role: string; etag: string };
 type BusinessProfile = { referralFormUrl?: string | null; name: string; officeName: string; welcomeText: string; phone: string; logoUrl: string; acceptReferrals: boolean; accepting: boolean; suspended: boolean; alertEmail: string; billingStatus: string; monthlyPriceUsd: number; etag: string };
@@ -122,7 +124,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
   const searchRef = useRef("");
   const [due, setDue] = useState("");
   const [officeFilter, setOfficeFilter] = useState("");
-  const [offices, setOffices] = useState<{ id: string; name: string; active: boolean }[]>([]);
+  const [offices, setOffices] = useState<ReceivingOffice[]>([]);
   const [statusFilter, setStatusFilter] = useState(""), [ownerFilter, setOwnerFilter] = useState("");
   const [readView, setReadView] = useState<"All" | "Unread" | "Read">("All");
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
@@ -201,7 +203,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
 
       const panelResults = await Promise.allSettled([
         api<{ partners: Partner[] }>("/api/staff/partners", options), api<{ cards: CardLink[] }>("/api/staff/cards", options), api<{ members: Member[] }>("/api/staff/members", options), api<BusinessProfile>("/api/staff/business/profile", options), api<Billing>("/api/staff/billing", options), api<Alerts>("/api/staff/alerts", options), admin ? api<{ invitations: Invitation[] }>("/api/staff/invitations", options) : Promise.resolve({ invitations: [] }),
-        api<{ offices: { id: string; name: string; active: boolean }[] }>("/api/staff/offices", options),
+        api<{ offices: ReceivingOffice[] }>("/api/staff/offices", options),
       ]);
       if (!current()) return;
       const [partnerData, cardData, memberData, profileData, billingData, alertData, inviteData, officeData] = panelResults;
@@ -467,6 +469,21 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
   }
   async function subscribe() { setBusy("billing"); setError(""); try { const response = await api<{ url: string }>("/api/staff/billing/checkout", { method: "POST", body: JSON.stringify({ plan: checkoutPlan }) }); window.location.assign(response.url); } catch (e) { handleError(e); setBusy(""); } }
   async function manageBilling() { setBusy("billing"); setError(""); try { const response = await api<{ url: string }>("/api/staff/billing/portal", { method: "POST", body: "{}" }); window.location.assign(response.url); } catch (e) { handleError(e); setBusy(""); } }
+  async function saveOfficeAlert(event: FormEvent<HTMLFormElement>, office: ReceivingOffice) {
+    event.preventDefault();
+    const alertEmail = String(new FormData(event.currentTarget).get("alertEmail") ?? "").trim();
+    setBusy("office-alert");
+    setNotice("");
+    try {
+      await api("/api/staff/offices/" + encodeURIComponent(office.id) + "/alert-email", {
+        method: "PATCH", body: JSON.stringify({ alertEmail, etag: office.etag }),
+      });
+      await refresh();
+      setNotice(alertEmail ? "Office alert email saved." : "This office now uses the workspace alert email.");
+    } catch (error) { handleError(error); }
+    finally { setBusy(""); }
+  }
+
   async function testAlert() { setBusy("alert"); setNotice(""); try { await api("/api/staff/alerts/test", { method: "POST", body: "{}" }); setNotice("Test alert queued."); } catch (e) { handleError(e); } finally { setBusy(""); } }
   async function signOut() {
     await sharedSignOut();
@@ -609,7 +626,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
                     {boardColumnOf(r.status) !== "completed" && <button type="button" className="secondary" disabled={pendingRows.has(r.id)} onClick={() => void resolveReferral(r)}>Complete…</button>}
                   </div>
                 </section>
-                <div className="referral-history"><FollowUpEditor key={r.id + r.etag} referral={r} onSaved={refresh} />{r.nextActionAt && <p>Follow-up due: {new Date(r.nextActionAt).toLocaleString("en-US", { timeZone: "America/Denver", timeZoneName: "short" })}</p>}{isAdmin && <button className="secondary" disabled={!alerts?.enabled || busy === "notify"} onClick={() => void notifyReferral(r.id)}>Queue missing staff notification</button>}
+                <div className="referral-history"><FollowUpEditor key={r.id + r.etag} referral={r} onSaved={refresh} />{r.nextActionAt && <p>Follow-up due: {new Date(r.nextActionAt).toLocaleString("en-US", { timeZone: "America/Denver", timeZoneName: "short" })}</p>}{isAdmin && <button className="secondary" disabled={busy === "notify"} onClick={() => void notifyReferral(r.id)}>Queue missing staff notification</button>}
                   <h3>Activity</h3>
                   <div className="staff-inbox-views bw-timeline-tabs" role="group" aria-label="Filter activity">
                     {([["all", "All"], ["contact", "Contact log"], ["history", "History"]] as const).map(([value, label]) =>
@@ -981,6 +998,10 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
             <h2 id="network-offices">Receiving offices</h2>
             {offices.length ? <ul className="v3-directory-list">{offices.map(office => <li key={office.id}>
               <b>{office.name}</b><span className="v3-status-pill">{office.active ? "Active" : "Paused"}</span>
+              {isAdmin && office.etag && <form key={office.etag} className="inline" onSubmit={event => void saveOfficeAlert(event, office)}>
+                <label>Alert email for {office.name}<input type="email" name="alertEmail" defaultValue={office.alertEmail ?? ""} placeholder="Uses workspace email if blank" maxLength={254} /></label>
+                <button className="secondary" disabled={busy === "office-alert"}>Save alert email</button>
+              </form>}
             </li>)}</ul> : <p className="staff-chart-empty">{refreshing ? "Loading receiving offices…" : "No receiving offices yet. Add the location that should receive new referrals."}</p>}
           </section>
           <section className="v3-screen-panel" aria-labelledby="network-cards">
@@ -1011,7 +1032,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
             </section>
             <div className="v3-settings-side">
               <section className="v3-screen-panel"><h2>Reporting timezone</h2><p>America/Denver</p><small>Monthly reports use Mountain Time.</small></section>
-              <section className="v3-screen-panel email-settings"><h2>Email alerts</h2><p role="status">{alerts ? alerts.enabled ? `Sending to ${alerts.recipient}. ${alerts.waiting} waiting, ${alerts.retrying} retrying.` : alerts.recipient ? `Alerts for ${alerts.recipient} are paused until email delivery is configured. ${alerts.waiting} waiting.` : "Add an alert email in the business profile to get notified of new referrals." : "Checking email settings…"}</p>{isAdmin && <button className="secondary" disabled={!alerts?.enabled || busy === "alert"} onClick={() => void testAlert()}>Send test alert ↗</button>}{alerts && alerts.smtpConfigured === false && <p className="notice">Email delivery is unavailable. Contact BridgeWay to complete delivery setup.</p>}{!!alerts?.failed && <div className="alert-failure" role="status"><p>{alerts.failed} alerts failed after repeated delivery attempts.</p>{isAdmin && alerts.failures?.map(alert => <p key={alert.id}>{alert.attempts} attempts <button className="secondary" disabled={busy === "retry"} onClick={() => void retryAlert(alert.id)}>Retry failed alert</button></p>)}</div>}{!!alerts?.stalled && <p role="status">{alerts.stalled} alerts are waiting for recovery after an interrupted attempt.</p>}<p className="hint">Alerts contain a dashboard link. Referral details stay in the dashboard. Email server acceptance does not confirm inbox delivery.</p></section>
+              <section className="v3-screen-panel email-settings"><h2>Email alerts</h2><p role="status">{alerts ? alerts.enabled ? `Workspace fallback is ${alerts.recipient}. ${alerts.waiting} waiting, ${alerts.retrying} retrying.` : alerts.recipient ? `Alerts for ${alerts.recipient} are paused until email delivery is configured. ${alerts.waiting} waiting.` : "Set an office alert email under Network or a fallback email in the business profile." : "Checking email settings…"}</p>{isAdmin && <button className="secondary" disabled={!alerts?.enabled || busy === "alert"} onClick={() => void testAlert()}>Send test alert ↗</button>}{alerts && alerts.smtpConfigured === false && <p className="notice">Email delivery is unavailable. Contact BridgeWay to complete delivery setup.</p>}{!!alerts?.failed && <div className="alert-failure" role="status"><p>{alerts.failed} alerts failed after repeated delivery attempts.</p>{isAdmin && alerts.failures?.map(alert => <p key={alert.id}>{alert.attempts} attempts <button className="secondary" disabled={busy === "retry"} onClick={() => void retryAlert(alert.id)}>Retry failed alert</button></p>)}</div>}{!!alerts?.stalled && <p role="status">{alerts.stalled} alerts are waiting for recovery after an interrupted attempt.</p>}<p className="hint">Alerts contain a dashboard link. Referral details stay in the dashboard. Email server acceptance does not confirm inbox delivery.</p></section>
             </div>
           </div>
         </section>}
