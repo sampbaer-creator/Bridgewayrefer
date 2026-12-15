@@ -27,7 +27,7 @@ const stories = [
     title: "Care that carries through.",
     category: "Healthcare",
     href: "/industries/healthcare",
-    image: "/photos/healthcare.jpg",
+    image: "/photos/healthcare.webp",
     alt: "Care team speaking with a patient in a bright room",
     detail:
       "Dental referral management made simple: a warm introduction from a referring office, delivered to the right team with enough context to make the next step feel easy.",
@@ -36,7 +36,7 @@ const stories = [
     title: "The next step, made simple.",
     category: "Local services",
     href: "/industries/trades",
-    image: "/photos/trades.jpg",
+    image: "/photos/trades.webp",
     alt: "Local service professional ready to help",
     detail:
       "Run a contractor referral program that turns a conversation into a dependable handoff without losing the details that matter.",
