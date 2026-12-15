@@ -30,7 +30,7 @@ type Props = {
 /** The photo half of every sign-in card. */
 export function AuthPhoto() {
   return <div className="bw-auth-photo" aria-hidden="true">
-    <img src="/photos/bridge-our-story.webp" alt="" width={2200} height={1222} decoding="async" />
+    <img src="/photos/bridge-our-story.webp" alt="" width={1600} height={889} decoding="async" />
   </div>;
 }
 

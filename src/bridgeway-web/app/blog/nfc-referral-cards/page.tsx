@@ -12,7 +12,7 @@ export default function Page() {
       <h2 className="public-headline">NFC Referral Cards <em>Explained</em></h2>
     <a href="/blog">← All field notes</a>
     <p>An NFC referral card, a referral card for business with a chip inside, opens your contact form when someone taps it with a compatible phone. Use this checklist to test the card before a referring office or local partner hands it out.</p>
-    <EditorialPhoto src="/photos/referral-handoff.jpg" />
+    <EditorialPhoto src="/photos/referral-handoff.jpg" alt="A business referral card being handed to a customer" />
     <h2>Use a partner-specific referral card</h2>
     <p>Assign the card to the referring partner and receiving office. Each form submission can then carry the referral source.</p>
     <h2>Test the tap</h2>
