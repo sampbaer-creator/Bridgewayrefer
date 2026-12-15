@@ -123,30 +123,11 @@
 .bw-slab label, .bw-slab legend { color: var(--auth-text); font-size: 12px; font-weight: 600; }
 .bw-slab .bw-field { display: grid; gap: 6px; }
 .bw-slab input[type=radio] { accent-color: var(--auth-accent); }
-.bw-slab .bw-plan-select { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
-.bw-slab .bw-plan-option, .bw-slab .bw-plan-single {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 12px 14px;
-  border: 1px solid var(--auth-line);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--auth-ink);
-  text-decoration: none;
-}
-.bw-slab .bw-plan-option.selected { border-color: var(--auth-accent); box-shadow: 0 0 0 1px var(--auth-accent); }
-.bw-slab .bw-plan-option span, .bw-slab .bw-plan-single { display: grid; gap: 2px; }
-.bw-slab .bw-plan-option small, .bw-slab .bw-plan-single small { color: var(--auth-text); font-weight: 400; }
 .bw-slab .bw-name-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .bw-slab .bw-contact-form { display: grid; gap: 12px; }
 .bw-slab .hint { color: var(--auth-text); font-weight: 400; }
 .bw-slab [role="alert"]:not(.bw-slab) { color: #8a2f2a; font-weight: 600; }
 .bw-slab-note { color: var(--auth-text); font-size: 12.5px; text-align: center; }
-.bw-slab .bw-signup-body { display: grid; gap: 12px; }
-.bw-slab .bw-signup-body h2 { margin: 0; color: var(--auth-ink); font: 650 16px/1.3 var(--font-body); text-align: center; }
-.bw-slab .bw-signup-body > p { text-align: center; }
-.bw-slab .bw-form-skeleton { display: grid; gap: 8px; }
 
 /* Session check: the first-open and refresh state before sign-in or the
    workspace. It appears after a short pause, so fast checks never flash it. */
