@@ -28,6 +28,11 @@ export default function Page() {
         <li>Partners should feel seen. When you know who sends you work, you can thank them.</li>
       </ul>
     </section>
+    <section className="card">
+      <h2>Who we built it for</h2>
+      <p>Dental and specialty practices get patients from referring offices. Home service teams get jobs from realtors, suppliers and other trades. In both cases, a partner makes the introduction, and the receiving team has to act on it.</p>
+      <p>Too often that handoff lives on a sticky note, in an inbox or in a spreadsheet. Calls get missed. Partners never hear what happened. BridgeWay Refer gives each partner a card, records who sent each request, and shows the team which referrals still need a call.</p>
+    </section>
     {/* TODO(Sam): Add the approved founder note here. */}
     <PublicClosing title="Let's build a better bridge." secondary="Contact us" accentWords={2} />
   </main>;

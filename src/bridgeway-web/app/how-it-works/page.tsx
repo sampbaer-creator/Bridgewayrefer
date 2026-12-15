@@ -5,7 +5,7 @@ import Link from "next/link";
 import { pageMetadata } from "../../lib/seo";
 import BridgeHero from "../../components/BridgeHero";
 import styles from "../../components/ProductPages.module.css";
-export const metadata = pageMetadata("How NFC Referral Cards and Referral Tracking Work | BridgeWay Refer", "See how a partner-specific NFC referral card opens your form, records the source, and sends a request to the team responsible for follow-up.", "/how-it-works", { absoluteTitle: true });
+export const metadata = pageMetadata("How NFC Referral Cards & Tracking Work | BridgeWay Refer", "See how a partner-specific NFC referral card opens your form, records the source, and sends a request to the team responsible for follow-up.", "/how-it-works", { absoluteTitle: true });
 export default function Page() {
   return (
     <main id="main-content" className="editorial referral-landing">
@@ -55,9 +55,9 @@ export default function Page() {
           <Link href="/pricing">Multi-location groups</Link>
           {/* Decorative: the photo beside the list changes with the hovered link. */}
           <div className="mm-swap" aria-hidden="true">
-            <img src="/photos/healthcare.jpg" alt="" loading="lazy" />
-            <img src="/photos/trades.jpg" alt="" loading="lazy" />
-            <img src="/photos/office.jpg" alt="" loading="lazy" />
+            <img src="/photos/healthcare.jpg" alt="" width={1200} height={802} loading="lazy" />
+            <img src="/photos/trades.jpg" alt="" width={1200} height={675} loading="lazy" />
+            <img src="/photos/office.jpg" alt="" width={1200} height={801} loading="lazy" />
           </div>
         </div>
       </section>

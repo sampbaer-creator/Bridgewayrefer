@@ -17,6 +17,8 @@ export default function BridgePhoto({ photo, alt = "", className, secondary = fa
       src={source(800)}
       srcSet={widths.map(width => `${source(width)} ${width}w`).join(", ")}
       sizes="100vw"
+      width={800}
+      height={450}
       alt={alt}
       fetchPriority={secondary ? "low" : "high"}
       decoding={secondary ? "async" : undefined}

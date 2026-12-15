@@ -4,7 +4,7 @@ import { publicFaqs } from "../../../lib/public-faqs";
 import { pageMetadata } from "../../../lib/seo";
 import BridgeHero from "../../../components/BridgeHero";
 
-export const metadata = pageMetadata("Contractor Referral Tracking Software for Home Services", "Track job referrals from contractors, realtors and local partners. Use digital referral cards, see who sent each homeowner request, and assign follow-up in one dashboard.", "/industries/trades", { absoluteTitle: true });
+export const metadata = pageMetadata("Contractor Referral Tracking Software for Home Services", "Track job referrals from contractors, realtors and local partners. See who sent each homeowner request and assign follow-up in one dashboard.", "/industries/trades", { absoluteTitle: true });
 
 export default function Page() {
   return <main className="bw-page" id="main-content">
