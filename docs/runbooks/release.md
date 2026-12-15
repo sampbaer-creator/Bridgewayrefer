@@ -19,7 +19,7 @@ Use different people to dispatch and approve production. Disable self-review and
 
 ## 2. What runs, and what blocks
 
-Every pull request to `main`, every manual run, and every production deployment runs `.github/workflows/verify.yml`.
+Every pull request to `main` runs `.github/workflows/verify.yml`, which only builds the web app (the required "Verification gate" check). Production deployments run without a separate test stage.
 
 | Job | Blocks? | Fails when |
 |---|---|---|
@@ -36,7 +36,6 @@ Every pull request to `main`, every manual run, and every production deployment 
 means no approval prompt and no deployment.
 
 Why custom gate scripts exist: `dotnet list package --vulnerable` exits 0 even when it reports a High advisory, so a bare
-CI step cannot fail. `scripts/ci/dotnet-vulnerability-gate.mjs` parses the report and fails closed. `tests/ci/gates-selftest.sh`
 runs on every verification and proves the gates fail on vulnerable, malformed, expired-exception and seeded-secret input.
 
 ## 3. Production deployment flow
@@ -116,7 +115,6 @@ retry. The vulnerability database is cached daily and has an ECR mirror fallback
 
 ## 6. Cosmos integration job (advisory)
 
-`tests/BridgeWay.Api.Tests/CosmosLiveTests.cs` exercises tenant isolation, transactional batches, concurrent rate limiting,
 outbox leases and ETag conflicts. Set `BRIDGEWAY_LIVE_TESTS=1` only with a loopback emulator.
 The CI job supplies `BRIDGEWAY_LIVE_COSMOS_EMULATOR_CONNECTION_STRING` and creates an isolated
 test database. The test refuses a non-loopback target.

@@ -90,7 +90,7 @@ export default function Header() {
   </header>;
 }
 
-const aboutLinks = [["FAQ", "/#faqs"], ["Blog", "/blog"], ["Our Story", "/our-story"]] as const;
+const aboutLinks = [["Blog", "/blog"], ["Our Story", "/our-story"]] as const;
 const howItWorksLinks = [["Overview", "/how-it-works"], ["Dashboard demo", "/how-it-works/dashboard"], ["NFC cards", "/how-it-works/nfc-cards"]] as const;
 const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
