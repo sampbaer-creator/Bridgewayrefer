@@ -13,7 +13,6 @@ import {
 } from "motion/react";
 import { ArrowRight, Check } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import HeroCables from "./HeroCables";
 import HomepageHeroVideo from "./HomepageHeroVideo";
 import styles from "./HomepageExperience.module.css";
 
@@ -101,7 +100,6 @@ export default function HomepageExperience() {
           <HomepageHeroVideo />
         </div>
         <div className="mm-hero-shade" />
-        <HeroCables />
         <div className={`${styles.heroCopy} mm-hero-copy`}>
           {/* CSS animations (not JS) so the hero is visible as soon as the HTML paints, even before scripts load. */}
           <h1 className="public-eyebrow">REFERRAL TRACKING SOFTWARE &amp; NFC REFERRAL CARDS</h1>
