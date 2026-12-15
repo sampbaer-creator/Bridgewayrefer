@@ -13,7 +13,7 @@ export default function Page() {
       title="Contractor referral software for customer follow-up"
       accentWords={2}
       description="BridgeWay Refer is referral software for contractors. Plumbing, HVAC, roofing and other home-service teams use it to track job referrals from contractors, realtors and local partners. See which partner sent each request, route it to the right crew, and give your office a clear next step."
-      photo="bridge-trades"
+      photo="bridge-trades-dusk"
       rotate={["bridge-trades-1", "bridge-trades-2", "bridge-trades-3", "bridge-trades-4", "bridge-trades-5", "bridge-trades-6"]}
     />
     <article className="bw-doc public-content">

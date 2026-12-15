@@ -18,7 +18,7 @@ const posts = [
 ];
 
 export default function Page() {
-  return <main className="editorial-article" id="main-content"><PagePhoto photo="bridge-blog" />
+  return <main className="editorial-article" id="main-content"><PagePhoto photo="bridge-blog-viaduct" />
     <h1 className="public-eyebrow">The BridgeWay Refer journal</h1>
     <h2 className="public-headline">Referral tracking <em>guides</em></h2>
     <p>Practical guides for getting referrals and generating more of them from local partners. Start with your first NFC referral card, then learn how to track the partners who send you work.</p>

@@ -25,7 +25,7 @@ const features = [
 ];
 
 export default function Page() {
-  return <main id="main-content" className={styles.page}><PagePhoto photo="bridge-dashboard" />
+  return <main id="main-content" className={styles.page}><PagePhoto photo="bridge-dashboard-forest" />
     <JsonLd data={breadcrumbJsonLd([["How it works", "/how-it-works"], ["Dashboard", "/how-it-works/dashboard"]])} />
     <header className={styles.hero}>
       <h1 className="public-eyebrow">Referral tracking dashboard</h1>
