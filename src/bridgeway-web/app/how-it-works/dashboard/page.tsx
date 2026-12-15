@@ -33,7 +33,7 @@ export default function Page() {
       <p>Track your referrals, understand your strongest referral partners, and manage follow-ups from one connected workspace.</p>
       <div className={styles.actions}>
         <a className="editorial-button public-nav-cta" href="#demo"><span>Explore the dashboard</span></a>
-        <a className={styles.textLink} href="/signup">Get started <ArrowRight size={15} aria-hidden="true" /></a>
+        <WalkthroughLink className={styles.textLink}>Get started</WalkthroughLink>
       </div>
     </header>
 
@@ -89,7 +89,7 @@ export default function Page() {
       <p>Book a 20-minute walkthrough and we&apos;ll show you how your referral network would look in BridgeWay Refer.</p>
       <div className={styles.actions}>
         <WalkthroughLink className="editorial-button public-nav-cta" showArrow={false}>Request a walkthrough</WalkthroughLink>
-        <a className={styles.textLink} href="/signup">Get started <ArrowRight size={15} aria-hidden="true" /></a>
+        <WalkthroughLink className={styles.textLink}>Get started</WalkthroughLink>
       </div>
     </section>
   </main>;
