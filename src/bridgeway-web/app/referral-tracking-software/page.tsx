@@ -22,10 +22,16 @@ export default function Page() {
         <li>Every referral reaches the right office. Each request appears in the dashboard of the office that received it, so nothing gets lost, and you can assign each one to a team member to follow up.</li>
         <li>Keep sensitive details out of email. Only the office that receives the referral gets an email alert, and it directs you to the dashboard. Names and contact details stay behind staff sign-in.</li>
       </ul>
-      <h2>Referral management software for every location</h2>
-      <p>BridgeWay Refer works as referral management software for teams with one office or many. Card taps feed the dashboard, so a manager can compare referral partners across locations without building a report by hand.</p>
-      <h2>Referral tracking vs. a spreadsheet</h2>
-      <p>A spreadsheet records what someone remembers to type. BridgeWay Refer records the referral when it happens, with the partner attached, and keeps the follow-up visible to the whole team. <a href="/blog/referral-tracking-spreadsheet">See the full comparison.</a></p>
+      <div className="public-feature-grid">
+        <section className="public-feature">
+          <h2>Referral management software for every location</h2>
+          <p>BridgeWay Refer works as referral management software for teams with one office or many. Card taps feed the dashboard, so a manager can compare referral partners across locations without building a report by hand.</p>
+        </section>
+        <section className="public-feature">
+          <h2>Referral tracking vs. a spreadsheet</h2>
+          <p>A spreadsheet records what someone remembers to type. BridgeWay Refer records the referral when it happens, with the partner attached, and keeps the follow-up visible to the whole team. <a href="/blog/referral-tracking-spreadsheet">See the full comparison.</a></p>
+        </section>
+      </div>
       <h2>Who uses BridgeWay Refer</h2>
       <ul>
         <li>Dental, orthodontic and specialty practices tracking referring dentists</li>

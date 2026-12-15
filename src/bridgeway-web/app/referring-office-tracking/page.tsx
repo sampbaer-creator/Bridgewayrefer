@@ -18,12 +18,20 @@ export default function Page() {
       photo="bridge-dental"
     />
     <article className="bw-doc public-content">
-      <h2>Know your top referring offices</h2>
-      <p>Each referring office gets its own orthodontic or dental referral card. When a patient taps it, the referral arrives already tagged to that office. Monthly reports rank offices by referrals sent and completed.</p>
-      <h2>Check in with offices you haven&apos;t heard from lately</h2>
-      <p>The dashboard shows when each partner office last sent you a patient, so you&apos;ll know who to thank and who might enjoy a friendly hello.</p>
-      <h2>Make sure every referred patient hears back</h2>
-      <p>Every referral has an owner, a status and a next-action date. Overdue referrals are flagged in the dashboard, so your treatment coordinator always knows who to call next.</p>
+      <div className="public-feature-grid">
+        <section className="public-feature">
+          <h2>Know your top referring offices</h2>
+          <p>Each referring office gets its own orthodontic or dental referral card. When a patient taps it, the referral arrives already tagged to that office. Monthly reports rank offices by referrals sent and completed.</p>
+        </section>
+        <section className="public-feature">
+          <h2>Check in with offices you haven&apos;t heard from lately</h2>
+          <p>The dashboard shows when each partner office last sent you a patient, so you&apos;ll know who to thank and who might enjoy a friendly hello.</p>
+        </section>
+        <section className="public-feature">
+          <h2>Make sure every referred patient hears back</h2>
+          <p>Every referral has an owner, a status and a next-action date. Overdue referrals are flagged in the dashboard, so your treatment coordinator always knows who to call next.</p>
+        </section>
+      </div>
       <h2>How it works in three steps</h2>
       <ol>
         <li>Give each partner office its own card</li>
