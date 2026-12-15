@@ -95,8 +95,8 @@ export default function HomepageExperience() {
         <div className="mm-hero-frame">
         <div className="home-cover-image mm-hero-photo">
           <BridgePhoto
-            photo="bridge-home"
-            alt="A suspension bridge over calm water at sunset"
+            photo="bridge-home-video"
+            alt="A cable-stayed bridge over coastal marshland at sunrise"
           />
           <HomepageHeroVideo />
         </div>

@@ -12,7 +12,7 @@ const descriptions: Record<string, string> = {
   "bridge-contact": "A moss-covered stone footbridge over a quiet forest river",
   "bridge-dental": "A green steel arch bridge spanning a wooded river gorge",
   "bridge-healthcare": "A suspension bridge over calm water at sunset",
-  "bridge-home": "A suspension bridge over calm water at sunset",
+  "bridge-home-video": "A cable-stayed bridge over coastal marshland at sunrise",
   "bridge-how-it-works": "A rope bridge between two cliffs above the clouds",
   "bridge-nfc-cards": "Stone bridge arches reflected in misty water",
   "bridge-pricing": "A suspension bridge across a wide river valley in autumn",

@@ -22,7 +22,7 @@ export default function HomepageHeroVideo() {
         }
         return;
       }
-      if (!onscreen || document.hidden || document.readyState !== "complete") {
+      if (!onscreen || document.hidden) {
         video.pause();
         return;
       }
@@ -45,8 +45,8 @@ export default function HomepageHeroVideo() {
       video.pause();
     };
   }, []);
-  return <video ref={ref} muted playsInline loop preload="none" aria-hidden="true"
+  return <video ref={ref} muted playsInline loop preload="auto" aria-hidden="true"
     onPlaying={() => setVisible(true)} onError={() => setVisible(false)}
     style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover",
-      opacity: visible ? 1 : 0, transition: "opacity 800ms ease", pointerEvents: "none" }} />;
+      opacity: visible ? 1 : 0, pointerEvents: "none" }} />;
 }
