@@ -32,12 +32,20 @@ export default function Page() {
     </header>
 
     <article className="bw-doc public-content">
-      <h2>Digital referral cards for partner offices</h2>
-      <p>Give each referring office its own NFC referral card. Patients open your branded referral form in their browser, and their request comes straight to you with the referring office already attached.</p>
-      <h2>Replace paper referral pads and referral forms</h2>
-      <p>Paper referral pads and PDF dental referral forms get lost between offices. Orthodontic and specialty practices use one simple card instead. The patient taps it, and their details come straight to you with the referring dentist attached.</p>
-      <h2>Patient referral tracking from request to follow-up</h2>
-      <p>Review new requests in your dashboard, assign the first call, and update the status after each contact. BridgeWay Refer delivers the referral to you. From there, your office handles the patient&apos;s care the way it always does.</p>
+      <div className="public-feature-grid">
+        <section className="public-feature">
+          <h2>Digital referral cards for partner offices</h2>
+          <p>Give each referring office its own NFC referral card. Patients open your branded referral form in their browser, and their request comes straight to you with the referring office already attached.</p>
+        </section>
+        <section className="public-feature">
+          <h2>Replace paper referral pads and referral forms</h2>
+          <p>Paper referral pads and PDF dental referral forms get lost between offices. Orthodontic and specialty practices use one simple card instead. The patient taps it, and their details come straight to you with the referring dentist attached.</p>
+        </section>
+        <section className="public-feature">
+          <h2>Patient referral tracking from request to follow-up</h2>
+          <p>Review new requests in your dashboard, assign the first call, and update the status after each contact. BridgeWay Refer delivers the referral to you. From there, your office handles the patient&apos;s care the way it always does.</p>
+        </section>
+      </div>
       <section className="public-specialties">
         <p className="eyebrow">Made for every specialty</p>
         <h2>One card. Every kind of care.</h2>

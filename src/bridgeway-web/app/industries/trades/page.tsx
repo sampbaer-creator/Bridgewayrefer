@@ -17,12 +17,20 @@ export default function Page() {
       rotate={["bridge-trades-1", "bridge-trades-2", "bridge-trades-3", "bridge-trades-4", "bridge-trades-5", "bridge-trades-6"]}
     />
     <article className="bw-doc public-content">
-      <h2>Digital referral cards for referring partners</h2>
-      <p>Give each referring partner its own NFC referral card. Homeowners open your branded request form in their browser, and their request comes straight to you with the referring partner already attached.</p>
-      <h2>Job referral tracking from request to follow-up</h2>
-      <p>Review new requests in your dashboard, assign the first call, and update the status after each contact. BridgeWay Refer delivers the referral to you. From there, your team quotes, schedules and books the job the way it always does.</p>
-      <h2>Run an HVAC or roofing referral program you can measure</h2>
-      <p>A contractor referral program only works if you know who is sending you work. Hand customers and partners business referral cards after a job, and every neighbor they send arrives in your dashboard with the source attached. Getting referrals becomes something you can track, thank and grow.</p>
+      <div className="public-feature-grid">
+        <section className="public-feature">
+          <h2>Digital referral cards for referring partners</h2>
+          <p>Give each referring partner its own NFC referral card. Homeowners open your branded request form in their browser, and their request comes straight to you with the referring partner already attached.</p>
+        </section>
+        <section className="public-feature">
+          <h2>Job referral tracking from request to follow-up</h2>
+          <p>Review new requests in your dashboard, assign the first call, and update the status after each contact. BridgeWay Refer delivers the referral to you. From there, your team quotes, schedules and books the job the way it always does.</p>
+        </section>
+        <section className="public-feature">
+          <h2>Run an HVAC or roofing referral program you can measure</h2>
+          <p>A contractor referral program only works if you know who is sending you work. Hand customers and partners business referral cards after a job, and every neighbor they send arrives in your dashboard with the source attached. Getting referrals becomes something you can track, thank and grow.</p>
+        </section>
+      </div>
       <section className="public-specialties">
         <p className="eyebrow">Made for the trades</p>
         <h2>Every job starts with a recommendation.</h2>
