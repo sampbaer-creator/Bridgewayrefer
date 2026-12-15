@@ -942,3 +942,10 @@ html:has(body > .public-header) {
 .public-content .public-feature > p { margin: 0; font-size: .98rem; }
 .public-content > ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
 .public-content > ul > li { position: relative; padding: 14px 16px 14px 44px; border-radius: 12px; background: color-mix(in srgb, currentColor 4%, transparent); }
+
+/* Phones: hero copy covers most of the photo, so deepen the shade for legible text. */
+@media (max-width: 640px) {
+  html:has(body > .public-header) .mm-hero .mm-hero-shade {
+    background: linear-gradient(180deg, rgb(43 53 66 / 45%), rgb(43 53 66 / 55%) 45%, rgb(43 53 66 / 70%));
+  }
+}

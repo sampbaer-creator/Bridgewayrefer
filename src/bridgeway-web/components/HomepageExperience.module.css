@@ -329,6 +329,8 @@
   .storyHeading { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 18px; }
   .storyGrid { flex-direction: column; }
   .storyCard { min-height: 420px; }
+  /* Card copy sits on the photo on phones, so darken the lower half for legibility. */
+  .storyImageShade { background: linear-gradient(180deg, rgb(48 50 54 / 10%), rgb(48 50 54 / 35%) 30%, rgb(32 34 38 / 92%) 70%); }
 }
 @media (max-width: 650px) {
   .beamStage { min-height: 620px; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
