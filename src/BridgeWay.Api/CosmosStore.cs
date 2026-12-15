@@ -42,6 +42,7 @@ public sealed class CosmosStore(CosmosClient client, IConfiguration config, Sett
         {
             var office = await Read(Operations, officeId, new PartitionKey(businessId), ct);
             if (!ValidCardReference(office, "office", legacy) || (requireActiveAssociations && (office?.Value<bool?>("active") != true || office.Value<string>("type") != "office"))) return null;
+            card["resolvedOfficeAlertEmail"] = office?.Value<string>("alertEmail");
             card["resolvedOfficeLogoUrl"] = office?.Value<string>("logoUrl");
             card["resolvedOfficeName"] = office?.Value<string>("name") ?? card.Value<string>("officeName");
         }
@@ -59,6 +60,13 @@ public sealed class CosmosStore(CosmosClient client, IConfiguration config, Sett
     public Task<List<JObject>> DueAlerts(string businessId, long now, CancellationToken ct) => Collect(Operations,
         new QueryDefinition("SELECT TOP 20 * FROM c WHERE c.type = 'alert' AND c.state IN ('Pending', 'Retry', 'Sending') AND c.readyAt <= @now ORDER BY c.readyAt")
             .WithParameter("@now", now), new PartitionKey(businessId), 20, ct);
+
+    public Task<List<JObject>> WorkspacesWithDueReferralAlerts(long now, CancellationToken ct) => Collect(Operations,
+        new QueryDefinition("""
+            SELECT DISTINCT c.businessId FROM c
+            WHERE c.type = 'alert' AND c.state IN ('Pending', 'Retry', 'Sending')
+                AND c.readyAt <= @now AND c.businessId != @platform
+            """).WithParameter("@now", now).WithParameter("@platform", PlatformPartition), null, null, ct);
 
     public Task<JObject?> Business(string businessId, CancellationToken ct = default) => Read(Operations, "business", new PartitionKey(businessId), ct);
     public Task<List<JObject>> Memberships(string oid, string tenantId, CancellationToken ct = default) => Collect(Operations,

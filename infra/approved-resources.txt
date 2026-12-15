@@ -5,6 +5,7 @@
 
 # Production
 BridgeWay  Microsoft.App/containerApps                            2
+BridgeWay  Microsoft.App/jobs                                     1
 BridgeWay  Microsoft.App/managedEnvironments                      1
 BridgeWay  Microsoft.App/managedEnvironments/managedCertificates  1
 BridgeWay  Microsoft.ContainerRegistry/registries                 1
@@ -25,6 +26,7 @@ BridgeWay  Microsoft.Logic/workflows                              1
 # Staging (infra/staging.bicep; apps scale to zero and exist only while a staging release is tested)
 bw-stage-v3release  Microsoft.App/managedEnvironments                 1
 bw-stage-v3release  Microsoft.App/containerApps                       2
+bw-stage-v3release  Microsoft.App/jobs                                1
 bw-stage-v3release  Microsoft.DocumentDB/databaseAccounts             1
 bw-stage-v3release  Microsoft.ManagedIdentity/userAssignedIdentities  3
 bw-stage-v3release  Microsoft.OperationalInsights/workspaces          1

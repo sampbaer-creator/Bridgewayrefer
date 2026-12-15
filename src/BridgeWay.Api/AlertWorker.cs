@@ -18,49 +18,88 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
         return ("Retry", now + Math.Min(3600, 60 * (1L << Math.Clamp(attempts - 1, 0, 6))));
     }
 
-    public static JObject NewAlert(CosmosStore store, string id)
+    public static JObject NewAlert(CosmosStore store, string id, JObject? referral = null)
     {
-        var doc = store.Document("alert", id); doc["state"] = "Pending"; doc["readyAt"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); doc["attempts"] = 0; return doc;
+        var doc = store.Document("alert", id);
+        doc["state"] = "Pending";
+        doc["readyAt"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        doc["attempts"] = 0;
+        if (referral is not null)
+        {
+            doc["referralId"] = referral.Value<string>("id");
+            doc["officeId"] = referral.Value<string>("officeId");
+        }
+        return doc;
     }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        if (!settings.AlertWorkerEnabled) return;
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        do
         {
-            // Re-read each pass so a business configured in the admin console starts receiving alerts without a restart.
-            var businesses = Array.Empty<(string Id, string Recipient)>();
-            if (settings.AlertWorkerEnabled && settings.ReferralEmailConfigured)
+            if (settings.ReferralEmailConfigured && !settings.ReferralAlertsExternalWorker)
             {
-                try
-                {
-                    await using var scope = scopes.CreateAsyncScope();
-                    businesses = (await scope.ServiceProvider.GetRequiredService<CosmosStore>().AllBusinesses(stoppingToken))
-                        .Where(b => BusinessRules.BillingModeMatches(settings, b))
-                        .Select(b => (Id: b.Value<string>("businessId") ?? "", Recipient: BusinessRules.AlertEmail(settings, b)))
-                        .Where(b => b.Id.Length > 0 && b.Recipient.Length > 0).ToArray();
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
-                catch { logger.LogWarning("Email worker could not list workspaces; will retry."); }
+                try { await DeliverReferralsOnce(null, stoppingToken); }
+                catch (Exception) when (!stoppingToken.IsCancellationRequested)
+                { logger.LogWarning("Referral email pass failed; will retry."); }
             }
-            if (settings.AlertWorkerEnabled && settings.EmailDeliveryConfigured)
+            if (settings.EmailDeliveryConfigured)
             {
-                try { await SendPending(CosmosStore.PlatformPartition, "", stoppingToken); }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
-                catch { logger.LogWarning("Walkthrough email queue paused; will retry."); }
+                try { await SendPending(CosmosStore.PlatformPartition, null, stoppingToken); }
+                catch (Exception) when (!stoppingToken.IsCancellationRequested)
+                { logger.LogWarning("Walkthrough email queue paused; will retry."); }
             }
-            foreach (var (businessId, recipient) in businesses)
-            {
-                if (stoppingToken.IsCancellationRequested) break;
-                try { await SendPending(businessId, recipient, stoppingToken); }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
-                catch { logger.LogWarning("Email worker paused for a workspace; sensitive details suppressed."); }
-            }
-            try { await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken); } catch (OperationCanceledException) { break; }
-        }
+        } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
-    async Task SendPending(string businessId, string recipient, CancellationToken ct)
+
+    public async Task DeliverReferralsOnce(bool? jobLiveBilling, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<CosmosStore>();
+        var queues = await store.WorkspacesWithDueReferralAlerts(DateTimeOffset.UtcNow.ToUnixTimeSeconds(), ct);
+        var failed = false;
+        foreach (var queue in queues)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (queue.Value<string>("businessId") is not { Length: > 0 } businessId) continue;
+            try
+            {
+                var business = await store.Business(businessId, ct);
+                if (business is null || BusinessRules.IsArchived(business)) continue;
+                var matchesBilling = jobLiveBilling.HasValue
+                    ? business.Value<bool?>("billingLiveMode") is not bool live || live == jobLiveBilling.Value
+                    : BusinessRules.BillingModeMatches(settings, business);
+                if (matchesBilling) await SendPending(businessId, business, ct);
+            }
+            catch (Exception) when (!ct.IsCancellationRequested)
+            {
+                failed = true;
+                logger.LogWarning("Email worker could not process a workspace; sensitive details suppressed.");
+            }
+        }
+        if (failed) throw new InvalidOperationException("One or more referral email queues could not be processed.");
+    }
+
+    async Task<string> ResolveRecipient(CosmosStore store, JObject alert, JObject business, CancellationToken ct)
+    {
+        var officeId = alert.Value<string>("officeId");
+        if (officeId is null && alert.Value<string>("id") is { } id && id.StartsWith("alert-", StringComparison.Ordinal)
+            && Guid.TryParseExact(id[6..], "D", out var submissionId))
+        {
+            // Alerts queued by older revisions have the same submission ID but no explicit routing fields.
+            var referral = await store.Read("ref-" + submissionId, ct);
+            if (referral?.Value<string>("type") == "referral") officeId = referral.Value<string>("officeId");
+        }
+        var office = officeId is { Length: > 0 } ? await store.Read(officeId, ct) : null;
+        return BusinessRules.ReferralAlertRecipient(settings, business, office);
+    }
+
+    async Task SendPending(string businessId, JObject? business, CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<CosmosStore>();
+        store.UseBusiness(businessId);
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var partitionKey = new PartitionKey(businessId);
         var candidates = await store.DueAlerts(businessId, now, ct);
@@ -68,7 +107,7 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
         {
             var id = doc.Value<string>("id")!;
             doc["sendingRevision"] = Environment.GetEnvironmentVariable("CONTAINER_APP_REVISION") ?? "local"; doc["sendingAt"] = DateTimeOffset.UtcNow.ToString("O");
-            doc["state"] = "Sending"; doc["readyAt"] = now + 300; doc["attempts"] = doc.Value<int>("attempts") + 1;
+            doc["state"] = "Sending"; doc["readyAt"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 300; doc["attempts"] = doc.Value<int>("attempts") + 1;
             ItemResponse<JObject> claim;
             try { claim = await store.Operations.ReplaceItemAsync(doc, id, partitionKey, new ItemRequestOptions { IfMatchEtag = doc.Value<string>("_etag") }, ct); }
             catch (CosmosException e) when (e.StatusCode is HttpStatusCode.PreconditionFailed or HttpStatusCode.NotFound) { continue; }
@@ -80,7 +119,9 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
                     ? doc.Value<string>("from") ?? (settings.SmtpConfigured ? settings.SmtpUsername : settings.WalkthroughFromAddress)
                     : settings.ReferralFromAddress;
                 message.From.Add(new MailboxAddress("BridgeWay Refer", fromAddress));
-                message.To.Add(MailboxAddress.Parse(businessId == CosmosStore.PlatformPartition ? doc.Value<string>("recipient") ?? recipient : recipient));
+                var recipient = business is null ? doc.Value<string>("recipient") ?? "" : await ResolveRecipient(store, doc, business, ct);
+                if (recipient.Length == 0) throw new InvalidOperationException("No alert recipient is configured.");
+                message.To.Add(MailboxAddress.Parse(recipient));
                 message.Subject = "New referral received - Bridgewayrefer";
                 message.MessageId = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(businessId + ":" + id))) + "@" + new Uri(settings.PublicOrigin).Host;
                 message.Body = new TextPart("plain") { Text = "A new referral is waiting in your secure office dashboard.\n\nSign in to review it:\n" + settings.PublicOrigin + "/sign-in\n\nPatient details are available only in the dashboard." };

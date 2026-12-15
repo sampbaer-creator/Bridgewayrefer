@@ -50,6 +50,7 @@ public sealed record AdminStripeUpdate(bool? CancelAtPeriodEnd);
 public sealed record AdminBusinessDelete(string Etag, string? Name);
 public sealed record AdminBusinessUpdate(string Etag, bool? Suspended = null, bool? BillingExempt = null, string? AlertEmail = null, string? LogoUrl = null, bool? Archived = null, bool? AcceptReferrals = null, string? WelcomeText = null, string? Phone = null, string? PatientCardCode = null, PatientFormDesign? PatientForm = null);
 public sealed record OfficeCreate(string Name);
+public sealed record OfficeAlertUpdate(string? AlertEmail, string Etag);
 public sealed record OfficeLogoUpdate(string? LogoUrl, string Etag);
 
 
