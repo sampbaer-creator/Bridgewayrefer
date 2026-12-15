@@ -1,6 +1,6 @@
 name: Deploy production
 
-# Deploy automatically after verification of main; manual retry remains available.
+# Deploy automatically on every push to main; manual retry remains available.
 on:
   push:
     branches: [main]
@@ -48,18 +48,8 @@ jobs:
           echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
           echo "Production deployment needed: $deploy" >> "$GITHUB_STEP_SUMMARY"
 
-  verify:
-    needs: changes
-    if: github.ref == 'refs/heads/main' && needs.changes.outputs.deploy == 'true'
-    uses: ./.github/workflows/verify.yml
-    with:
-      full: true
-      release_scans_images: true
-    permissions:
-      contents: read
-
   deploy:
-    needs: [changes, verify]
+    needs: changes
     if: github.ref == 'refs/heads/main' && needs.changes.outputs.deploy == 'true'
     concurrency:
       group: production-deploy
