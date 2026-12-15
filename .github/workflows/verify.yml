@@ -1,6 +1,6 @@
 name: Verify
 
-# Branch protection requires the "Verification gate" check. It only confirms the web app builds.
+# Branch protection requires the "Verification gate" check. It scans for committed secrets and confirms the web app builds.
 on:
   pull_request:
     branches: [main]
@@ -16,6 +16,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the secret scan must see every commit
+      - name: Install pinned scanners (SHA-256 verified)
+        run: bash scripts/ci/install-security-tools.sh
+      - name: Secret scan, full history
+        run: gitleaks git . --redact --no-banner --verbose
+      - name: Secret scan, working tree
+        run: gitleaks dir . --redact --no-banner --verbose
       - uses: actions/setup-node@v4
         with:
           node-version: 24
