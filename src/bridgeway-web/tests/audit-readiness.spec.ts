@@ -15,7 +15,7 @@ test("marketing routes expose metadata and private routes are excluded from inde
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("REFERRAL TRACKING SOFTWARE & NFC REFERRAL CARDS");
   await expect(page.getByRole("heading", { level: 2, name: "Bridge the referral gap" })).toBeVisible();
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "BridgeWay Refer is referral tracking software for dental practices and contractors that get referrals from partners. Capture requests with NFC referral cards for business and assign follow-up in one dashboard.");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Referral tracking software for dental practices and contractors. Capture partner referrals with NFC referral cards and assign follow-up in one dashboard.");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://bridgewayrefer.com");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   const robots = await request.get("/robots.txt"); expect(robots.status()).toBe(200);
