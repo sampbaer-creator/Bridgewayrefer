@@ -21,21 +21,6 @@
   line-height: 1.02;
 }
 
-.home-walkthrough .walkthrough-aside {
-  display: grid;
-  gap: 11px;
-  margin-top: 27px;
-  color: var(--sage, #B3B5AA);
-  font-size: .875rem;
-  font-weight: 650;
-}
-
-.home-walkthrough .walkthrough-aside span {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .home-walkthrough-copy h2 em {
   color: var(--sage, #B3B5AA);
   font-weight: 400;

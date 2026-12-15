@@ -23,8 +23,6 @@ const descriptions: Record<string, string> = {
   "bridge-trades-dusk": "A cable-stayed bridge across the sea at sunset",
   "bridge-dashboard-forest": "A walker crossing a long suspension bridge through a forest",
   "bridge-blog-viaduct": "A steam train crossing a curved stone viaduct in a highland valley",
-  "bridge-home-waterfall": "A stone footbridge in front of a tall waterfall",
-  "bridge-home-viaduct": "A stone railway viaduct spanning a green mountain gorge",
 };
 
 export default function BridgePhoto({ photo, alt, className, secondary = false }: {
