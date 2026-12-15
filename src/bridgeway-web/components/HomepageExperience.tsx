@@ -98,7 +98,7 @@ export default function HomepageExperience() {
             photo="bridge-home"
             alt="A suspension bridge over calm water at sunset"
           />
-          <RotatingPhotos photos={["bridge-home-clifton", "bridge-home-1", "bridge-home-2", "bridge-home-3", "bridge-home-4", "bridge-home-5"]} />
+          <RotatingPhotos photos={["bridge-home-clifton", "bridge-home-1", "bridge-home-2", "bridge-home-3", "bridge-home-4", "bridge-home-5", "bridge-home-waterfall", "bridge-home-viaduct"]} />
         </div>
         <div className="mm-hero-shade" />
         <HeroCables />
