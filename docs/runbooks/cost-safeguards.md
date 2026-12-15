@@ -9,7 +9,7 @@ They keep total Azure spend below the approved monthly limit and make any unexpe
 |---|---|---|
 | Approved runtime settings | `infra/production-runtime.env` | CPU, memory, replicas and web cooldown applied to every release. |
 | Approved limits | `infra/approved-limits.env` | Upper limits. Deployments, CI and the watch refuse anything larger. Raising a limit is its own reviewed change. |
-| One deployment at a time | `deploy-production.yml` concurrency group; `Deploy-Production.ps1` refuses while a GitHub deployment runs; the pre-deployment check refuses while a newer candidate revision exists | Prevents overlapping rollouts. |
+| One deployment at a time | `deploy-production.yml` concurrency group; the pre-deployment check refuses while a newer candidate revision exists | Prevents overlapping rollouts. |
 | Revision cleanup after every release | `scripts/retire-nonserving-revisions.sh` | Stops older revisions after promotion, verifies the result and fails the run visibly if anything is left. |
 | Post-deployment checks | `deploy-production.yml` | Exactly one active revision per app, settings within limits, approved configuration unchanged, infrastructure watch enabled. |
 | Infrastructure watch, every 30 minutes | `.github/workflows/revision-watch.yml`, started by the watch scheduler in `infra/monitoring.bicep` (GitHub's own schedule is a backup) | Stops confirmed abandoned revisions; checks revisions, replicas and allocations; checks for unapproved resources, changes by unapproved identities and configuration drift; probes the public site every third hour. |

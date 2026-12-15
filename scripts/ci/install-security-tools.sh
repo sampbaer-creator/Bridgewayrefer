@@ -3,7 +3,7 @@
 # before anything is extracted. No third-party GitHub Action is involved.
 #
 # Updating a tool: change the version, download the release's *_checksums.txt over HTTPS, copy the
-# matching linux-64bit line into the SHA below, and re-run tests/ci/gates-selftest.sh.
+# matching linux-64bit line into the SHA below, then run the Verify workflow.
 #
 # Usage: scripts/ci/install-security-tools.sh [destination-dir]
 # Adds the destination to $GITHUB_PATH when running in GitHub Actions.
