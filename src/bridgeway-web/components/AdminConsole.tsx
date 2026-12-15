@@ -576,7 +576,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
   return <main className={`dashboard dashboard-wide admin-workspace admin-console phase-one platform-v3${railCollapsed ? " platform-rail-collapsed" : ""}`} id="main-content">
     <nav id="platform-section-navigation" className="section-nav admin-tabs" aria-label="Admin sections">
       <div className="platform-brand">
-        <a className="admin-rail-brand" href="/" aria-label="BridgeWayRefer home"><img src="/brand-logo.png" alt="" /></a>
+        <a className="admin-rail-brand" href="/" aria-label="BridgeWayRefer home"><img src="/brand-logo.png" alt="" width={1508} height={518} /></a>
         <button className="platform-collapse" type="button" aria-label={railCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-controls="platform-section-navigation" aria-expanded={!railCollapsed} onClick={() => setRailCollapsed(!railCollapsed)}>
           {railCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
@@ -636,7 +636,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
     <div className="platform-topbar">
       <a href="/staff"><ChevronLeft size={14} aria-hidden="true" />Business workspace</a>
       <span>Platform console</span>
-      <img className="platform-mobile-brand" src="/brand-logo.png" alt="BridgeWay Refer" />
+      <img className="platform-mobile-brand" src="/brand-logo.png" alt="BridgeWay Refer" width={1508} height={518} />
     </div>
     <div className="admin-workspace-content" data-leaving={tabLeaving || undefined}>
     <CountSync value={counts}>

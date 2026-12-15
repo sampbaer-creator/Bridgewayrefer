@@ -24,10 +24,10 @@ const config: NextConfig = {
   },
   async headers() {
     return [{ source: "/:path*", headers: [
-      { key: "Strict-Transport-Security", value: "max-age=31536000" },
+      { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "X-Frame-Options", value: "DENY" },
-      { key: "Referrer-Policy", value: "same-origin" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Content-Security-Policy", value: contentSecurityPolicy("'none'") },
     ] },
     // The sample dashboard (synthetic data, no session) is shown in a frame on the How it works pages, on this site only.

@@ -55,9 +55,9 @@ export default function Page() {
           <Link href="/pricing">Multi-location groups</Link>
           {/* Decorative: the photo beside the list changes with the hovered link. */}
           <div className="mm-swap" aria-hidden="true">
-            <img src="/photos/healthcare.jpg" alt="" loading="lazy" />
-            <img src="/photos/trades.jpg" alt="" loading="lazy" />
-            <img src="/photos/office.jpg" alt="" loading="lazy" />
+            <img src="/photos/healthcare.jpg" alt="" width={1200} height={802} loading="lazy" />
+            <img src="/photos/trades.jpg" alt="" width={1200} height={675} loading="lazy" />
+            <img src="/photos/office.jpg" alt="" width={1200} height={801} loading="lazy" />
           </div>
         </div>
       </section>
