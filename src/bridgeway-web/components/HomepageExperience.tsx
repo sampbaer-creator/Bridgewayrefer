@@ -198,7 +198,7 @@ export default function HomepageExperience() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
                     >
-                      <div className={styles.phoneMark}><Image src="/brand-mark.png" alt="" width={38} height={38} /></div>
+                      <div className={styles.phoneMark}><Image src="/brand-mark.png" alt="BridgeWay Refer logo" title="BridgeWay Refer" width={38} height={38} /></div>
                       <p className={styles.phoneKicker}>A more personal way to connect</p>
                       <h3>Good things<br /><em>start here.</em></h3>
                       <p className={styles.phoneText}>Tap a BridgeWay Refer card to begin a warm, thoughtful referral.</p>
@@ -270,7 +270,7 @@ export default function HomepageExperience() {
           {stories.map(story => (
             <a key={story.href} href={story.href} className={styles.storyCard} aria-label={story.category}>
               <span className={styles.storyImageWrap}>
-                <Image src={story.image} alt={story.alt} fill sizes="(max-width: 700px) 86vw, 44vw" />
+                <Image src={story.image} alt={story.alt} title={story.alt} width={1200} height={800} sizes="(max-width: 700px) 86vw, 44vw" />
                 <span className={styles.storyImageShade} />
                 <span className={styles.storyCategory}>{story.category}</span>
                 <span className={styles.storyOpen} aria-hidden="true"><ArrowRight size={17} /></span>

@@ -76,7 +76,7 @@ export default function NfcCard({ material, name, logo, partner = "Canyon Family
         <span className={styles.logo}>
           {logo
             // A data URL from the visitor's own file, shown only in this browser. SVGs in <img> cannot run scripts.
-            ? <img src={logo} alt="" />
+            ? <img src={logo} alt={`${name} logo`} width={904} height={310} />
             : <span className={styles.monogram}>{initials(name)}</span>}
         </span>
         <span className={styles.frontFoot}>

@@ -8,7 +8,7 @@ import RotatingPhotos from "../../../components/RotatingPhotos";
 import product from "../../../components/ProductPages.module.css";
 import styles from "./healthcare.module.css";
 
-export const metadata = pageMetadata("Dental Referral Management Software for Practices", "Dental referral management for dental, orthodontic and specialty practices. Track patient referrals by referring office and follow up with every patient fast.", "/industries/healthcare", { absoluteTitle: true });
+export const metadata = pageMetadata("Dental Referral Management Software for Practices", "Dental referral management for dental, orthodontic and specialty practices. Track referrals by referring office and follow up with every patient fast.", "/industries/healthcare", { absoluteTitle: true });
 
 export default function Page() {
   return <main className={`${product.page} ${styles.page}`} id="main-content">

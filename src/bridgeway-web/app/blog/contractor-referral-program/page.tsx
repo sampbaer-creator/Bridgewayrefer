@@ -4,7 +4,7 @@ import JsonLd from "../../../components/JsonLd";
 
 const title = "How to Run a Contractor Referral Program You Can Actually Track";
 const description = "Set up a referral program with realtors, suppliers and other trades, track which partner sent each job, and follow up before the lead goes cold.";
-export const metadata = pageMetadata("How to Run a Trackable Contractor Referral Program", description, "/blog/contractor-referral-program", { type: "article" });
+export const metadata = pageMetadata("Trackable Contractor Referral Programs", description, "/blog/contractor-referral-program", { type: "article" });
 
 export default function Page() {
   return <main className="bw-page" id="main-content"><PagePhoto photo="bridge-article-lift" /><article className="bw-doc">

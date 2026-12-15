@@ -15,7 +15,7 @@ export default function Page() {
     <h2 className="public-headline">A better bridge between introduction <em>and follow-up.</em></h2>
     <p>A referral often starts with a conversation. Once the customer walks away, the receiving team still needs a name, a number and someone to make the call.</p>
     <p>We built BridgeWay Refer for that moment. A card gives the person a simple way to ask for a call, and the request goes to the team that can take it from there.</p>
-    <EditorialPhoto src="/photos/bridge-our-story.webp" />
+    <EditorialPhoto src="/photos/bridge-our-story.webp" alt="A small arch of stacked river stones over a forest stream" />
     <section className="card">
       <h2>The handoff deserves a next step.</h2>
       <p>Our focus is simple: keep every referral partner visible, give the receiving team a dashboard, and make it clear who owns the next conversation.</p>
