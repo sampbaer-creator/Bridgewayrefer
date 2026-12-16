@@ -110,13 +110,28 @@
 }
 .nfcCard:hover { transform: translateY(-8px) rotate(-2deg) scale(1.02); }
 .nfcCard:focus-visible { outline: 2px solid var(--experience-sand); outline-offset: 6px; }
-/* Like Maven's bento loops: the card floats gently while it waits for a tap. */
+.phoneFrame .phoneScreen .phoneButton { color: #fdfdfe; min-height: 44px; }
+.phoneFrame .phoneScreen { justify-content: safe center; padding-top: 38px; }
+.phoneFrame .phoneScreen .phoneKicker { font-size: 10px; line-height: 1.4; }
+.phoneFrame .phoneScreen .phoneText { font-size: 14px; line-height: 1.4; }
+
 @media (prefers-reduced-motion: no-preference) {
-  .nfcCardWrap { animation: cardFloat 6s ease-in-out infinite; }
+  .hero:global(.mm-hero) :global(.mm-hero-photo .mm-slide) {
+    transition: opacity 2200ms ease-in-out, transform 0s linear 2200ms;
+  }
+  .hero:global(.mm-hero) :global(.mm-hero-photo .mm-slide.mm-on) {
+    transition: opacity 2200ms ease-in-out, transform 13.2s linear;
+  }
+  .nfcCard[data-lit="true"] { animation: studioTurn 1800ms cubic-bezier(.22,.61,.36,1); }
+  .phoneFrame[data-reading="true"] .phoneIsland { animation: contact 900ms ease-out; }
 }
-@keyframes cardFloat {
-  0%, 100% { transform: translateY(0) rotate(-1deg); }
-  50% { transform: translateY(-10px) rotate(1deg); }
+@keyframes studioTurn {
+  from { transform: perspective(850px) rotateY(-23deg) rotateX(7deg) translateY(8px); }
+  to { transform: perspective(850px) rotateY(0) rotateX(0) translateY(0); }
+}
+@keyframes contact {
+  from { box-shadow: 0 0 0 0 rgb(105 139 152 / 65%); }
+  to { box-shadow: 0 0 0 24px rgb(105 139 152 / 0%); }
 }
 
 .beamPoint {

@@ -176,6 +176,7 @@ export default function HomepageExperience() {
               <button
                 type="button"
                 className={styles.nfcCard}
+                data-lit={demoInView}
                 onClick={() => setDemoStage(demoStage === "ready" ? "form" : "ready")}
                 aria-label={demoStage === "ready" ? "Tap the BridgeWay Refer referral card" : "Reset the referral card demo"}
               >
@@ -184,7 +185,7 @@ export default function HomepageExperience() {
             </Reveal>
             <div className={styles.beamPoint} aria-hidden="true" />
             <Reveal className={styles.phoneWrap} delay={0.12}>
-              <div className={styles.phoneFrame} aria-label="Interactive iPhone referral preview">
+              <div className={styles.phoneFrame} data-reading={demoStage === "form"} aria-label="Interactive iPhone referral preview">
                 <div className={styles.phoneIsland} aria-hidden="true" />
                 <div className={styles.phoneStatus}>
                   <span>9:41</span><span>●●●  ▰</span>
