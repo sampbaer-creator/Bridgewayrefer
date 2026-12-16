@@ -9,8 +9,8 @@ import WalkthroughLink from "./WalkthroughLink";
 import {
   AnimatePresence,
   motion,
-  useReducedMotion,
 } from "motion/react";
+import { useReducedMotionPreference } from "../lib/reduced-motion";
 import { ArrowRight, Check } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import HeroCables from "./HeroCables";
@@ -56,7 +56,7 @@ function Reveal({
 }
 
 export default function HomepageExperience() {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotionPreference();
   const [demoStage, setDemoStageNow] = useState<DemoStage>("ready");
   const [autoplay, setAutoplay] = useState(true);
   const [demoInView, setDemoInView] = useState(false);
@@ -169,7 +169,7 @@ export default function HomepageExperience() {
                 initial={reducedMotion ? false : { pathLength: 0, opacity: 0 }}
                 whileInView={{ pathLength: 1, opacity: 1 }}
                 viewport={{ once: true }}
-                transition={{ duration: 1.45, ease: "easeInOut", delay: 0.2 }}
+                transition={reducedMotion ? { duration: 0 } : { duration: 1.45, ease: "easeInOut", delay: 0.2 }}
               />
             </motion.svg>
             <Reveal className={styles.nfcCardWrap}>

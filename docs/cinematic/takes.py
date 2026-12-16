@@ -16,5 +16,7 @@ with sync_playwright() as p:
  card.screenshot(path=d/'card.png')
  for name in ['ready','form','sent']:
   a.wait_for_timeout(850)
+  a.mouse.move(5,5)
+  a.wait_for_timeout(600)
   phone.screenshot(path=d/(name+'.png'))
   if name!='sent':phone.locator('button').first.click()
