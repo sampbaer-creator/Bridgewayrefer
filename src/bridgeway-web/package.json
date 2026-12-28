@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "check:design": "node scripts/check-design-tokens.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

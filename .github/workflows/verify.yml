@@ -1,6 +1,6 @@
 name: Verify
 
-# Branch protection requires the "Verification gate" check. It scans for committed secrets and confirms the web app builds.
+# Branch protection requires the "Verification gate" check. It scans for committed secrets, checks the design rules and confirms the web app builds.
 on:
   pull_request:
     branches: [main]
@@ -29,6 +29,9 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: src/bridgeway-web/package-lock.json
+      - name: Check spacing and type against the design rules
+        working-directory: src/bridgeway-web
+        run: npm run check:design
       - name: Build the web app
         working-directory: src/bridgeway-web
         run: npm ci && npm run build

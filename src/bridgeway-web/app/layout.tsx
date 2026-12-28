@@ -10,6 +10,7 @@ import Header from "../components/Header";
 import Analytics from "../components/Analytics";
 import SiteMotion from "../components/SiteMotion";
 import "@fontsource-variable/dm-sans";
+import "./tokens.css";
 import "./globals.css";
 import "./liquid-materials.css";
 import "./redesign.css";

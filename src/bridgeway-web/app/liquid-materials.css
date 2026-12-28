@@ -94,6 +94,3 @@ body [data-glass] :is(a, button, summary, select):focus-visible { outline: 2px s
     to { opacity: 1; transform: none; }
   }
 }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  body .site-header.public-header[data-glass="public"] { background: var(--material-paper); }
-}

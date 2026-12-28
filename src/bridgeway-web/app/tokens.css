@@ -1,0 +1,57 @@
+/*
+ * BridgeWay design rules, shared by the public site, dashboards and forms. See docs/design-rules.md.
+ * scripts/check-design-tokens.mjs keeps every stylesheet on these scales.
+ */
+:root {
+  /* Spacing: steps of 8. 4 and 12 are half steps for the inside of controls and table rows. */
+  --space-half: 4px;
+  --space-1: 8px;
+  --space-1h: 12px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --space-10: 80px;
+  --space-12: 96px;
+  --space-16: 128px;
+
+  /* Type. In rem, so text follows the reader's browser setting. */
+  --text-12: .75rem;    /* labels and small print */
+  --text-14: .875rem;   /* dashboard body, secondary text */
+  --text-16: 1rem;      /* site body, dashboard panel titles, form fields on phones */
+  --text-18: 1.125rem;  /* site introductions */
+  --text-20: 1.25rem;   /* dashboard sub-titles */
+  --text-24: 1.5rem;    /* dashboard page titles, site card titles */
+  --text-32: 2rem;      /* key numbers */
+  --text-heading: var(--text-32);  /* site article and card headings; 24px on phones */
+  --text-48: 3rem;      /* prices on the pricing page */
+  --text-section: clamp(2.25rem, 4.6vw, 4rem);  /* site section headings */
+  --text-hero: clamp(2.75rem, 7.2vw, 6rem);     /* site hero */
+
+  /* Colour roles */
+  --error-ink: #b0413e;
+
+  /* Glass: only over photos on the public site, never behind paragraphs, forms or tables. */
+  --glass-clear: linear-gradient(180deg, rgb(31 38 49 / 62%), rgb(31 38 49 / 50%));
+  --glass-clear-blur: blur(8px) saturate(120%);
+  --glass-frost: rgb(253 253 254 / 84%);
+  --glass-frost-blur: blur(16px) saturate(140%);
+  --glass-dark: rgb(31 38 49 / 62%);
+  --glass-rim: rgb(253 253 254 / 28%);
+
+  /* Ambient light: at most two glows in a section. */
+  --light-sand: 217 204 186;
+  --light-slate: 105 139 152;
+}
+@media (max-width: 650px) { :root { --text-heading: var(--text-24); } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root {
+    --glass-clear: #1f2631;
+    --glass-clear-blur: none;
+    --glass-frost: #fdfdfe;
+    --glass-frost-blur: none;
+    --glass-dark: #1f2631;
+  }
+}

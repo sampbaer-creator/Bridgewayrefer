@@ -18,23 +18,22 @@
 
 /* ---------- Hero (inside the shared .mm-hero frame) ---------- */
 .hero { display: block; }
-.heroCopy .heroTitle { max-width: none; font-size: clamp(3.2rem, 8vw, 6.6rem); }
+.heroCopy .heroTitle { max-width: none; font-size: var(--text-hero); }
 .heroLine { display: inline-block; overflow: hidden; padding-bottom: .08em; vertical-align: top; }
 .heroLine > span { display: inline-block; }
 .heroItalic { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; }
 .heroDescription { max-width: 50ch; }
-.heroActions { display: flex; justify-content: center; margin-top: 36px; }
+.heroActions { display: flex; justify-content: center; margin-top: 40px; }
 
 .heroRise { animation: heroRise 900ms cubic-bezier(.215, .61, .355, 1) both; }
-.heroFade { animation: heroFade 800ms cubic-bezier(.215, .61, .355, 1) both; }
-@keyframes heroRise { from { opacity: 0; filter: blur(6px); transform: translateY(40%); } to { opacity: 1; filter: none; transform: none; } }
-@keyframes heroFade { from { opacity: 0; } to { opacity: 1; } }
+/* Moves only, never hidden: the hero text is readable from the first paint. */
+@keyframes heroRise { from { transform: translateY(16%); } to { transform: none; } }
 
 /* ---------- Shared section heading ---------- */
 .kicker {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
   color: var(--experience-accent);
-  font-size: .72rem;
+  font-size: var(--text-12);
   font-weight: 600;
   letter-spacing: .16em;
   text-transform: uppercase;
@@ -46,7 +45,7 @@
   align-items: end;
   gap: clamp(24px, 5vw, 80px);
   max-width: 1240px;
-  margin: 0 auto clamp(36px, 5vw, 64px);
+  margin: 0 auto clamp(40px, 5vw, 64px);
 }
 .handoffHeading h2,
 .storyHeading h2 { margin: 0 !important; }
@@ -55,7 +54,7 @@
 .handoffSection {
   position: relative;
   margin: clamp(48px, 7vw, 96px) 12px;
-  padding: clamp(72px, 10vw, 136px) clamp(20px, 6vw, 88px) clamp(56px, 8vw, 96px);
+  padding: clamp(72px, 10vw, 128px) clamp(24px, 6vw, 88px) clamp(56px, 8vw, 96px);
   overflow: hidden;
   border-radius: 24px;
   background: var(--experience-ink);
@@ -70,6 +69,17 @@
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(circle, rgb(105 139 152 / 28%), transparent 62%);
+  content: "";
+}
+/* Warm light under the card, cool light above the phone. */
+.handoffSection::after {
+  position: absolute;
+  inset: auto auto -30% -16%;
+  z-index: -1;
+  width: 56vw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(var(--light-sand) / 16%), transparent 64%);
   content: "";
 }
 .handoffSection .kicker { color: var(--experience-sand); }
@@ -151,7 +161,7 @@
   flex-direction: column;
   width: clamp(210px, 25vw, 280px);
   aspect-ratio: 9 / 17.5;
-  padding: 15px 12px 12px;
+  padding: 16px 12px 12px;
   overflow: hidden;
   border: 6px solid #1c1e21;
   border-radius: 38px;
@@ -175,23 +185,28 @@
 .phoneField :is(input, select) { width: 100%; min-height: 34px; margin: 0; padding: 0 9px; border: 1px solid var(--experience-line); border-radius: 6px; background: var(--experience-paper); color: var(--experience-ink); font-size: 9px; }
 .phoneSentIcon { display: grid; width: 40px; height: 40px; place-items: center; margin-bottom: 16px; border-radius: 50%; background: var(--experience-tint); color: var(--experience-accent); }
 
+/* The site's paragraph size would overflow the phone's screen. */
+.phoneScreen .phoneKicker { font-size: var(--text-12); letter-spacing: .08em; }
+.phoneScreen .phoneText { font-size: var(--text-14); line-height: 1.5; }
+.phoneScreen h3 { font-size: var(--text-24); }
+
 /* Steps under the demo: Maven's tab row with a filling progress line. */
 .demoCaption {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(12px, 3vw, 40px);
   max-width: 880px;
-  margin: clamp(28px, 4vw, 48px) auto 0;
+  margin: clamp(32px, 4vw, 48px) auto 0;
   color: var(--experience-paper);
-  font-size: clamp(15px, 1.5vw, 19px);
+  font-size: var(--text-16);
   font-weight: 400;
 }
 .demoCaption span {
   position: relative;
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  padding-top: 18px;
+  gap: 8px;
+  padding-top: 16px;
   border-top: 1px solid rgb(253 253 254 / 18%);
   opacity: .5;
   transition: opacity 400ms ease-in;
@@ -212,7 +227,7 @@
 @keyframes progressFill { from { width: 0; } to { width: 100%; } }
 
 /* ---------- Stories: expanding photo cards ---------- */
-.storySection { padding: clamp(40px, 6vw, 80px) clamp(20px, 6vw, 88px) clamp(56px, 8vw, 104px); }
+.storySection { padding: clamp(40px, 6vw, 80px) clamp(24px, 6vw, 88px) clamp(56px, 8vw, 104px); }
 .storyControls p { max-width: 46ch; margin: 0; color: var(--experience-muted); }
 .storyGrid {
   display: flex;
@@ -245,17 +260,17 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 12px 7px 9px;
-  border: 1px solid rgb(255 255 255 / 34%);
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--glass-rim);
   border-radius: 999px;
-  background: rgb(43 53 66 / 34%);
+  background: var(--glass-dark);
   color: #fff;
-  font-size: 10px;
+  font-size: var(--text-12);
   font-weight: 600;
   letter-spacing: .14em;
   text-transform: uppercase;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: var(--glass-clear-blur);
+  backdrop-filter: var(--glass-clear-blur);
 }
 .storyCategory::before { width: 7px; height: 7px; border-radius: 50%; background: var(--experience-sand); content: ""; }
 .storyOpen {
@@ -273,8 +288,8 @@
   transform: translateY(6px);
   transition: opacity 400ms ease, transform 400ms ease;
 }
-.storyCardCopy { display: grid; gap: 0; padding: 28px 84px 28px 28px; }
-.storyCardCopy h3 { margin: 0; color: #fff; font-size: clamp(1.5rem, 2.6vw, 2.2rem); font-weight: 300; letter-spacing: -.03em; line-height: 1.1; }
+.storyCardCopy { display: grid; gap: 0; padding: 24px 88px 24px 24px; }
+.storyCardCopy h3 { margin: 0; color: #fff; font-size: var(--text-heading); font-weight: 300; letter-spacing: -.03em; line-height: 1.1; }
 .storyCardCopy p {
   display: grid;
   grid-template-rows: 0fr;
@@ -288,7 +303,7 @@
 @media (hover: hover) and (min-width: 901px) {
   .storyCard:is(:hover, :focus-visible) { flex-grow: 1.5; }
   .storyCard:is(:hover, :focus-visible) .storyImageWrap img { transform: scale(1.1); }
-  .storyCard:is(:hover, :focus-visible) .storyCardCopy p { grid-template-rows: 1fr; margin-top: 14px; opacity: 1; }
+  .storyCard:is(:hover, :focus-visible) .storyCardCopy p { grid-template-rows: 1fr; margin-top: 16px; opacity: 1; }
   .storyCard:is(:hover, :focus-visible) .storyOpen { opacity: 1; transform: none; }
 }
 @media (hover: none), (max-width: 900px) {
@@ -320,13 +335,13 @@
   --experience-sand: #D9CCBA;
   max-width: 1240px;
   margin: 0 auto;
-  padding: 0 clamp(20px, 6vw, 88px) 26px;
+  padding: 0 clamp(24px, 6vw, 88px) 24px;
 }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 900px) {
   .handoffHeading,
-  .storyHeading { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 18px; }
+  .storyHeading { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
   .storyGrid { flex-direction: column; }
   .storyCard { min-height: 420px; }
   /* Card copy sits on the photo on phones, so darken the lower half for legibility. */
@@ -341,10 +356,10 @@
   .phoneFrame { width: 225px; }
   .beamPoint { top: 48%; left: calc(50% - 5px); }
   .demoCaption { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .demoCaption span { padding-block: 14px; }
+  .demoCaption span { padding-block: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .heroRise, .heroFade { animation: none; }
+  .heroRise { animation: none; }
   .page * { transition-duration: .01ms !important; }
 }

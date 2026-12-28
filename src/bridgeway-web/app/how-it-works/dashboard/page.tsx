@@ -49,8 +49,8 @@ export default function Page() {
         <figure className={styles.browser}>
           <DemoLink className={styles.shot} placement="photo">
             <picture>
-              <source media="(max-width: 700px)" srcSet="/photos/dashboard-phone-2026-12.webp" width={780} height={1500} />
-              <img src="/photos/dashboard-2026-12.webp" alt="The BridgeWay Refer dashboard with sample data: monthly submissions, link opens, completed referrals and a follow-up list. Opens the demo." width={2160} height={1350} loading="lazy" />
+              <source media="(max-width: 700px)" srcSet="/photos/dashboard-phone-2026-12b.webp" width={780} height={1500} />
+              <img src="/photos/dashboard-2026-12b.webp" alt="The BridgeWay Refer dashboard with sample data: monthly submissions, link opens, completed referrals and a follow-up list. Opens the demo." width={2160} height={1350} loading="lazy" />
             </picture>
           </DemoLink>
         </figure>
