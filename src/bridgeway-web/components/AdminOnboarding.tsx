@@ -1,13 +1,22 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CopyButton } from "./CopyButton";
 import MailboxSettings from "./MailboxSettings";
 import SalesPeople from "./SalesPeople";
+import SetupLinkShare from "./SetupLinkShare";
 import { api } from "../lib/api";
 
-type Customer = { salesEmail?: string | null; priceLabel?: string | null; discounted?: boolean; readyToEngrave?: boolean; cardRequest?: { material: string; quantity: number; finish?: string; logoUrl?: string }; testMode?: boolean; businessId: string; name: string; ownerEmail: string; ownerName?: string; notes?: string; plan: string; status: string; billingStatus?: string; createdAt: string; linkExpiresAt?: string; ownerSignedIn: boolean; lastEmail?: string; canIssueLink: boolean };
+type Customer = { salesEmail?: string | null; priceLabel?: string | null; discounted?: boolean; readyToEngrave?: boolean; cardRequest?: { material: string; quantity: number; finish?: string; logoUrl?: string; partners?: string[] }; testMode?: boolean; businessId: string; name: string; ownerEmail: string; ownerName?: string; notes?: string; plan: string; status: string; billingStatus?: string; createdAt: string; linkExpiresAt?: string; ownerSignedIn: boolean; lastEmail?: string; canIssueLink: boolean };
 type Config = { listPrices?: { workspace: number; managedCalling: number }; testMode?: boolean; stripeIssue?: string | null; stripe: boolean; managedCalling: boolean; email: boolean; identity: boolean };
-type Issued = { businessId: string; link: string; email: string };
+type Issued = { businessId: string; link: string; email: string; businessName?: string; ownerName?: string; phone?: string };
+
+const nextSteps: Record<string, string> = {
+  "Waiting to start": "Not opened yet. Text or call them.",
+  "Link opened": "Opened, not finished. Check in with them.",
+  "Awaiting payment": "Details saved. Payment is the last step.",
+  "Link expired": "Send a new link.",
+  "Asked for a new link": "They want to continue. Send a new link.",
+  "Needs attention": "Payment or account problem. Ask BridgeWay to check.",
+};
 
 const planLabels: Record<string, string> = { workspace: "Referral Workspace", "managed-calling": "Managed Calling", corporate: "Corporate/Custom" };
 const emailLabels: Record<string, string> = {
@@ -32,13 +41,15 @@ export default function AdminOnboarding({ sales }: { sales?: { minPriceUsd: numb
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
+    const text = (name: string) => String(data.get(name) ?? "").trim() || undefined;
+    const known = { businessName: text("businessName"), ownerName: text("ownerName"), phone: text("phone"), industry: text("industry") };
     setBusy("create"); setError(""); setIssued(null);
     try {
       const result = await api<{ businessId: string; link: string | null; email: string }>("/api/admin/onboarding", { method: "POST", body: JSON.stringify({
-        ownerEmail: data.get("ownerEmail"), plan, sendEmail,
+        ownerEmail: data.get("ownerEmail"), plan, sendEmail, ...known,
         ...(discounted ? { monthlyPriceUsd: Number(price), discountMonths: months ? Number(months) : null } : {}),
       }) });
-      if (result.link) setIssued({ businessId: result.businessId, link: result.link, email: result.email });
+      if (result.link) setIssued({ businessId: result.businessId, link: result.link, email: result.email, businessName: known.businessName, ownerName: known.ownerName, phone: known.phone });
       form.reset(); setPlan("workspace"); setSendEmail(true); setPrice(""); setMonths(""); await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not create the setup link."); }
     finally { setBusy(""); }
@@ -48,7 +59,7 @@ export default function AdminOnboarding({ sales }: { sales?: { minPriceUsd: numb
     setBusy(customer.businessId); setError(""); setIssued(null);
     try {
       const result = await api<Issued>(`/api/admin/onboarding/${encodeURIComponent(customer.businessId)}/link`, { method: "POST", body: JSON.stringify({ sendEmail }) });
-      setIssued(result); await load();
+      setIssued({ ...result, businessName: customer.name === "Setup invitation" ? undefined : customer.name, ownerName: customer.ownerName }); await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not issue a new link."); }
     finally { setBusy(""); }
   }
@@ -73,8 +84,13 @@ export default function AdminOnboarding({ sales }: { sales?: { minPriceUsd: numb
     {!sales && <SalesPeople listPrice={config?.listPrices?.workspace ?? 50} />}
     <form className="admin-onboarding-form" onSubmit={create} aria-label="Create setup link">
       <h3>Create setup link</h3>
+      <p className="muted">Fill in what you know. The customer only has to confirm it.</p>
       <div className="admin-onboarding-grid">
         <label>Owner email<input name="ownerEmail" type="email" required maxLength={254} autoComplete="off" /></label>
+        <label>Business name (optional)<input name="businessName" minLength={2} maxLength={120} autoComplete="off" /></label>
+        <label>Owner name (optional)<input name="ownerName" maxLength={121} autoComplete="off" /></label>
+        <label>Phone, to text the link (optional)<input name="phone" type="tel" maxLength={40} autoComplete="off" /></label>
+        <label>Industry<select name="industry" defaultValue=""><option value="">They choose</option><option value="healthcare">Healthcare</option><option value="trades">Home service trades</option><option value="other">Other</option></select></label>
         <label>Plan<select name="plan" value={plan} onChange={e => { setPlan(e.target.value); setPrice(""); setMonths(""); }}>
           <option value="workspace">Referral Workspace</option><option value="managed-calling">Managed Calling</option>
         </select></label>
@@ -91,22 +107,18 @@ export default function AdminOnboarding({ sales }: { sales?: { minPriceUsd: numb
     </form>
 
     {error && <p className="error-message" role="alert">{error}</p>}
-    {issued && <div className="admin-onboarding-issued" role="status">
-      <p><strong>Setup link ready.</strong> {emailLabels[issued.email] ?? ""} Any earlier link for this customer no longer works.</p>
-      <div className="admin-onboarding-link"><input readOnly value={issued.link} aria-label="Setup link" onFocus={e => e.currentTarget.select()} />
-        <CopyButton value={issued.link} label="Copy link" name="Copy setup link" copiedName="Setup link copied" /></div>
-      <p className="hint">For security only a fingerprint of this link is stored. Copy it now; later use Resend or New link.</p>
-    </div>}
+    {issued && <SetupLinkShare key={issued.link} link={issued.link} businessName={issued.businessName} ownerName={issued.ownerName} phone={issued.phone} note={emailLabels[issued.email]} />}
 
     <div className="admin-table"><table className="office-table"><thead><tr><th>Business</th><th>Owner</th><th>Plan</th><th>Status</th><th>NFC card request</th><th>Created</th><th>Actions</th></tr></thead><tbody>
       {(customers ?? []).map(c => <tr key={c.businessId}>
         <td data-label="Business">{c.name}{c.notes && <small className="muted admin-onboarding-note" title={c.notes}>{c.notes}</small>}</td>
         <td data-label="Owner">{!sales && c.salesEmail && <small className="muted">Added by {c.salesEmail}</small>}{c.ownerName && <strong className="admin-onboarding-owner">{c.ownerName}</strong>}<small className="muted">{c.ownerEmail}{c.ownerSignedIn && " · signed in"}</small></td>
         <td data-label="Plan">{planLabels[c.plan] ?? c.plan}{c.discounted && c.priceLabel && <small className="muted admin-onboarding-note" title={c.priceLabel}>{c.priceLabel}</small>}</td>
-        <td data-label="Status"><span className="admin-status-pill" data-live={c.status === "Owner account connected"}>{c.status}</span>{c.testMode && <small className="muted"> Sandbox workspace</small>}{c.lastEmail && <small className="muted">Email: {c.lastEmail}</small>}{c.linkExpiresAt && c.canIssueLink && <small className="muted"> link expires {new Date(c.linkExpiresAt).toLocaleDateString()}</small>}</td>
+        <td data-label="Status"><span className="admin-status-pill" data-live={c.status === "Owner account connected"}>{c.status}</span>{c.testMode && <small className="muted"> Sandbox workspace</small>}{c.lastEmail && <small className="muted">Email: {c.lastEmail}</small>}{nextSteps[c.status] && <small className="muted">{nextSteps[c.status]}</small>}{c.linkExpiresAt && c.canIssueLink && <small className="muted"> link expires {new Date(c.linkExpiresAt).toLocaleDateString()}</small>}</td>
         <td data-label="NFC card request">{c.cardRequest && <>
           <strong>{c.readyToEngrave ? "Card design ready" : "Check billing before engraving"}</strong><br />
           {c.cardRequest.quantity} {c.cardRequest.material}{c.cardRequest.finish ? ` · ${c.cardRequest.finish}` : ""}
+          {!!c.cardRequest.partners?.length && <small className="muted">For: {c.cardRequest.partners.join(", ")}</small>}
           {c.cardRequest.logoUrl && <small><a href={c.cardRequest.logoUrl} target="_blank" rel="noreferrer">View logo</a></small>}
         </>}</td>
         <td data-label="Created">{new Date(c.createdAt).toLocaleDateString()}</td>

@@ -2028,3 +2028,14 @@ body #main-content.dashboard.admin-console.sales-console { display: block; width
 .sales-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
 .sales-header img { width: 150px; height: auto; }
 .sales-header nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; font-size: 14px; }
+.setup-share { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: start; }
+.setup-share figure { margin: 0; width: 180px; text-align: center; font-size: 13px; }
+.setup-share figure img { display: block; width: 180px; height: 180px; margin-bottom: 6px; }
+.setup-share input { width: 100%; font-family: ui-monospace, monospace; font-size: 12px; }
+.setup-share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+@media (max-width: 640px) { .setup-share { grid-template-columns: minmax(0, 1fr); } .setup-share figure { margin: 0 auto; } }
+.bw-link-button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.setup-share a.admin-primary-action { text-decoration: none; }
+.bw-access .hint a { text-decoration: underline; text-underline-offset: 3px; }
+.bw-access .bw-contact-form > .bw-btn { margin-top: 1rem; }
+#main-content .admin-onboarding-form ::placeholder, .bw-access ::placeholder { color: #66727f; font-weight: 400; opacity: 1; }

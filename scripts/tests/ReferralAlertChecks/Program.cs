@@ -42,6 +42,30 @@ var unpaid = PendingWorkspace(); OnboardingRules.ApplyActivation(unpaid, new JOb
 Equal("an unpaid workspace stays closed", true, OnboardingRules.IsPending(unpaid));
 var freeWorkspace = PendingWorkspace(); OnboardingRules.ApplyActivation(freeWorkspace, new JObject(), null!, DateTimeOffset.UtcNow, free: true);
 Equal("a free workspace opens", false, OnboardingRules.IsPending(freeWorkspace));
+// Customer setup.
+var setupBusiness = new JObject { ["ownerEmail"] = "owner@example.com" };
+Equal("any account can start setup", true, OnboardingRules.OwnerMatches(setupBusiness, "google", "google-1"));
+setupBusiness["ownerTenant"] = "google"; setupBusiness["ownerOid"] = "google-1";
+Equal("the account that started can continue", true, OnboardingRules.OwnerMatches(setupBusiness, "google", "google-1"));
+Equal("no other account can continue", false, OnboardingRules.OwnerMatches(setupBusiness, "google", "google-2"));
+Equal("no other sign-in service can continue", false, OnboardingRules.OwnerMatches(setupBusiness, "other", "google-1"));
+Equal("partner names are cleaned", "Dr. Lee|Smile Dental", string.Join("|", OnboardingRules.PartnerNames([" Dr. Lee ", "", "dr. lee", "Smile Dental"])));
+Equal("the same partner keeps one ID", OnboardingRules.PartnerId("Dr. Lee"), OnboardingRules.PartnerId(" dr. lee"));
+var tooMany = false;
+try { OnboardingRules.PartnerNames(Enumerable.Range(1, OnboardingRules.MaxPartners + 1).Select(i => "Partner " + i)); } catch (ApiError) { tooMany = true; }
+Equal("too many partners are refused", true, tooMany);
+var setupSettings = new Settings { PublicOrigin = "https://example.com" };
+Equal("setup returns to setup after a failed sign-in", "/onboard?error=signin", OnboardingRules.SignInErrorPage(setupSettings, "https://example.com/onboard"));
+Equal("other failures return to sign-in", "/sign-in?error=signin", OnboardingRules.SignInErrorPage(setupSettings, "https://example.com/staff"));
+Equal("admin failures return to admin", "/admin?error=signin", OnboardingRules.SignInErrorPage(setupSettings, "https://example.com/admin"));
+var progress = new JObject { ["onboardingStatus"] = OnboardingRules.AwaitingPayment, ["onboardingLinkExpiresAt"] = DateTimeOffset.UtcNow.AddDays(1).ToString("O") };
+Equal("unopened link", "Waiting to start", OnboardingRules.DisplayStatus(progress, DateTimeOffset.UtcNow));
+progress["onboardingOpenedAt"] = "x";
+Equal("opened link", "Link opened", OnboardingRules.DisplayStatus(progress, DateTimeOffset.UtcNow));
+Equal("expired link", "Link expired", OnboardingRules.DisplayStatus(progress, DateTimeOffset.UtcNow.AddDays(2)));
+progress["onboardingLinkRequestedAt"] = "x";
+Equal("requested link", "Asked for a new link", OnboardingRules.DisplayStatus(progress, DateTimeOffset.UtcNow.AddDays(2)));
+
 // Sales access.
 var seller = new JObject { ["type"] = "sales-access", ["state"] = "Pending", ["email"] = "seller@example.com", ["minPriceUsd"] = 30, ["expiresAt"] = DateTimeOffset.UtcNow.AddDays(1).ToString("O") };
 Equal("matching email can accept", true, SalesAccess.IsRedeemable(seller, "Seller@example.com", DateTimeOffset.UtcNow));
@@ -68,7 +92,7 @@ subscription["discounts"] = new JArray();
 Equal("full price once the discount ends", 50m, SubscriptionQuantity.FromStripe(subscription)!.MonthlyRecurringUsd);
 Equal("saved discount", 30m, SubscriptionQuantity.FromBusiness(new JObject { ["billedLocations"] = 1, ["billingUnitAmountCents"] = 5000, ["billingDiscountCents"] = 2000 })!.MonthlyRecurringUsd);
 
-Console.WriteLine("Referral alert routing, retry and customer discount and sales access checks passed.");
+Console.WriteLine("Referral alert routing, retry and customer discount, setup and sales access checks passed.");
 
 static void Equal<T>(string scenario, T expected, T actual)
 {

@@ -22,12 +22,34 @@ public static class OnboardingRules
     public const string Active = "Active";
     public const string NeedsAttention = "NeedsAttention";
     public const int LinkDays = 14;
+    public const int MaxPartners = 20;
+    public const string PendingName = "Setup invitation";
 
     public static string NormalizePlan(string? plan) => plan switch
     {
         BillingPlans.Workspace or BillingPlans.ManagedCalling or Corporate => plan,
         _ => throw new ApiError(400, "Choose Workspace, Managed Calling, or Corporate/Custom."),
     };
+
+    public static bool ChoosesAccount(Settings settings, string? redirectUri) =>
+        redirectUri == settings.PublicOrigin + "/onboard" || redirectUri == settings.PublicOrigin + "/sales";
+
+    /// <summary>A failed sign-in returns to the page it started from, where the setup or sales link is still saved.</summary>
+    public static string SignInErrorPage(Settings settings, string? redirectUri) =>
+        (redirectUri == settings.PublicOrigin + "/admin" ? "/admin" : ChoosesAccount(settings, redirectUri) ? redirectUri![settings.PublicOrigin.Length..] : "/sign-in") + "?error=signin";
+
+    /// <summary>Partners the owner lists during setup. Blank lines and repeats are dropped.</summary>
+    public static List<string> PartnerNames(IEnumerable<string>? names)
+    {
+        var partners = (names ?? []).Select(name => name?.Trim() ?? "").Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (partners.Count > MaxPartners || partners.Any(name => name.Length is < 2 or > 120 || name.Any(char.IsControl)))
+            throw new ApiError(400, $"List up to {MaxPartners} partners, one per line.");
+        return partners;
+    }
+
+    /// <summary>The same name always gets the same ID, so repeating setup does not duplicate partners.</summary>
+    public static string PartnerId(string name) =>
+        "partner-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(name.Trim().ToLowerInvariant()))).ToLowerInvariant()[..32];
 
     /// <summary>Only the SHA-256 of the 256-bit token is stored; the raw token exists only in the owner's link.</summary>
     public static string? InviteId(string? token) =>
@@ -57,9 +79,8 @@ public static class OnboardingRules
         DateTimeOffset.TryParse(invite.Value<string>("expiresAt"), out var expires) && expires > now;
 
     /// <summary>The signed-in account must be the invited owner and, once bound, the same identity.</summary>
-    public static bool OwnerMatches(JObject business, string email, string tenant, string oid)
+    public static bool OwnerMatches(JObject business, string tenant, string oid)
     {
-        if (!string.Equals(business.Value<string>("ownerEmail")?.Trim(), email.Trim(), StringComparison.OrdinalIgnoreCase)) return false;
         var boundOid = business.Value<string>("ownerOid");
         return string.IsNullOrEmpty(boundOid) ||
             (string.Equals(boundOid, oid, StringComparison.OrdinalIgnoreCase) && string.Equals(business.Value<string>("ownerTenant"), tenant, StringComparison.OrdinalIgnoreCase));
@@ -91,7 +112,7 @@ public static class OnboardingRules
             string.IsNullOrWhiteSpace(business.Value<string>("logoUrl")))
             business["logoUrl"] = logo;
         if (existingMembership is not null) return null;
-        return store.Membership(businessId, tenant, oid, business.Value<string>("ownerEmail") ?? "", "Admin", businessName: business.Value<string>("name") ?? businessId);
+        return store.Membership(businessId, tenant, oid, business.Value<string>("ownerSignInEmail") ?? business.Value<string>("ownerEmail") ?? "", "Admin", businessName: business.Value<string>("name") ?? businessId);
     }
 
     public static string DisplayStatus(JObject business, DateTimeOffset now)
@@ -103,15 +124,18 @@ public static class OnboardingRules
         var billing = business.Value<string>("billingStatus");
         if (billing is "active" or "trialing") return "Payment confirmed";
         if (billing is "past_due" or "unpaid" or "incomplete" or "canceled" or "incomplete_expired") return "Needs attention";
+        if (business.Value<string>("onboardingLinkRequestedAt") is not null) return "Asked for a new link";
         if (DateTimeOffset.TryParse(business.Value<string>("onboardingLinkExpiresAt"), out var expires) && expires <= now) return "Link expired";
-        return business.Value<string>("onboardingDetailsConfirmedAt") is null ? "Waiting to start" : "Awaiting payment";
+        if (business.Value<string>("onboardingDetailsConfirmedAt") is not null) return "Awaiting payment";
+        return business.Value<string>("onboardingOpenedAt") is null ? "Waiting to start" : "Link opened";
     }
 }
 
-public sealed record OnboardingCreate(string OwnerEmail, string? Plan, bool SendEmail = true, int? MonthlyPriceUsd = null, int? DiscountMonths = null);
+public sealed record OnboardingCreate(string OwnerEmail, string? Plan, bool SendEmail = true, int? MonthlyPriceUsd = null, int? DiscountMonths = null, string? BusinessName = null, string? OwnerName = null, string? Phone = null, string? Industry = null);
+public sealed record OnboardingInviteLookup(string? Workspace, string? Token);
 public sealed record OnboardingLinkRequest(bool SendEmail = true);
 public sealed record OnboardingRedeem(string? Workspace, string? Token, bool ConfirmDetails = false, OnboardingDetails? Details = null);
-public sealed record OnboardingDetails(string? FirstName, string? LastName, string? Phone, string? BusinessName, string? Industry, string? Specialty, string? Material, int Quantity, string? Finish, string? Logo);
+public sealed record OnboardingDetails(string? FirstName, string? LastName, string? Phone, string? BusinessName, string? Industry, string? Specialty, string? Material, int Quantity, string? Finish, string? Logo, string[]? Partners = null);
 
 public static class OnboardingEndpoints
 {
@@ -145,11 +169,11 @@ public static class OnboardingEndpoints
         SubscriptionDiscount.FromBusiness(business, settings.MonthlyPriceFor(business.Value<string>("onboardingPlan")!))?.IsFree == true;
 
     /// <summary>Opens a workspace an admin priced at $0. The caller has verified the invited owner and the link.</summary>
-    static async Task ActivateFree(JObject business, OnboardingDetails? details, string tenant, string oid, CosmosStore store, BusinessLogoStorage logos, CancellationToken ct)
+    static async Task ActivateFree(JObject business, OnboardingDetails? details, string tenant, string oid, string signedInAs, CosmosStore store, BusinessLogoStorage logos, CancellationToken ct)
     {
         await ApplyDetails(business, details ?? throw new ApiError(400, "Enter your office and NFC card details."), logos, ct);
         var now = DateTimeOffset.UtcNow;
-        business["ownerOid"] = oid; business["ownerTenant"] = tenant;
+        business["ownerOid"] = oid; business["ownerTenant"] = tenant; business["ownerSignInEmail"] = signedInAs;
         business["onboardingDetailsConfirmedAt"] = now.ToString("O");
         business["billingExempt"] = true;
         var membership = OnboardingRules.ApplyActivation(business, await store.Read(CosmosStore.MembershipId(tenant, oid), ct), store, now, free: true);
@@ -159,13 +183,14 @@ public static class OnboardingEndpoints
             .ReplaceItem("business", business, new TransactionalBatchItemRequestOptions { IfMatchEtag = business.Value<string>("_etag") })
             .UpsertItem(office).CreateItem(store.Audit(oid, "onboarding-free-activated", store.BusinessId));
         if (membership is not null) batch.CreateItem(membership);
+        AddPartners(batch, store, details);
         using var result = await batch.ExecuteAsync(ct);
         if (result.Any(r => r.StatusCode is HttpStatusCode.PreconditionFailed or HttpStatusCode.Conflict)) throw new ApiError(409, "This setup link changed. Refresh and try again.");
         CosmosStore.Check(result);
     }
 
     /// <summary>Sends the onboarding link. Returns "sent", "failed" or "not_configured" so the admin sees the real outcome.</summary>
-    static async Task<string> EmailLink(Settings settings, EmailDeliveryService emailDelivery, ILogger logger, string to, string? ownerName, string plan, string price, string url, bool free)
+    static async Task<string> EmailLink(Settings settings, EmailDeliveryService emailDelivery, ILogger logger, string to, string? ownerName, string plan, string price, string url, bool free, JObject business)
     {
         if (!settings.EmailDeliveryConfigured) return "not_configured";
         try
@@ -173,19 +198,24 @@ public static class OnboardingEndpoints
             var message = new MimeKit.MimeMessage();
             var useBrandedSender = settings.CloudflareEmailSendingConfigured;
             message.From.Add(MimeKit.MailboxAddress.Parse(useBrandedSender ? settings.OnboardingFromAddress : settings.SmtpUsername));
-            if (useBrandedSender) message.ReplyTo.Add(MimeKit.MailboxAddress.Parse(settings.SupportFromAddress));
+            // Replies reach the salesperson who sent the link, when there is one.
+            var salesEmail = business.Value<string>("salesEmail");
+            if (salesEmail is not null) message.ReplyTo.Add(MimeKit.MailboxAddress.Parse(salesEmail));
+            else if (useBrandedSender) message.ReplyTo.Add(MimeKit.MailboxAddress.Parse(settings.SupportFromAddress));
+            var businessName = business.Value<string>("name") is { } savedName && savedName != OnboardingRules.PendingName ? savedName : null;
             message.To.Add(MimeKit.MailboxAddress.Parse(to));
             var testMode = !free && StripeBillingService.IsTestKey(settings.StripeSecretKey);
-            message.Subject = (testMode ? "[TEST] " : "") + "Set up your BridgeWay workspace";
+            message.Subject = (testMode ? "[TEST] " : "") + "Set up BridgeWay" + (businessName is null ? "" : " for " + businessName);
             message.Body = new MimeKit.TextPart("plain")
             {
                 Text = string.Join(Environment.NewLine,
                     (string.IsNullOrWhiteSpace(ownerName) ? "Hello," : "Hi " + ownerName + ","), "",
-                    "You have been invited to set up a BridgeWay workspace.", "",
+                    "Your BridgeWay workspace" + (businessName is null ? "" : " for " + businessName) + " is ready to set up. Open this link to finish:", "",
+                    url, "",
+                    "Sign in with any Google or Microsoft account, confirm your details" + (free ? " and pick your NFC cards." : ", pick your NFC cards and pay by card.") + " Have your logo handy if you want it on your cards.", "",
                     "Plan: " + PlanLabel(plan), "Price: " + price, "",
                     testMode ? "This is a Stripe sandbox invitation. Use a Stripe test card; no real payment will be collected." : "",
-                    "Open this link, sign in with this email address (" + to + "), add your office details" + (free ? " and choose your NFC cards" : ", choose your NFC cards, and complete payment") + " to open your dashboard:",
-                    url, "", "The link expires in " + OnboardingRules.LinkDays + " days. Do not forward it.")
+                    "The link works for " + OnboardingRules.LinkDays + " days. Whoever finishes setup becomes the workspace owner, so share it only with that person.")
             };
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             await emailDelivery.Send(message, timeout.Token);
@@ -242,7 +272,17 @@ public static class OnboardingEndpoints
 
         admin.MapPost("", async (OnboardingCreate data, HttpContext ctx, CosmosStore store, StripeBillingService stripe, EmailDeliveryService emailDelivery, ILoggerFactory loggers, CancellationToken ct) =>
         {
-            const string name = "Setup invitation";
+            string? Optional(string? value, string label, int max)
+            {
+                var text = value?.Trim() ?? "";
+                if (text.Length > max || text.Any(char.IsControl)) throw new ApiError(400, "Check the " + label + " field.");
+                return text.Length == 0 ? null : text;
+            }
+            var name = Optional(data.BusinessName, "business name", 120) ?? OnboardingRules.PendingName;
+            if (name.Length < 2) throw new ApiError(400, "Check the business name field.");
+            var ownerName = Optional(data.OwnerName, "owner name", 121); var ownerPhone = Optional(data.Phone, "phone", 40);
+            var industry = Optional(data.Industry, "industry", 20);
+            if (industry is not (null or "healthcare" or "trades" or "other")) throw new ApiError(400, "Choose an industry.");
             var ownerEmail = data.OwnerEmail?.Trim().ToLowerInvariant() ?? "";
             if (!Endpoints.ValidEmail(ownerEmail)) throw new ApiError(400, "Enter the owner's email address.");
             var plan = OnboardingRules.NormalizePlan(data.Plan);
@@ -264,6 +304,10 @@ public static class OnboardingEndpoints
             var business = store.Document("business", "business");
             business["name"] = name; business["officeName"] = name; business["welcomeText"] = "Share a few details and our team will be in touch.";
             business["acceptReferrals"] = true; business["suspended"] = false; business["billingExempt"] = false; business["billingStatus"] = "not_configured";
+            // Filled in by the person sending the link, so the owner only has to confirm them.
+            if (ownerName is not null) business["ownerName"] = ownerName;
+            if (ownerPhone is not null) business["ownerPhone"] = ownerPhone;
+            if (industry is not null) business["industry"] = industry;
             business["alertEmail"] = ownerEmail; business["createdBy"] = Actor(ctx);
             if (SalesAccess.Current(ctx) is { } soldBy) business["salesEmail"] = soldBy["email"]!.DeepClone();
             business["adminOnboarding"] = true; business["ownerEmail"] = ownerEmail; business["onboardingPlan"] = plan;
@@ -285,7 +329,7 @@ public static class OnboardingEndpoints
                 .CreateItem(store.Audit(Actor(ctx), "platform-issue-setup-link", businessId)).ExecuteAsync(ct)) CosmosStore.Check(result);
 
             var url = OnboardingRules.Link(settings, businessId, token);
-            var email = data.SendEmail ? await EmailLink(settings, emailDelivery, loggers.CreateLogger("Onboarding"), ownerEmail, null, plan, SubscriptionDiscount.LabelFor(business, listPrice), url, free) : "skipped";
+            var email = data.SendEmail ? await EmailLink(settings, emailDelivery, loggers.CreateLogger("Onboarding"), ownerEmail, ownerName, plan, SubscriptionDiscount.LabelFor(business, listPrice), url, free, business) : "skipped";
             if (email != "skipped") await RecordEmail(store, businessId, email, ct);
             return Results.Json(new { businessId, name, plan, link = url, email }, statusCode: 201);
         });
@@ -313,7 +357,8 @@ public static class OnboardingEndpoints
             business["onboardingInviteId"] = inviteId; business["onboardingLinkExpiresAt"] = invite["expiresAt"]!.DeepClone();
             business["onboardingStatus"] = OnboardingRules.AwaitingPayment;
             // A new link may go to a corrected owner account, so release the previous identity binding.
-            business.Remove("ownerOid"); business.Remove("ownerTenant");
+            business.Remove("ownerOid"); business.Remove("ownerTenant"); business.Remove("ownerSignInEmail");
+            business.Remove("onboardingOpenedAt"); business.Remove("onboardingLinkRequestedAt");
             business.Remove("onboardingDetailsConfirmedAt"); business.Remove("onboardingCheckoutAttempts");
             var batch = store.Operations.CreateTransactionalBatch(store.BusinessKey)
                 .ReplaceItem("business", business, new TransactionalBatchItemRequestOptions { IfMatchEtag = business.Value<string>("_etag") })
@@ -325,20 +370,44 @@ public static class OnboardingEndpoints
                 CosmosStore.Check(result);
             }
             var url = OnboardingRules.Link(settings, businessId, token);
-            var email = data.SendEmail ? await EmailLink(settings, emailDelivery, loggers.CreateLogger("Onboarding"), business.Value<string>("ownerEmail")!, business.Value<string>("ownerName"), plan, SubscriptionDiscount.LabelFor(business, settings.MonthlyPriceFor(plan)), url, free) : "skipped";
+            var email = data.SendEmail ? await EmailLink(settings, emailDelivery, loggers.CreateLogger("Onboarding"), business.Value<string>("ownerEmail")!, business.Value<string>("ownerName"), plan, SubscriptionDiscount.LabelFor(business, settings.MonthlyPriceFor(plan)), url, free, business) : "skipped";
             if (email != "skipped") await RecordEmail(store, businessId, email, ct);
             return Results.Ok(new { businessId, link = url, email });
         });
 
         // ---------- Invited owner ----------
+        // Before sign-in: what this link is for. Only someone holding the link's secret can ask.
+        app.MapPost("/api/onboarding/invite", async (OnboardingInviteLookup data, CosmosStore store, CancellationToken ct) =>
+        {
+            var (business, state) = await FindInvite(data, store, ct);
+            if (state == "ready" && business.Value<string>("onboardingOpenedAt") is null) await Mark(store, "/onboardingOpenedAt", ct);
+            return Results.Ok(new
+            {
+                state, businessName = business.Value<string>("name") == OnboardingRules.PendingName ? null : business.Value<string>("name"),
+                plan = business.Value<string>("onboardingPlan"), free = IsFree(business, settings),
+                priceLabel = SubscriptionDiscount.LabelFor(business, settings.MonthlyPriceFor(business.Value<string>("onboardingPlan")!)),
+                contactEmail = business.Value<string>("salesEmail"), requested = business.Value<string>("onboardingLinkRequestedAt") is not null,
+            });
+        });
+
+        // An expired link lets its holder ask for a new one. The request shows in Setup links; nothing is sent to the holder.
+        app.MapPost("/api/onboarding/request-link", async (OnboardingInviteLookup data, CosmosStore store, CancellationToken ct) =>
+        {
+            var (business, state) = await FindInvite(data, store, ct);
+            if (state != "expired") throw new ApiError(409, "This setup link still works. Refresh the page.");
+            if (business.Value<string>("onboardingLinkRequestedAt") is null && !await Mark(store, "/onboardingLinkRequestedAt", ct))
+                throw new ApiError(503, "Could not send your request. Try again.");
+            return Results.Ok(new { ok = true });
+        });
+
         app.MapPost("/api/onboarding/status", async (OnboardingRedeem data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
         {
-            var (business, _, _, _) = await Redeem(data, ctx, store, settings, ct);
+            var (business, _, _, _, signedInAs) = await Redeem(data, ctx, store, settings, ct);
             var active = business.Value<string>("onboardingStatus") == OnboardingRules.Active;
             return Results.Ok(new
             {
                 detailsSaved = business.Value<string>("onboardingDetailsConfirmedAt") is not null,
-                businessName = business.Value<string>("name") == "Setup invitation" ? null : business.Value<string>("name"), ownerName = business.Value<string>("ownerName"),
+                businessName = business.Value<string>("name") == OnboardingRules.PendingName ? null : business.Value<string>("name"), ownerName = business.Value<string>("ownerName"), ownerPhone = business.Value<string>("ownerPhone"), signedInAs,
                 ownerEmail = business.Value<string>("ownerEmail"), alertEmail = business.Value<string>("alertEmail"),
                 industry = business.Value<string>("industry"), specialty = business.Value<string>("specialty"),
                 monthlyPriceUsd = settings.MonthlyPriceFor(business.Value<string>("onboardingPlan")!),
@@ -354,14 +423,14 @@ public static class OnboardingEndpoints
             var sizeLimit = ctx.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
             if (sizeLimit is { IsReadOnly: false }) sizeLimit.MaxRequestBodySize = BusinessLogoStorage.MaxRequestBytes;
             var data = await ctx.Request.ReadFromJsonAsync<OnboardingRedeem>(ct) ?? throw new ApiError(400, "Enter your setup details.");
-            var (business, tenant, oid, inviteId) = await Redeem(data, ctx, store, settings, ct);
+            var (business, tenant, oid, inviteId, signedInAs) = await Redeem(data, ctx, store, settings, ct);
             if (business.Value<string>("onboardingStatus") == OnboardingRules.Active) return Results.Ok(new { active = true });
             if (business.Value<string>("billingStatus") is "active" or "trialing") return Results.Ok(new { paymentConfirmed = true });
             if (!data.ConfirmDetails) throw new ApiError(400, "Confirm your business details before continuing to payment.");
             var plan = business.Value<string>("onboardingPlan")!;
             if (IsFree(business, settings))
             {
-                await ActivateFree(business, data.Details, tenant, oid, store, logos, ct);
+                await ActivateFree(business, data.Details, tenant, oid, signedInAs, store, logos, ct);
                 return Results.Ok(new { active = true });
             }
             if (!settings.StripeConfigured || !stripe.KeyReady) throw new ApiError(503, "Payment is not available right now. Contact BridgeWay.");
@@ -389,15 +458,17 @@ public static class OnboardingEndpoints
                     await ApplyDetails(business, details, logos, ct);
                 }
                 attempt++;
-                business["ownerOid"] = oid; business["ownerTenant"] = tenant;
+                business["ownerOid"] = oid; business["ownerTenant"] = tenant; business["ownerSignInEmail"] = signedInAs;
                 business["onboardingDetailsConfirmedAt"] = now.ToString("O");
                 business["onboardingCheckoutAttempts"] = attempt;
                 business.Remove("checkoutSessionId"); business.Remove("checkoutSessionUrl");
                 var office = await store.Read("office-main", ct) ?? store.Document("office", "office-main");
                 office["name"] = business["officeName"]!.DeepClone(); office["active"] = true;
-                using var saved = await store.Operations.CreateTransactionalBatch(store.BusinessKey)
+                var save = store.Operations.CreateTransactionalBatch(store.BusinessKey)
                     .ReplaceItem("business", business, new TransactionalBatchItemRequestOptions { IfMatchEtag = business.Value<string>("_etag") })
-                    .UpsertItem(office).ExecuteAsync(ct);
+                    .UpsertItem(office);
+                if (!hasSavedDetails) AddPartners(save, store, data.Details!);
+                using var saved = await save.ExecuteAsync(ct);
                 if (!saved.IsSuccessStatusCode && saved.Any(r => r.StatusCode is HttpStatusCode.PreconditionFailed or HttpStatusCode.Conflict))
                     throw new ApiError(409, "Checkout is already being prepared. Try again in a moment.");
                 CosmosStore.Check(saved);
@@ -413,12 +484,13 @@ public static class OnboardingEndpoints
             string? couponId = null;
             if (SubscriptionDiscount.FromBusiness(business, settings.MonthlyPriceFor(plan)) is { } discount)
             {
-                couponId = await stripe.CreateCoupon(businessId, discount, "bridgeway-coupon-" + businessId + "-" + attempt, ct);
+                couponId = await stripe.CreateCoupon(businessId, discount, "bridgeway-coupon-" + businessId + "-" + inviteId[^12..] + "-" + attempt, ct);
                 metadata["discountCents"] = discount.AmountOffCents.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
             var session = await stripe.CreateCheckout(businessId, business.Value<string>("name") ?? businessId, business.Value<string>("stripeCustomerId")!, plan,
                 settings.PublicOrigin + "/onboard?checkout=success", settings.PublicOrigin + "/onboard?checkout=cancelled",
-                "bridgeway-onboard-" + businessId + "-" + attempt, ct,
+                // A new link restarts the attempt count, so the key includes the link.
+                "bridgeway-onboard-" + businessId + "-" + inviteId[^12..] + "-" + attempt, ct,
                 extraMetadata: metadata, adjustableLocations: false, couponId: couponId);
             var url = session.Value<string>("url") ?? throw new ApiError(503, "Stripe did not return a Checkout URL.");
             business["checkoutSessionId"] = session.Value<string>("id"); business["checkoutSessionPlan"] = plan; business["checkoutSessionUrl"] = url;
@@ -434,6 +506,16 @@ public static class OnboardingEndpoints
         });
     }
 
+    static void AddPartners(TransactionalBatch batch, CosmosStore store, OnboardingDetails details)
+    {
+        foreach (var name in OnboardingRules.PartnerNames(details.Partners))
+        {
+            var partner = store.Document("partner", OnboardingRules.PartnerId(name));
+            partner["name"] = name; partner["active"] = true;
+            batch.UpsertItem(partner);
+        }
+    }
+
     static async Task ApplyDetails(JObject business, OnboardingDetails data, BusinessLogoStorage logos, CancellationToken ct)
     {
         static string Field(string? value, string label, int max, int min = 1)
@@ -447,7 +529,9 @@ public static class OnboardingEndpoints
         var name = Field(data.BusinessName, "office name", 120, 2);
         var owner = Field(data.FirstName, "first name", 60) + " " + Field(data.LastName, "last name", 60);
         var phone = Field(data.Phone, "phone", 40, 0);
-        var specialty = Field(data.Specialty, "specialty", 120);
+        var specialty = Field(data.Specialty, "specialty", 120, 0);
+        if (specialty.Length == 0) specialty = "General";
+        var partners = OnboardingRules.PartnerNames(data.Partners);
         var finish = Field(data.Finish, "color or finish", 60, 0);
         if (data.Industry is not ("healthcare" or "trades" or "other")) throw new ApiError(400, "Choose an industry.");
         if (data.Material is not ("metal" or "wood" or "plastic") || data.Quantity is < 1 or > 1000)
@@ -456,7 +540,7 @@ public static class OnboardingEndpoints
 
         business["name"] = name; business["officeName"] = name; business["ownerName"] = owner;
         business["ownerPhone"] = phone; business["industry"] = data.Industry; business["specialty"] = specialty;
-        business["cardRequest"] = new JObject { ["material"] = data.Material, ["quantity"] = data.Quantity, ["finish"] = finish, ["logoUrl"] = logo };
+        business["cardRequest"] = new JObject { ["material"] = data.Material, ["quantity"] = data.Quantity, ["finish"] = finish, ["logoUrl"] = logo, ["partners"] = new JArray(partners) };
     }
 
     static async Task RecordEmail(CosmosStore store, string businessId, string outcome, CancellationToken ct)
@@ -470,8 +554,37 @@ public static class OnboardingEndpoints
         }
     }
 
+    /// <summary>Finds the workspace for the current link: "ready", "expired" or "done". Replaced links are refused.</summary>
+    static async Task<(JObject Business, string State)> FindInvite(OnboardingInviteLookup data, CosmosStore store, CancellationToken ct)
+    {
+        var inviteId = OnboardingRules.InviteId(data.Token);
+        if (inviteId is null || data.Workspace is null || !BusinessIdPattern.IsMatch(data.Workspace)) throw new ApiError(400, "This setup link is invalid.");
+        store.UseBusiness(data.Workspace);
+        var business = await store.Business(data.Workspace, ct);
+        var invite = await store.Read(inviteId, ct);
+        if (business is null || invite is null || business.Value<bool?>("adminOnboarding") != true || BusinessRules.IsArchived(business) || business.Value<string>("deletedAt") is not null)
+            throw new ApiError(404, "This setup link is no longer available.");
+        if (business.Value<string>("onboardingInviteId") != inviteId) throw new ApiError(410, "This setup link was replaced by a newer one. Open the latest link you received.");
+        if (business.Value<string>("onboardingStatus") == OnboardingRules.Active) return (business, "done");
+        return (business, OnboardingRules.IsUsableInvite(invite, business, data.Workspace, DateTimeOffset.UtcNow) ? "ready" : "expired");
+    }
+
+    static async Task<bool> Mark(CosmosStore store, string path, CancellationToken ct)
+    {
+        try
+        {
+            await store.Operations.PatchItemAsync<JObject>("business", store.BusinessKey, [PatchOperation.Set(path, DateTimeOffset.UtcNow.ToString("O"))], cancellationToken: ct);
+            return true;
+        }
+        catch (CosmosException) { return false; }
+    }
+
     /// <summary>Validates the signed-in owner, the opaque token, and the business it is bound to.</summary>
-    static async Task<(JObject Business, string Tenant, string Oid, string InviteId)> Redeem(OnboardingRedeem data, HttpContext ctx, CosmosStore store, Settings settings, CancellationToken ct)
+    /// <remarks>
+    /// The link itself is the proof of invitation: a single-use 256-bit secret for an empty workspace. The owner may
+    /// use any Google or Microsoft account. The first one to save the details is bound, and no other can continue.
+    /// </remarks>
+    static async Task<(JObject Business, string Tenant, string Oid, string InviteId, string SignedInAs)> Redeem(OnboardingRedeem data, HttpContext ctx, CosmosStore store, Settings settings, CancellationToken ct)
     {
         if (ctx.User.Identity?.IsAuthenticated != true) throw new ApiError(401, "Sign in to continue setup.");
         var oid = ctx.User.FindFirstValue("oid"); var tenant = ctx.User.FindFirstValue("tid");
@@ -479,9 +592,8 @@ public static class OnboardingEndpoints
         var inviteId = OnboardingRules.InviteId(data.Token);
         var businessId = data.Workspace;
         if (inviteId is null || businessId is null || !BusinessIdPattern.IsMatch(businessId)) throw new ApiError(400, "This setup link is invalid.");
-        var email = (ctx.User.FindFirstValue("email") ?? ctx.User.FindFirstValue("preferred_username") ?? "").Trim().ToLowerInvariant();
-        if (email.Length == 0 || (tenant == Settings.GoogleTenant && ctx.User.FindFirstValue("bridgeway_google_email_authoritative") != "true"))
-            throw new ApiError(403, "Sign in with the email address that received this setup link.");
+        var signedInAs = (ctx.User.FindFirstValue("email") ?? ctx.User.FindFirstValue("preferred_username") ?? "").Trim().ToLowerInvariant();
+        if (!Endpoints.ValidEmail(signedInAs)) throw new ApiError(403, "This account did not share an email address. Use a different account.");
         store.UseBusiness(businessId);
         var business = await store.Business(businessId, ct);
         var invite = await store.Read(inviteId, ct);
@@ -491,13 +603,13 @@ public static class OnboardingEndpoints
         {
             // Already finished: let the owner continue to the dashboard, but never reveal it to anyone else.
             if (business.Value<string>("onboardingInviteId") != inviteId || invite is null) throw new ApiError(410, "This setup link has been replaced.");
-            if (!OnboardingRules.OwnerMatches(business, email, tenant, oid)) throw new ApiError(403, "This setup link was sent to another account.");
-            return (business, tenant, oid, inviteId);
+            if (!OnboardingRules.OwnerMatches(business, tenant, oid)) throw new ApiError(403, "This workspace is already set up with a different account. Use that account to sign in.");
+            return (business, tenant, oid, inviteId, signedInAs);
         }
         if (!OnboardingRules.IsUsableInvite(invite, business, businessId, DateTimeOffset.UtcNow))
             throw new ApiError(410, "This setup link has expired or was replaced. Ask BridgeWay for a new link.");
-        if (!OnboardingRules.OwnerMatches(business, email, tenant, oid))
-            throw new ApiError(403, "This setup link was sent to another account. Sign in with the invited email address.");
-        return (business, tenant, oid, inviteId);
+        if (!OnboardingRules.OwnerMatches(business, tenant, oid))
+            throw new ApiError(403, "Setup was started with a different account. Use that account to continue.");
+        return (business, tenant, oid, inviteId, signedInAs);
     }
 }
