@@ -12,11 +12,12 @@ import AuthSlab from "./AuthSlab";
 import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
 import { DashboardMetric, MetricChange } from "./DashboardMetric";
 import { signOut as sharedSignOut, type Account } from "../lib/account";
-import { api, ApiError, boardColumnOf, boardColumns, contactKindLabels, contactOutcomeLabels, statuses, WORKSPACE_KEY, type Alerts, type BoardColumnId, type Business, type Partner, type Referral, type ReferralActivity, type ReferralHistory, type ReferralTotals, type Report, type PublicConfig } from "../lib/api";
+import { api, ApiError, boardColumnOf, boardColumns, contactKindLabels, contactOutcomeLabels, statuses, workspaceKey, type Alerts, type BoardColumnId, type Business, type Partner, type Referral, type ReferralActivity, type ReferralHistory, type ReferralTotals, type Report, type PublicConfig } from "../lib/api";
 import ReferralBoard, { lastOutreachText, referralDisplayName } from "./ReferralBoard";
 import { useTransitionDialog, type TransitionResult } from "./TransitionDialog";
 import FollowUpEditor from "./FollowUpEditor";
 import { isOverdue as overdueReferral } from "../lib/follow-up";
+import { inDemo } from "../lib/demo";
 import StaffInvitation from "./StaffInvitation";
 import WorkspaceOverview from "./WorkspaceOverview";
 import PatientForm from "./PatientForm";
@@ -35,7 +36,7 @@ function billingStatusLabel(billing: Billing | null | undefined) {
   if (billing.billingExempt) return "Covered by BridgeWay";
   return billingStatusLabels[billing.status] ?? (billing.status ? billing.status.replaceAll("_", " ") : "Unknown");
 }
-type Billing = { plan?: string; amountUsd: number; configuredUnitAmountUsd?: number; unitAmountUsd?: number | null; monthlyRecurringUsd?: number | null; billedLocations?: number | null; interval: string; status: string; billingExempt: boolean; renewalAt?: string; cancelAtPeriodEnd: boolean; configured: boolean; managedCallingConfigured?: boolean; testMode: boolean; customerLinked: boolean };
+type Billing = { plan?: string; amountUsd: number; configuredUnitAmountUsd?: number; unitAmountUsd?: number | null; monthlyRecurringUsd?: number | null; monthlyDiscountUsd?: number; billedLocations?: number | null; interval: string; status: string; billingExempt: boolean; renewalAt?: string; cancelAtPeriodEnd: boolean; configured: boolean; managedCallingConfigured?: boolean; testMode: boolean; customerLinked: boolean };
 type Invitation = { id: string; email: string; role: string; state: string; expiresAt: string; etag: string };
 type Session = { testMode?: boolean; businessId?: string | null; role: string; businesses: Business[]; account?: Account; platformAdmin?: boolean };
 
@@ -80,7 +81,8 @@ function WorkspaceLogo({ url, name, decorative = false }: { url?: string; name: 
   return <img src="/brand-logo.png" alt={decorative ? "" : "BridgeWayRefer"} width={1508} height={518} />;
 }
 
-export default function StaffPage({ signedOut = false }: { signedOut?: boolean }) {
+export default function StaffPage({ signedOut = false, demo = false }: { signedOut?: boolean; demo?: boolean }) {
+  if (demo) return <StaffDashboard signedOut={false} />;
   return <StaffInvitation><StaffDashboard signedOut={signedOut} /></StaffInvitation>;
 }
 
@@ -179,14 +181,14 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
       if (!auth.businessId) {
         clearWorkspaceData();
         if (requestWorkspace && !available.some(b => b.businessId === requestWorkspace)) {
-          workspaceRef.current = ""; localStorage.removeItem(WORKSPACE_KEY); setWorkspace("");
+          workspaceRef.current = ""; localStorage.removeItem(workspaceKey()); setWorkspace("");
         }
         setError("");
         return;
       }
       if (auth.businessId !== workspaceRef.current) {
         clearWorkspaceData();
-        workspaceRef.current = auth.businessId; localStorage.setItem(WORKSPACE_KEY, auth.businessId); setWorkspace(auth.businessId);
+        workspaceRef.current = auth.businessId; localStorage.setItem(workspaceKey(), auth.businessId); setWorkspace(auth.businessId);
         return;
       }
       if (available.find(b => b.businessId === auth.businessId)?.signupPending) {
@@ -233,10 +235,10 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
   }, [clearWorkspaceData, handleError]);
 
   useEffect(() => {
-    restoreReturn("/staff");
-    const params = new URLSearchParams(window.location.search), invitedWorkspace = params.get("workspace"), storedWorkspace = localStorage.getItem(WORKSPACE_KEY) || "";
+    if (!inDemo()) restoreReturn("/staff");
+    const params = new URLSearchParams(window.location.search), invitedWorkspace = params.get("workspace"), storedWorkspace = localStorage.getItem(workspaceKey()) || "";
     const initial = invitedWorkspace || storedWorkspace; workspaceRef.current = initial;
-    if (initial) { localStorage.setItem(WORKSPACE_KEY, initial); setWorkspace(initial); }
+    if (initial) { localStorage.setItem(workspaceKey(), initial); setWorkspace(initial); }
   }, []);
   useEffect(() => {
     void refresh();
@@ -313,7 +315,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
     selectedMonth.current = "";
     setMonth("");
     workspaceRef.current = value; generation.current++; loading.current?.controller.abort(); setWorkspace(value); setSession("loading"); setError("");
-    if (value) localStorage.setItem(WORKSPACE_KEY, value); else localStorage.removeItem(WORKSPACE_KEY);
+    if (value) localStorage.setItem(workspaceKey(), value); else localStorage.removeItem(workspaceKey());
   }
   // Only the row being saved is locked; other rows stay editable.
   function setRowPending(id: string, pending: boolean) {
@@ -1047,6 +1049,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
             <strong>{billing?.monthlyRecurringUsd != null ? billing.monthlyRecurringUsd.toLocaleString("en-US", { style: "currency", currency: "USD" }) : <><span aria-hidden="true">—</span><span className="sr-only">Unavailable</span></>}</strong>
             <span>{billing?.monthlyRecurringUsd != null ? "Recurring subscription amount per month" : "Recurring amount unavailable"}</span>
             {billing?.billedLocations != null && billing.unitAmountUsd != null && <small>{billing.billedLocations} {billing.billedLocations === 1 ? "office" : "offices"} × {billing.unitAmountUsd.toLocaleString("en-US", { style: "currency", currency: "USD" })} per office / month</small>}
+            {!!billing?.monthlyDiscountUsd && <small>Includes your {billing.monthlyDiscountUsd.toLocaleString("en-US", { style: "currency", currency: "USD" })} monthly discount</small>}
             {billing && billing.plan !== "managed-calling" && billing.billedLocations == null && <small>Configured price: {(billing.configuredUnitAmountUsd ?? billing.amountUsd).toLocaleString("en-US", { style: "currency", currency: "USD" })} per office / month</small>}
           </div>{billing && !billing.billingExempt && !["active", "trialing", "past_due"].includes(billing.status) && <label className="billing-plan-select">Plan for next subscription<select value={checkoutPlan} onChange={event => setCheckoutPlan(event.target.value as "workspace" | "managed-calling")}><option value="workspace">Referral Workspace - $50 per location / month</option><option value="managed-calling" disabled={!billing.managedCallingConfigured}>Managed Calling - $400 per location / month{!billing.managedCallingConfigured ? " (contact BridgeWay)" : ""}</option></select></label>}<p className="muted">Status: <b>{billingStatusLabel(billing)}</b>{billing?.renewalAt ? ` · Renews ${new Date(billing.renewalAt).toLocaleDateString()}` : ""}{billing?.cancelAtPeriodEnd ? " · Cancels at period end" : ""}</p><div className="billing-actions">{!billing?.billingExempt && !["active", "trialing", "past_due"].includes(billing?.status || "") && <button className={billing?.customerLinked ? "secondary" : "primary"} disabled={!billing?.configured || busy === "billing"} onClick={() => void subscribe()}>Subscribe</button>}<button className={billing?.customerLinked ? "primary" : "secondary"} disabled={!billing?.configured || !billing.customerLinked || busy === "billing"} onClick={() => void manageBilling()}>Manage Billing</button></div>{billing?.billingExempt && <p className="hint">Billing is covered by BridgeWay for this workspace.</p>}{billing && !billing.configured && <p className="hint">Online billing is not available yet. Contact BridgeWay.</p>}{billing?.testMode && <p className="hint">Stripe test mode: no real charges.</p>}{billing?.status === "past_due" && <p className="notice">Your last payment failed. Update your card in Manage Billing to keep referrals flowing.</p>}</section>
           <section className="v3-screen-panel"><h2>Invoices</h2>

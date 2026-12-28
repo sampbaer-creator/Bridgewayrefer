@@ -2009,5 +2009,16 @@ body:not([data-bw-session="signed-in"]) .header-signout { display: none; }
 @media (max-width: 540px) {
   .local-preview-banner { align-items: flex-start; flex-direction: column; }
 }
+body .site-header.public-header .public-nav-demo { padding: 9px 14px; border: 1px solid currentColor; border-radius: 4px; }
+.demo-banner {
+  position: relative; z-index: 101;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem 1.5rem;
+  padding: 0.55rem clamp(1rem, 3vw, 2rem);
+  background: var(--navy); color: #fff; font-size: 0.875rem; line-height: 1.4;
+}
+@media (min-width: 761px) { body:has(> .demo-banner) #main-content.staff-shell .staff-sidebar { height: calc(100vh - 38px); min-height: 0; } }
+.demo-banner p { margin: 0; color: inherit; }
+.demo-banner nav { display: flex; gap: 1.25rem; }
+.demo-banner a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
 .mobile-menu .about-menu-toggle { display: flex; align-items: center; width: 100%; padding: 0.9rem 0.2rem; border-bottom: 1px solid var(--line); color: var(--ink); text-align: left; }
 .about-menu-toggle:focus-visible { outline: 2px solid var(--ink-blue, #34638e); outline-offset: 3px; border-radius: 6px; }

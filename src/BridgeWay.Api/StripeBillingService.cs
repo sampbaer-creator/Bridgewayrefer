@@ -71,7 +71,27 @@ public sealed class StripeBillingService(HttpClient http, Settings settings)
         return JObject.Parse(body).Value<string>("id") ?? throw new ApiError(503, "Stripe did not return a customer ID.");
     }
 
-    public async Task<JObject> CreateCheckout(string businessId, string businessName, string customerId, string plan, string successUrl, string cancelUrl, string idempotencyKey, CancellationToken ct, int? trialDays = null, IReadOnlyDictionary<string, string>? extraMetadata = null, bool adjustableLocations = true)
+    /// <summary>Creates a coupon that only one Checkout can use, for a price an admin agreed with this customer.</summary>
+    public async Task<string> CreateCoupon(string businessId, SubscriptionDiscount discount, string idempotencyKey, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, Api + "coupons");
+        var form = new Dictionary<string, string>
+        {
+            ["amount_off"] = discount.AmountOffCents.ToString(CultureInfo.InvariantCulture), ["currency"] = "usd",
+            ["duration"] = discount.Months is null ? "forever" : "repeating",
+            ["max_redemptions"] = "1", ["name"] = "BridgeWay customer discount", ["metadata[businessId]"] = businessId,
+        };
+        if (discount.Months is int months) form["duration_in_months"] = months.ToString(CultureInfo.InvariantCulture);
+        request.Content = new FormUrlEncodedContent(form);
+        Configure(request, idempotencyKey);
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        var body = await response.Content.ReadAsStringAsync(ct);
+        // Never fall back to full price: the customer was promised the lower one.
+        if (!response.IsSuccessStatusCode) throw new ApiError(503, "Stripe could not apply this customer's discount. Contact BridgeWay.");
+        return JObject.Parse(body).Value<string>("id") ?? throw new ApiError(503, "Stripe did not return a coupon ID.");
+    }
+
+    public async Task<JObject> CreateCheckout(string businessId, string businessName, string customerId, string plan, string successUrl, string cancelUrl, string idempotencyKey, CancellationToken ct, int? trialDays = null, IReadOnlyDictionary<string, string>? extraMetadata = null, bool adjustableLocations = true, string? couponId = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, Api + "checkout/sessions");
         var form = new Dictionary<string, string>
@@ -92,6 +112,7 @@ public sealed class StripeBillingService(HttpClient http, Settings settings)
         {
             form["metadata[" + key + "]"] = value; form["subscription_data[metadata][" + key + "]"] = value;
         }
+        if (couponId is not null) form["discounts[0][coupon]"] = couponId;
         // Card is collected at Checkout (payment_method_collection defaults to always for subscriptions); the first charge happens after the trial.
         if (trialDays is > 0) form["subscription_data[trial_period_days]"] = trialDays.Value.ToString(CultureInfo.InvariantCulture);
         request.Content = new FormUrlEncodedContent(form);

@@ -107,7 +107,7 @@ public static class OnboardingRules
     }
 }
 
-public sealed record OnboardingCreate(string OwnerEmail, string? Plan, bool SendEmail = true);
+public sealed record OnboardingCreate(string OwnerEmail, string? Plan, bool SendEmail = true, int? MonthlyPriceUsd = null, int? DiscountMonths = null);
 public sealed record OnboardingLinkRequest(bool SendEmail = true);
 public sealed record OnboardingRedeem(string? Workspace, string? Token, bool ConfirmDetails = false, OnboardingDetails? Details = null);
 public sealed record OnboardingDetails(string? FirstName, string? LastName, string? Phone, string? BusinessName, string? Industry, string? Specialty, string? Material, int Quantity, string? Finish, string? Logo);
@@ -133,7 +133,7 @@ public static class OnboardingEndpoints
     }
 
     /// <summary>Sends the onboarding link. Returns "sent", "failed" or "not_configured" so the admin sees the real outcome.</summary>
-    static async Task<string> EmailLink(Settings settings, EmailDeliveryService emailDelivery, ILogger logger, string to, string? ownerName, string plan, string url)
+    static async Task<string> EmailLink(Settings settings, EmailDeliveryService emailDelivery, ILogger logger, string to, string? ownerName, string plan, string price, string url)
     {
         if (!settings.EmailDeliveryConfigured) return "not_configured";
         try
@@ -150,7 +150,7 @@ public static class OnboardingEndpoints
                 Text = string.Join(Environment.NewLine,
                     (string.IsNullOrWhiteSpace(ownerName) ? "Hello," : "Hi " + ownerName + ","), "",
                     "You have been invited to set up a BridgeWay workspace.", "",
-                    "Plan: " + PlanLabel(plan), "",
+                    "Plan: " + PlanLabel(plan), "Price: " + price, "",
                     testMode ? "This is a Stripe sandbox invitation. Use a Stripe test card; no real payment will be collected." : "",
                     "Open this link, sign in with this email address (" + to + "), add your office details and choose your NFC cards, and complete payment to open your dashboard:",
                     url, "", "The link expires in " + OnboardingRules.LinkDays + " days. Do not forward it.")
@@ -176,8 +176,10 @@ public static class OnboardingEndpoints
         return true;
     }
 
-    static object Row(JObject b, DateTimeOffset now) => new
+    static object Row(JObject b, DateTimeOffset now, Settings settings) => new
     {
+        priceLabel = b.Value<string>("onboardingPlan") is BillingPlans.Workspace or BillingPlans.ManagedCalling ? SubscriptionDiscount.LabelFor(b, settings.MonthlyPriceFor(b.Value<string>("onboardingPlan")!)) : null,
+        discounted = b.Value<int?>("discountedMonthlyUsd") is not null,
         businessId = b.Value<string>("businessId"), name = b.Value<string>("name"), ownerEmail = b.Value<string>("ownerEmail"), ownerName = b.Value<string>("ownerName"), notes = b.Value<string>("onboardingNotes"),
         testMode = b.Value<bool?>("billingLiveMode") == false, plan = b.Value<string>("onboardingPlan"), status = OnboardingRules.DisplayStatus(b, now), billingStatus = b.Value<string>("billingStatus"),
         createdAt = b.Value<string>("createdAt"), linkExpiresAt = b.Value<string>("onboardingLinkExpiresAt"),
@@ -204,11 +206,11 @@ public static class OnboardingEndpoints
         {
             var now = DateTimeOffset.UtcNow;
             var rows = (await store.AllBusinesses(ct)).Where(b => b.Value<bool?>("adminOnboarding") == true && b.Value<string>("deletedAt") is null)
-                .OrderByDescending(b => b.Value<string>("createdAt"), StringComparer.Ordinal).Select(b => Row(b, now));
+                .OrderByDescending(b => b.Value<string>("createdAt"), StringComparer.Ordinal).Select(b => Row(b, now, settings));
             return Results.Ok(new
             {
                 customers = rows,
-                config = new { stripe = settings.StripeConfigured && stripe.KeyReady, testMode = stripe.TestMode && settings.AllowStripeTestMode, stripeIssue = stripe.TestMode && !settings.AllowStripeTestMode ? "test_key" : null, managedCalling = settings.ManagedCallingConfigured, email = settings.EmailDeliveryConfigured, identity = settings.IdentityConfigured },
+                config = new { listPrices = new { workspace = settings.MonthlyPriceFor(BillingPlans.Workspace), managedCalling = settings.MonthlyPriceFor(BillingPlans.ManagedCalling) }, stripe = settings.StripeConfigured && stripe.KeyReady, testMode = stripe.TestMode && settings.AllowStripeTestMode, stripeIssue = stripe.TestMode && !settings.AllowStripeTestMode ? "test_key" : null, managedCalling = settings.ManagedCallingConfigured, email = settings.EmailDeliveryConfigured, identity = settings.IdentityConfigured },
             });
         });
 
@@ -219,6 +221,8 @@ public static class OnboardingEndpoints
             if (!Endpoints.ValidEmail(ownerEmail)) throw new ApiError(400, "Enter the owner's email address.");
             var plan = OnboardingRules.NormalizePlan(data.Plan);
             if (plan == OnboardingRules.Corporate) throw new ApiError(400, "Choose a subscription plan for the setup link.");
+            var listPrice = settings.MonthlyPriceFor(plan);
+            var discount = SubscriptionDiscount.Create(listPrice, data.MonthlyPriceUsd, data.DiscountMonths);
             await RequirePaidPlanReady(plan, settings, stripe, ct);
 
             var businessId = "biz-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
@@ -230,7 +234,12 @@ public static class OnboardingEndpoints
             business["alertEmail"] = ownerEmail; business["createdBy"] = Actor(ctx);
             business["adminOnboarding"] = true; business["ownerEmail"] = ownerEmail; business["onboardingPlan"] = plan;
             business["onboardingStatus"] = OnboardingRules.AwaitingPayment;
-            business["selectedPlan"] = plan; business["monthlyPriceUsd"] = settings.MonthlyPriceFor(plan);
+            business["selectedPlan"] = plan; business["monthlyPriceUsd"] = listPrice;
+            if (discount is not null)
+            {
+                business["discountedMonthlyUsd"] = discount.PriceUsd;
+                if (discount.Months is int months) business["discountMonths"] = months;
+            }
             business["billingLiveMode"] = stripe.LiveMode;
 
             var (token, inviteId) = OnboardingRules.NewToken();
@@ -241,7 +250,7 @@ public static class OnboardingEndpoints
                 .CreateItem(store.Audit(Actor(ctx), "platform-issue-setup-link", businessId)).ExecuteAsync(ct)) CosmosStore.Check(result);
 
             var url = OnboardingRules.Link(settings, businessId, token);
-            var email = data.SendEmail ? await EmailLink(settings, emailDelivery, loggers.CreateLogger("Onboarding"), ownerEmail, null, plan, url) : "skipped";
+            var email = data.SendEmail ? await EmailLink(settings, emailDelivery, loggers.CreateLogger("Onboarding"), ownerEmail, null, plan, SubscriptionDiscount.LabelFor(business, listPrice), url) : "skipped";
             if (email != "skipped") await RecordEmail(store, businessId, email, ct);
             return Results.Json(new { businessId, name, plan, link = url, email }, statusCode: 201);
         });
@@ -279,7 +288,7 @@ public static class OnboardingEndpoints
                 CosmosStore.Check(result);
             }
             var url = OnboardingRules.Link(settings, businessId, token);
-            var email = data.SendEmail ? await EmailLink(settings, emailDelivery, loggers.CreateLogger("Onboarding"), business.Value<string>("ownerEmail")!, business.Value<string>("ownerName"), plan, url) : "skipped";
+            var email = data.SendEmail ? await EmailLink(settings, emailDelivery, loggers.CreateLogger("Onboarding"), business.Value<string>("ownerEmail")!, business.Value<string>("ownerName"), plan, SubscriptionDiscount.LabelFor(business, settings.MonthlyPriceFor(plan)), url) : "skipped";
             if (email != "skipped") await RecordEmail(store, businessId, email, ct);
             return Results.Ok(new { businessId, link = url, email });
         });
@@ -296,6 +305,7 @@ public static class OnboardingEndpoints
                 ownerEmail = business.Value<string>("ownerEmail"), alertEmail = business.Value<string>("alertEmail"),
                 industry = business.Value<string>("industry"), specialty = business.Value<string>("specialty"),
                 monthlyPriceUsd = settings.MonthlyPriceFor(business.Value<string>("onboardingPlan")!),
+                priceLabel = SubscriptionDiscount.LabelFor(business, settings.MonthlyPriceFor(business.Value<string>("onboardingPlan")!)),
                 testMode = business.Value<bool?>("billingLiveMode") == false, plan = business.Value<string>("onboardingPlan"), status = active ? "active" : "awaiting_payment",
                 paymentConfirmed = business.Value<string>("billingStatus") is "active" or "trialing",
             });
@@ -356,10 +366,17 @@ public static class OnboardingEndpoints
                 var saved = await store.Operations.ReplaceItemAsync(business, "business", store.BusinessKey, new ItemRequestOptions { IfMatchEtag = business.Value<string>("_etag") }, ct);
                 business["_etag"] = saved.ETag;
             }
+            var metadata = new Dictionary<string, string> { ["onboarding"] = "admin", ["setupInviteId"] = inviteId };
+            string? couponId = null;
+            if (SubscriptionDiscount.FromBusiness(business, settings.MonthlyPriceFor(plan)) is { } discount)
+            {
+                couponId = await stripe.CreateCoupon(businessId, discount, "bridgeway-coupon-" + businessId + "-" + attempt, ct);
+                metadata["discountCents"] = discount.AmountOffCents.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
             var session = await stripe.CreateCheckout(businessId, business.Value<string>("name") ?? businessId, business.Value<string>("stripeCustomerId")!, plan,
                 settings.PublicOrigin + "/onboard?checkout=success", settings.PublicOrigin + "/onboard?checkout=cancelled",
                 "bridgeway-onboard-" + businessId + "-" + attempt, ct,
-                extraMetadata: new Dictionary<string, string> { ["onboarding"] = "admin", ["setupInviteId"] = inviteId }, adjustableLocations: false);
+                extraMetadata: metadata, adjustableLocations: false, couponId: couponId);
             var url = session.Value<string>("url") ?? throw new ApiError(503, "Stripe did not return a Checkout URL.");
             business["checkoutSessionId"] = session.Value<string>("id"); business["checkoutSessionPlan"] = plan; business["checkoutSessionUrl"] = url;
             business["checkoutSessionExpiresAt"] = DateTimeOffset.FromUnixTimeSeconds(session.Value<long>("expires_at")).ToString("O"); business["checkoutSessionInviteId"] = inviteId;

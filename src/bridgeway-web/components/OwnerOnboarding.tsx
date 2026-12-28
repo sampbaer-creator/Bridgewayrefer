@@ -7,7 +7,7 @@ import NfcCard, { nfcMaterialLabels } from "./NfcCard";
 import styles from "./OwnerOnboarding.module.css";
 
 const KEY = "bridgeway.onboarding";
-type Status = { testMode?: boolean; detailsSaved?: boolean; ownerName?: string; ownerEmail?: string; alertEmail?: string; industry?: string; specialty?: string; monthlyPriceUsd?: number; businessName?: string; plan: string; status: "active" | "awaiting_payment"; paymentConfirmed: boolean };
+type Status = { testMode?: boolean; detailsSaved?: boolean; ownerName?: string; ownerEmail?: string; alertEmail?: string; industry?: string; specialty?: string; monthlyPriceUsd?: number; priceLabel?: string; businessName?: string; plan: string; status: "active" | "awaiting_payment"; paymentConfirmed: boolean };
 type View = "loading" | "missing" | "signed-out" | "ready" | "confirming" | "active" | "error";
 type OfficeDetails = { firstName: string; lastName: string; businessName: string; phone: string; industry: string; specialty: string };
 type Material = keyof typeof nfcMaterialLabels;
@@ -185,7 +185,7 @@ export default function OwnerOnboarding() {
           <h2>Review and pay</h2>
           <dl className="bw-setup-details">
             <dt>Office</dt><dd>{office?.businessName ?? status.businessName}</dd>
-            <dt>Subscription</dt><dd>{planLabels[status.plan] ?? status.plan}{status.monthlyPriceUsd != null && ` · $${status.monthlyPriceUsd}/month`}</dd>
+            <dt>Subscription</dt><dd>{planLabels[status.plan] ?? status.plan}{status.priceLabel ? ` · ${status.priceLabel}` : status.monthlyPriceUsd != null && ` · $${status.monthlyPriceUsd}/month`}</dd>
             {cards && <><dt>NFC card request</dt><dd>{cards.quantity} {cards.material}{cards.finish ? ` · ${cards.finish}` : ""}{cards.logo ? " · Logo added" : ""}</dd></>}
           </dl>
           <p>Your custom NFC cards are included in your subscription. We’ll use your saved design to make your cards after payment.</p>

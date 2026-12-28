@@ -43,13 +43,12 @@
 .sectionHead > :only-child { grid-column: 1 / -1; }
 .lead { max-width: 46ch; margin: 0; color: var(--pp-muted); }
 
-/* Dashboard in a browser window */
+/* Dashboard photo, which opens the demo */
 .browser { margin: 0; }
-.browserBar { display: flex; align-items: center; gap: 6px; padding: 12px 16px; border: 1px solid var(--pp-line); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--pp-sand-soft); }
-.browserBar span { width: 10px; height: 10px; border-radius: 50%; background: var(--pp-line); }
-.browserBar b { flex: 1; margin-right: 46px; color: var(--pp-muted); font-size: 11px; font-weight: 600; text-align: center; }
-.frame { display: block; width: 100%; height: min(880px, 86vh); min-height: 600px; border: 1px solid var(--pp-line); border-radius: 0 0 12px 12px; background: #fff; box-shadow: 0 40px 80px rgb(48 50 54 / 12%); }
-.frameShort { height: min(720px, 78vh); min-height: 560px; }
+.shot { display: block; overflow: hidden; border: 1px solid var(--pp-line); border-radius: 12px; box-shadow: 0 40px 80px rgb(48 50 54 / 12%); }
+.shot img { display: block; width: 100%; height: auto; }
+.shotAction { display: flex; justify-content: center; margin-top: 28px; }
+@media (max-width: 700px) { .browser { max-width: 360px; margin-inline: auto; } }
 
 /* Feature list on a dark sheet: thin rules, icons in sand. */
 .features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 clamp(16px, 2.4vw, 32px); margin: 0; padding: 0; list-style: none; }
@@ -165,9 +164,6 @@
 
 @media (max-width: 650px) {
   .features { grid-template-columns: minmax(0, 1fr); }
-  .frame { height: 720px; min-height: 0; }
-  .frameShort { height: 640px; }
-  .browserBar b { margin-right: 0; }
   .material { padding: 24px 20px; }
   .materialStage { min-height: 0; }
 }

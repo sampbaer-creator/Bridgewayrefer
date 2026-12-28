@@ -29,7 +29,7 @@ export default function Page() {
               <Link className={styles.pairCard} href="/how-it-works/dashboard">
                 <p className={styles.kicker}>Referral intelligence</p>
                 <h3>Explore the dashboard</h3>
-                <p>Switch reporting periods, change the chart and work the referral dashboard with sample data.</p>
+                <p>See the dashboard your team signs in to, then try it with sample data.</p>
               </Link>
               <Link className={styles.pairCard} href="/how-it-works/nfc-cards">
                 <p className={styles.kicker}>Made for your business</p>

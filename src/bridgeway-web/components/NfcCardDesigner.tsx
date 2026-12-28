@@ -4,7 +4,7 @@ import { Repeat2, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import NfcCard from "./NfcCard";
 import { cardMaterials, materialById, type CardMaterial } from "../lib/card-materials";
-import { DEFAULT_DEMO_CARD, readDemoCard, writeDemoCard, type DemoCard } from "../lib/sample-dashboard";
+import { DEFAULT_DEMO_CARD, readDemoCard, writeDemoCard, type DemoCard } from "../lib/demo-card";
 import { trackEvent } from "../lib/analytics";
 import styles from "./NfcCardDesigner.module.css";
 
@@ -13,7 +13,7 @@ const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
 
 /**
  * Design a sample card. Everything stays in this browser tab: the logo is read locally and kept
- * in sessionStorage so the product tour and sample dashboard can show it. Nothing is uploaded,
+ * in sessionStorage so the product tour and demo dashboard can show it. Nothing is uploaded,
  * and only the material choice (never the name or the logo) is counted in analytics.
  */
 export default function NfcCardDesigner() {

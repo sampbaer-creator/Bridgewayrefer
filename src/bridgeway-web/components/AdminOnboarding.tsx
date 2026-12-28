@@ -4,8 +4,8 @@ import { CopyButton } from "./CopyButton";
 import MailboxSettings from "./MailboxSettings";
 import { api } from "../lib/api";
 
-type Customer = { readyToEngrave?: boolean; cardRequest?: { material: string; quantity: number; finish?: string; logoUrl?: string }; testMode?: boolean; businessId: string; name: string; ownerEmail: string; ownerName?: string; notes?: string; plan: string; status: string; billingStatus?: string; createdAt: string; linkExpiresAt?: string; ownerSignedIn: boolean; lastEmail?: string; canIssueLink: boolean };
-type Config = { testMode?: boolean; stripeIssue?: string | null; stripe: boolean; managedCalling: boolean; email: boolean; identity: boolean };
+type Customer = { priceLabel?: string | null; discounted?: boolean; readyToEngrave?: boolean; cardRequest?: { material: string; quantity: number; finish?: string; logoUrl?: string }; testMode?: boolean; businessId: string; name: string; ownerEmail: string; ownerName?: string; notes?: string; plan: string; status: string; billingStatus?: string; createdAt: string; linkExpiresAt?: string; ownerSignedIn: boolean; lastEmail?: string; canIssueLink: boolean };
+type Config = { listPrices?: { workspace: number; managedCalling: number }; testMode?: boolean; stripeIssue?: string | null; stripe: boolean; managedCalling: boolean; email: boolean; identity: boolean };
 type Issued = { businessId: string; link: string; email: string };
 
 const planLabels: Record<string, string> = { workspace: "Referral Workspace", "managed-calling": "Managed Calling", corporate: "Corporate/Custom" };
@@ -20,6 +20,7 @@ export default function AdminOnboarding() {
   const [customers, setCustomers] = useState<Customer[] | null>(null), [config, setConfig] = useState<Config | null>(null);
   const [error, setError] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<Issued | null>(null)
   const [plan, setPlan] = useState("workspace"), [sendEmail, setSendEmail] = useState(true);
+  const [price, setPrice] = useState(""), [months, setMonths] = useState("");
 
   const load = useCallback(async () => {
     try { const result = await api<{ customers: Customer[]; config: Config }>("/api/admin/onboarding"); setCustomers(result.customers); setConfig(result.config); }
@@ -33,9 +34,10 @@ export default function AdminOnboarding() {
     try {
       const result = await api<{ businessId: string; link: string | null; email: string }>("/api/admin/onboarding", { method: "POST", body: JSON.stringify({
         ownerEmail: data.get("ownerEmail"), plan, sendEmail,
+        ...(discounted ? { monthlyPriceUsd: Number(price), discountMonths: months ? Number(months) : null } : {}),
       }) });
       if (result.link) setIssued({ businessId: result.businessId, link: result.link, email: result.email });
-      form.reset(); setPlan("workspace"); setSendEmail(true); await load();
+      form.reset(); setPlan("workspace"); setSendEmail(true); setPrice(""); setMonths(""); await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not create the setup link."); }
     finally { setBusy(""); }
   }
@@ -49,6 +51,8 @@ export default function AdminOnboarding() {
     finally { setBusy(""); }
   }
 
+  const listPrice = (plan === "managed-calling" ? config?.listPrices?.managedCalling : config?.listPrices?.workspace) ?? (plan === "managed-calling" ? 400 : 50);
+  const discounted = price !== "" && Number(price) !== listPrice;
   const paidReady = config?.stripe && config.identity && (plan !== "managed-calling" || config.managedCalling);
   return <section className="card admin-customer-onboarding" id="admin-onboarding" aria-label="Setup links">
     <div className="admin-directory-heading"><div><h2>Setup links</h2><p className="muted">Invite an owner to enter their office details, choose NFC cards, and pay. Their dashboard opens after Stripe confirms payment.</p></div></div>
@@ -69,7 +73,12 @@ export default function AdminOnboarding() {
         <label>Plan<select name="plan" value={plan} onChange={e => setPlan(e.target.value)}>
           <option value="workspace">Referral Workspace</option><option value="managed-calling">Managed Calling</option>
         </select></label>
+        <label>Monthly price ($)<input name="price" type="number" inputMode="numeric" min={1} max={listPrice} step={1} value={price} placeholder={`${listPrice} (normal price)`} onChange={e => setPrice(e.target.value)} /></label>
+        {discounted && <label>Discount lasts<select name="months" value={months} onChange={e => setMonths(e.target.value)}>
+          <option value="">As long as they subscribe</option><option value="3">First 3 months</option><option value="6">First 6 months</option><option value="12">First 12 months</option>
+        </select></label>}
       </div>
+      {discounted && <p className="hint" role="status">They pay ${price}/month{months ? ` for the first ${months} months, then $${listPrice}/month` : `, not $${listPrice}`}. The lower price shows in their email, setup page and Stripe checkout.</p>}
       <div className="admin-onboarding-submit">
         <label className="admin-onboarding-check"><input name="sendEmail" type="checkbox" checked={sendEmail} onChange={e => setSendEmail(e.target.checked)} /> Email the link to the owner</label>
         <button className="admin-primary-action" disabled={busy === "create" || !paidReady}>{busy === "create" ? "Creating…" : sendEmail ? "Send setup link" : "Create setup link"}</button>
@@ -88,7 +97,7 @@ export default function AdminOnboarding() {
       {(customers ?? []).map(c => <tr key={c.businessId}>
         <td data-label="Business">{c.name}{c.notes && <small className="muted admin-onboarding-note" title={c.notes}>{c.notes}</small>}</td>
         <td data-label="Owner">{c.ownerName && <strong className="admin-onboarding-owner">{c.ownerName}</strong>}<small className="muted">{c.ownerEmail}{c.ownerSignedIn && " · signed in"}</small></td>
-        <td data-label="Plan">{planLabels[c.plan] ?? c.plan}</td>
+        <td data-label="Plan">{planLabels[c.plan] ?? c.plan}{c.discounted && c.priceLabel && <small className="muted admin-onboarding-note" title={c.priceLabel}>{c.priceLabel}</small>}</td>
         <td data-label="Status"><span className="admin-status-pill" data-live={c.status === "Owner account connected"}>{c.status}</span>{c.testMode && <small className="muted"> Sandbox workspace</small>}{c.lastEmail && <small className="muted">Email: {c.lastEmail}</small>}{c.linkExpiresAt && c.canIssueLink && <small className="muted"> link expires {new Date(c.linkExpiresAt).toLocaleDateString()}</small>}</td>
         <td data-label="NFC card request">{c.cardRequest && <>
           <strong>{c.readyToEngrave ? "Paid card design" : "Check billing before engraving"}</strong><br />
