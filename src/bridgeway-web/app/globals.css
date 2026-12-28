@@ -648,6 +648,8 @@ button.primary:hover{border-color:var(--ink-blue);background:var(--ink-blue);col
 .referral-detail-panel::backdrop { background: rgb(25 40 55 / 35%); }
 .staff-shell dialog.referral-detail-panel { border-radius: 0; border: 0; background: #FDFDFE; }
 .referral-detail-panel .staff-referral-actions { display: grid; gap: 16px; }
+.referral-detail-panel .referral-panel-heading { margin-bottom: 16px; }
+.referral-detail-panel .follow-up-form button { margin-top: 16px; }
 .referral-detail-panel .staff-referral-actions label { display: grid; gap: 8px; }
 .referral-detail-panel .referral-history { margin-top: 24px; }
 .referral-detail-panel .referral-history ol { padding-left: 24px; }

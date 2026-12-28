@@ -107,22 +107,22 @@ export default function HomepageExperience() {
           <h1 className="public-eyebrow">REFERRAL TRACKING SOFTWARE &amp; NFC REFERRAL CARDS</h1>
           <h2 id="hero-title" className={styles.heroTitle}>
             <span className={styles.heroLine}>
-              <span className={styles.heroRise} style={{ animationDelay: "270ms" }}>
+              <span className={styles.heroRise}>
                 Bridge the
               </span>
             </span>
             {" "}
             <span className={styles.heroLine}>
-              <span className={styles.heroRise} style={{ animationDelay: "400ms" }}>
+              <span className={styles.heroRise}>
                 referral <em className={styles.heroItalic}>gap</em>
               </span>
             </span>
             {" "}
           </h2>
-          <p className={`${styles.heroDescription} ${styles.heroFade}`} style={{ animationDelay: "680ms" }}>
+          <p className={styles.heroDescription}>
             Customers tap your NFC referral card to share their details. Your team sees which referral partner sent them and who owns the next call, with no paper referral pads to lose.
           </p>
-          <div className={`${styles.heroActions} ${styles.heroFade} ${styles.heroFadeActions}`} style={{ animationDelay: "820ms" }}>
+          <div className={styles.heroActions}>
             <WalkthroughLink className="editorial-button public-nav-cta" showArrow={false}>
               Request a walkthrough
             </WalkthroughLink>
