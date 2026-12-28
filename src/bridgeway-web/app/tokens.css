@@ -24,7 +24,9 @@
   --text-18: 1.125rem;  /* site introductions */
   --text-20: 1.25rem;   /* dashboard sub-titles */
   --text-24: 1.5rem;    /* dashboard page titles, site card titles */
-  --text-32: 2rem;      /* key numbers, article headings */
+  --text-32: 2rem;      /* key numbers */
+  --text-heading: var(--text-32);  /* site article and card headings; 24px on phones */
+  --text-48: 3rem;      /* prices on the pricing page */
   --text-section: clamp(2.25rem, 4.6vw, 4rem);  /* site section headings */
   --text-hero: clamp(2.75rem, 7.2vw, 6rem);     /* site hero */
 
@@ -32,7 +34,7 @@
   --error-ink: #b0413e;
 
   /* Glass: only over photos on the public site, never behind paragraphs, forms or tables. */
-  --glass-clear: linear-gradient(180deg, rgb(31 38 49 / 42%), rgb(31 38 49 / 18%));
+  --glass-clear: linear-gradient(180deg, rgb(31 38 49 / 62%), rgb(31 38 49 / 50%));
   --glass-clear-blur: blur(8px) saturate(120%);
   --glass-frost: rgb(253 253 254 / 84%);
   --glass-frost-blur: blur(16px) saturate(140%);
@@ -43,6 +45,7 @@
   --light-sand: 217 204 186;
   --light-slate: 105 139 152;
 }
+@media (max-width: 650px) { :root { --text-heading: var(--text-24); } }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   :root {
     --glass-clear: #1f2631;

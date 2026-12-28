@@ -17,6 +17,7 @@ export default function Header() {
   const [menuReady, setMenuReady] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [tucked, setTucked] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => { setMenuReady(true); }, []);
   useEffect(() => { setMenuOpen(false); }, [path]);
@@ -51,6 +52,15 @@ export default function Header() {
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
   }, [path]);
+  // The header button is an outline while the hero's own button is on screen, and filled once it has gone.
+  useEffect(() => {
+    setPastHero(false);
+    const action = document.querySelector(".mm-hero :is(.editorial-button, .public-nav-cta)");
+    if (!action || typeof IntersectionObserver !== "function") return;
+    const observer = new IntersectionObserver(([entry]) => setPastHero(!entry.isIntersecting));
+    observer.observe(action);
+    return () => observer.disconnect();
+  }, [path]);
   if (path.startsWith("/p/") || path.startsWith("/r/") || path === "/demo" || path === "/sales") return null;
   const staff = path === "/staff" || path.startsWith("/staff/");
   const admin = path === "/admin";
@@ -68,6 +78,7 @@ export default function Header() {
 
   return <header className={internal ? "site-header" : `site-header public-header${path === "/" ? " home-header" : ""}`}
     data-glass={internal ? undefined : "public"} data-scrolled={!internal && scrolled ? "" : undefined}
+    data-past-hero={!internal && pastHero ? "" : undefined}
     data-tucked={!internal && tucked && !menuOpen ? "" : undefined}>
     <div className="header-inner">
     <Link className="brand" href="/" aria-label="BridgeWay Refer home">

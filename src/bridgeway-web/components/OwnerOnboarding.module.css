@@ -4,16 +4,16 @@ section.designMode:global(.bw-access) {
 
 .designer {
   display: grid;
-  gap: 1rem;
+  gap: 16px;
   align-items: start;
 }
 
 .preview {
   display: grid;
   justify-items: center;
-  gap: 1rem;
+  gap: 16px;
   min-width: 0;
-  padding: clamp(1rem, 3vw, 1.75rem);
+  padding: clamp(16px, 3vw, 32px);
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--bw-panel-tint);
@@ -43,7 +43,7 @@ section.designMode:global(.bw-access) {
 .sides button {
   min-width: 68px;
   min-height: 44px;
-  padding: 0 .75rem;
+  padding: 0 12px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -65,7 +65,7 @@ section.designMode:global(.bw-access) {
 @media (min-width: 820px) {
   .designer {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: clamp(1rem, 3vw, 2rem);
+    column-gap: clamp(16px, 3vw, 32px);
   }
 
   .designer h2 {
