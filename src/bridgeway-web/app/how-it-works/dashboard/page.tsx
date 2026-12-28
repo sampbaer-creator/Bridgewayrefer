@@ -3,13 +3,12 @@ import { ArrowRight, BarChart3, Bell, Building2, CalendarRange, CheckCheck, Cloc
 import Link from "next/link";
 import { breadcrumbJsonLd, pageMetadata } from "../../../lib/seo";
 import JsonLd from "../../../components/JsonLd";
-import DemoLink from "../../../components/DemoLink";
 import WalkthroughLink from "../../../components/WalkthroughLink";
 import styles from "../../../components/ProductPages.module.css";
 
 export const metadata = pageMetadata(
-  "Referral Tracking Dashboard & Demo",
-  "Try the referral management dashboard with sample data: submissions, card opens, completed referrals, partner analytics and follow-up queues.",
+  "Referral Tracking Dashboard",
+  "See the referral management dashboard: submissions, card opens, completed referrals, partner analytics and follow-up queues.",
   "/how-it-works/dashboard",
 );
 
@@ -32,29 +31,28 @@ export default function Page() {
       <h2 className={styles.headline}>See where every<br /><em>referral leads.</em></h2>
       <p>Track your referrals, understand your strongest referral partners, and manage follow-ups from one connected workspace.</p>
       <div className={styles.actions}>
-        <DemoLink className="editorial-button public-nav-cta" placement="hero"><span>Try demo</span></DemoLink>
-        <WalkthroughLink className={styles.textLink}>Get started</WalkthroughLink>
+        <WalkthroughLink className="editorial-button public-nav-cta" showArrow={false}>Request a walkthrough</WalkthroughLink>
       </div>
     </header>
 
-    <section className={styles.section} id="demo" aria-labelledby="demo-title">
+    <section className={styles.section} aria-labelledby="workspace-title">
       <div className={styles.inner}>
         <div className={styles.sectionHead}>
           <div>
             <p className={styles.kicker}>The dashboard</p>
-            <h2 id="demo-title">The workspace your<br /><em>team signs in to.</em></h2>
+            <h2 id="workspace-title">The workspace your<br /><em>team signs in to.</em></h2>
           </div>
-          <p className={styles.lead}>This is the BridgeWay Refer referral tracking software your team uses, filled with sample data. Open the demo to move referrals, log calls and check your numbers the way your team would. No sign-in needed.</p>
+          <p className={styles.lead}>This is the BridgeWay Refer referral tracking software your team uses, shown here with sample data. Your team moves referrals, logs calls and checks the numbers in one place. Request a walkthrough and we&apos;ll show you around.</p>
         </div>
         <figure className={styles.browser}>
-          <DemoLink className={styles.shot} placement="photo">
+          <div className={styles.shot}>
             <picture>
               <source media="(max-width: 700px)" srcSet="/photos/dashboard-phone-2026-12b.webp" width={780} height={1500} />
-              <img src="/photos/dashboard-2026-12b.webp" alt="The BridgeWay Refer dashboard with sample data: monthly submissions, link opens, completed referrals and a follow-up list. Opens the demo." width={2160} height={1350} loading="lazy" />
+              <img src="/photos/dashboard-2026-12b.webp" alt="The BridgeWay Refer dashboard with sample data: monthly submissions, link opens, completed referrals and a follow-up list." width={2160} height={1350} loading="lazy" />
             </picture>
-          </DemoLink>
+          </div>
         </figure>
-        <div className={styles.shotAction}><DemoLink className="editorial-button public-nav-cta" placement="below_photo"><span>Try demo</span></DemoLink></div>
+        <div className={styles.shotAction}><WalkthroughLink className="editorial-button public-nav-cta" showArrow={false}>Request a walkthrough</WalkthroughLink></div>
         <p className={styles.caption}>Sample business, partners and referrals. No real customer or patient information is shown.</p>
       </div>
     </section>

@@ -20,6 +20,11 @@ Equal("first retry", ("Retry", 1060L), AlertWorker.FailureDisposition(1, 1000));
 Equal("last retry", ("Retry", 4600L), AlertWorker.FailureDisposition(7, 1000));
 Equal("exhausted", ("Failed", 0L), AlertWorker.FailureDisposition(8, 1000));
 
+// The automatic reply to a walkthrough request.
+var reply = WalkthroughEmails.ReceiptBody("Dana", "Juniper Dental");
+Equal("reply greets the person, names the business and promises contact", true,
+    reply.StartsWith("Hi Dana,", StringComparison.Ordinal) && reply.Contains("Juniper Dental", StringComparison.Ordinal) && reply.Contains("we'll be in contact soon", StringComparison.Ordinal));
+
 // Customer discounts on setup links.
 Equal("normal price is not a discount", null, SubscriptionDiscount.Create(50, 50, null));
 Equal("blank price is not a discount", null, SubscriptionDiscount.Create(50, null, 6));

@@ -1,7 +1,7 @@
 "use client";
 import { CountSync, DashboardIndicator, useCountSync } from "./DashboardMotion";
 import { SessionLoader } from "./SessionLoader";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from "react";
 import { motionPreset } from "../lib/motion";
 import { motion, AnimatePresence } from "motion/react";
 import { useReducedMotionPreference } from "../lib/reduced-motion";
@@ -145,6 +145,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
   const historyRequest = useRef(0);
   const historyController = useRef<AbortController | null>(null);
   const detailTrigger = useRef<HTMLElement | null>(null);
+  const detailPressedOutside = useRef(false);
   const detailOrigin = useRef("50%");
   const analyticsLoaded = useRef({ workspace: "", month: "", at: 0 });
   const generation = useRef(0), stopped = useRef(false), selectedMonth = useRef(""), workspaceRef = useRef(""), loading = useRef<{ month: string; workspace: string; controller: AbortController } | null>(null);
@@ -592,6 +593,18 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
     });
   }
 
+  /** Clicks on the dimmed page land on the dialog itself, outside its box. */
+  function outsidePanel(event: MouseEvent<HTMLDialogElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    return event.target === event.currentTarget && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom);
+  }
+
+  async function dismissReferralDetails(dialog: HTMLDialogElement) {
+    const unsaved = [...dialog.querySelectorAll<HTMLInputElement>(".follow-up-form input")].some(input => input.value !== input.defaultValue);
+    if (unsaved && !await confirm({ title: "Discard your follow-up changes?", body: <p>The next action and due date you entered are not saved.</p>, confirmLabel: "Discard changes", cancelLabel: "Keep editing", destructive: true })) return;
+    closeReferralDetails(dialog);
+  }
+
   function renderReferralDetails(r: Referral) {
     const isOverdue = overdueReferral(r);
     const needsFollowup = !["Completed", "Won", "Closed"].includes(r.status) && (r.status === "New" || !r.ownerId || isOverdue);
@@ -604,6 +617,9 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
         detailTrigger.current = null;
       }}
       onCancel={event => { event.preventDefault(); closeReferralDetails(event.currentTarget); }}
+      // The press must also start outside, so dragging to select text in the panel does not close it.
+      onMouseDown={event => { detailPressedOutside.current = outsidePanel(event); }}
+      onClick={event => { if (detailPressedOutside.current && outsidePanel(event)) void dismissReferralDetails(event.currentTarget); }}
       className="card referral-detail-panel" style={{ "--bw-detail-origin": detailOrigin.current } as CSSProperties}>
       <header className="referral-panel-heading">
         <div>

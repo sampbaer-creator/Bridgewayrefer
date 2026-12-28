@@ -22,7 +22,7 @@ const notes = [
 ];
 
 export default function Page() {
-  return <main id="main-content" className={styles.page}><PagePhoto photo="bridge-nfc-cards" />
+  return <main id="main-content" className={styles.page}><PagePhoto photo="bridge-referral-coastal" />
     <JsonLd data={breadcrumbJsonLd([["How it works", "/how-it-works"], ["NFC cards", "/how-it-works/nfc-cards"]])} />
     <header className={styles.hero}>
       <h1 className="public-eyebrow">Personalized NFC referral cards</h1>
@@ -59,7 +59,7 @@ export default function Page() {
             <p className={styles.kicker}>Card designer</p>
             <h2 id="designer-title">Put your logo<br /><em>on the card.</em></h2>
           </div>
-          <p className={styles.lead}>Add your business name and logo, pick a material and turn the card over. Your name and logo carry into the demo dashboard in this browser.</p>
+          <p className={styles.lead}>Add your business name and logo, pick a material and turn the card over. Your logo stays in this browser and is never uploaded.</p>
         </div>
         <NfcCardDesigner />
       </div>

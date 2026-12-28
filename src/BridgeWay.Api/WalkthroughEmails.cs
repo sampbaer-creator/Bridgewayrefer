@@ -7,6 +7,12 @@ namespace BridgeWay.Api;
 /// <summary>Persist these messages in the same partition and transaction as the request.</summary>
 public static class WalkthroughEmails
 {
+    public const string ReceiptSubject = "Thanks for reaching out to BridgeWay Refer";
+
+    public static string ReceiptBody(string name, string businessName) =>
+        "Hi " + name + ",\n\nThanks for reaching out to BridgeWay Refer! We received your walkthrough request for " + businessName +
+        ", and we'll be in contact soon to find a time that works for you.\n\nTalk soon,\nThe BridgeWay Refer Team";
+
     public static IEnumerable<JObject> Create(CosmosStore store, Settings settings, string id, string name, string email, string businessName, string? phone, string? notes)
     {
         var receipt = AlertWorker.NewAlert(store, id + "-receipt");
@@ -16,8 +22,8 @@ public static class WalkthroughEmails
             receipt["from"] = settings.WalkthroughFromAddress;
             receipt["replyTo"] = settings.SupportFromAddress;
         }
-        receipt["subject"] = "We received your BridgeWay walkthrough request";
-        receipt["body"] = "Hi " + name + ",\n\nThank you for your interest in BridgeWay Refer! We have received your walkthrough request for " + businessName + ". Our team will be in touch soon to learn more about your needs and arrange a convenient time to show you around.\n\nWe look forward to connecting!\nThe BridgeWay Refer Team";
+        receipt["subject"] = ReceiptSubject;
+        receipt["body"] = ReceiptBody(name, businessName);
         receipt["ttl"] = 7776000;
         yield return receipt;
         foreach (var recipient in settings.WalkthroughNotifyEmails.Select(r => r.Trim()).Where(Endpoints.ValidEmail).Distinct(StringComparer.OrdinalIgnoreCase))
