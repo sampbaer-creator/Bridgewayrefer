@@ -672,7 +672,7 @@ html:has(body > .public-header) {
     background: var(--mm-steel);
     content: "";
     transition: margin var(--mm-d1) var(--mm-in-out), opacity var(--mm-d1) var(--mm-in-out);
-    margin-left: -22px;
+    margin-left: -24px; /* hides the dot and its gap */
     opacity: 0;
   }
   & .public-content .public-audiences > a { justify-content: flex-start; }
