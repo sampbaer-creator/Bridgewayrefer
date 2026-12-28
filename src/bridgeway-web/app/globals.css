@@ -36,7 +36,7 @@
   --control-border: #698B98;
   --line: #B3B5AA;       /* cool slate */
   --pale: #FDFDFE;
-  --error: #5A7581;
+  --error: var(--error-ink);
   --radius: 16px;
   --radius-sm: 8px;
   --orange-ink: #2B3542;
@@ -978,7 +978,7 @@ body:has(.staff-shell) > .site-footer { display: none; }
 .bw-check span { font-size: 0.85rem; color: var(--bw-muted); line-height: 1.6; }
 .bw-form-note { font-size: 0.82rem; color: var(--bw-muted); margin-top: 1rem; }
 @keyframes bw-shimmer { to { background-position: -200% 0; } }
-.bw-form-alert { color: #5A7581; font-size: 0.9rem; margin-top: 0.8rem; }
+.bw-form-alert { color: var(--error); font-size: 0.9rem; margin-top: 0.8rem; }
 .bw-form-alert:empty { display: none; }
 .bw-form-success h2 { font-size: 1.6rem; }
 .bw-form-success p { color: var(--bw-muted); margin-top: 0.7rem; }
@@ -1097,7 +1097,7 @@ body:has(.staff-shell) > .site-footer { display: none; }
 .account-menu-item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--navy);font:inherit;font-size:14px;text-align:left;text-decoration:none;cursor:pointer}
 .account-menu-item:hover{background:var(--offwhite)}
 .account-menu-item small{color:var(--muted);font-size:12px}
-.account-menu-signout{color:var(--error)}
+.account-menu-signout{color:var(--ink)}
 .account-menu-signout-icon{display:inline-flex;flex:0 0 auto;overflow:hidden}
 @media(max-width:760px){.account-menu-text,.account-menu-caret{display:none}.account-menu-button{padding:4px}}
 

@@ -22,7 +22,7 @@
   --cl-accent: #5a7581;
   --cl-accent-soft: #e8eff3;
   --cl-up: #2f7a55;
-  --cl-down: #b0413e;
+  --cl-down: var(--error-ink);
   --cl-radius: 8px;
   --cl-shadow: 0 1px 2px rgb(31 38 49 / 5%), 0 1px 1px rgb(31 38 49 / 3%);
   --cl-rail-width: 240px;
