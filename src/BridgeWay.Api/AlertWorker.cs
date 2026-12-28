@@ -128,7 +128,7 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
                 if (businessId == CosmosStore.PlatformPartition)
                 {
                     message.Subject = doc.Value<string>("subject")!;
-                    message.Body = new TextPart("plain") { Text = doc.Value<string>("body")! };
+                    message.Body = WalkthroughEmails.Mime(id, doc.Value<string>("body")!, settings.PublicOrigin);
                     if (doc.Value<string>("replyTo") is string replyTo) message.ReplyTo.Add(MailboxAddress.Parse(replyTo));
                 }
                 await email.Send(message, ct);

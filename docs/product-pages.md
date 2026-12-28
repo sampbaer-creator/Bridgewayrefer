@@ -38,6 +38,11 @@ Walkthrough and signup clicks are already tracked site-wide.
 - The back of the card shows "Tap your phone here", the referring partner's name and a small BridgeWay mark. Confirm this layout with the supplier.
 - The designer is a preview only. It does not place an order or show a price.
 
+## Walkthrough video
+The 90-second video is on `/how-it-works#watch`, in the staff dashboard (a welcome card until the browser has opened or dismissed it, then **Watch walkthrough** in the sidebar), and linked from the automatic walkthrough reply. Mail apps do not play video, so the reply shows a picture that opens the page.
+
+Files and transcript: `lib/walkthrough-video.ts`. Email link and picture: `src/BridgeWay.Api/WalkthroughEmails.cs`. Files are cached for a month, so give a replacement new names. The original ended with "Try the demo"; that ending was replaced because the demo is no longer offered publicly.
+
 ## Removed
 
 - `components/ReferralMotion.tsx`, the small tap, submit and follow-up demo that was on How it works. The four steps replace it. Its CSS (`.demo-inbox-row` and related rules in `globals.css`) is still there and can be removed later.

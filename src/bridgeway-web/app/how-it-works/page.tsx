@@ -4,6 +4,8 @@ import { publicFaqs } from "../../lib/public-faqs";
 import Link from "next/link";
 import { pageMetadata } from "../../lib/seo";
 import BridgeHero from "../../components/BridgeHero";
+import WalkthroughVideo from "../../components/WalkthroughVideo";
+import { walkthroughVideo } from "../../lib/walkthrough-video";
 import styles from "../../components/ProductPages.module.css";
 export const metadata = pageMetadata("How NFC Referral Cards & Tracking Work | BridgeWay Refer", "See how a partner-specific NFC referral card opens your form, records the source, and sends a request to the team responsible for follow-up.", "/how-it-works", { absoluteTitle: true });
 export default function Page() {
@@ -17,6 +19,22 @@ export default function Page() {
         rotate={["bridge-how-1", "bridge-how-2", "bridge-how-3", "bridge-how-4", "bridge-how-5", "bridge-how-6"]}
       />
       <div className={styles.page}>
+        <section className={styles.section} id={walkthroughVideo.anchor} aria-labelledby="watch-title">
+          <div className={styles.inner}>
+            <div className={styles.sectionHead}>
+              <div>
+                <p className={styles.kicker}>Watch it work</p>
+                <h2 id="watch-title">See it in <em>90 seconds.</em></h2>
+              </div>
+              <p className={styles.lead}>Follow one referral from the tap of a card to a booked visit. Everything shown is sample data.</p>
+            </div>
+            <WalkthroughVideo className={styles.video} />
+            <details className={styles.transcript}>
+              <summary>Read the transcript</summary>
+              {walkthroughVideo.transcript.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+            </details>
+          </div>
+        </section>
         <section className={styles.section} aria-labelledby="explore-title">
           <div className={styles.inner}>
             <div className={styles.sectionHead}>

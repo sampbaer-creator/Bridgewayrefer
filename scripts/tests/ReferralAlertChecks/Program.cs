@@ -21,9 +21,16 @@ Equal("last retry", ("Retry", 4600L), AlertWorker.FailureDisposition(7, 1000));
 Equal("exhausted", ("Failed", 0L), AlertWorker.FailureDisposition(8, 1000));
 
 // The automatic reply to a walkthrough request.
-var reply = WalkthroughEmails.ReceiptBody("Dana", "Juniper Dental");
+var reply = WalkthroughEmails.ReceiptBody("Dana", "Juniper <b>Dental</b>", "https://example.test");
 Equal("reply greets the person, names the business and promises contact", true,
-    reply.StartsWith("Hi Dana,", StringComparison.Ordinal) && reply.Contains("Juniper Dental", StringComparison.Ordinal) && reply.Contains("we'll be in contact soon", StringComparison.Ordinal));
+    reply.StartsWith("Hi Dana,", StringComparison.Ordinal) && reply.Contains("Juniper <b>Dental</b>", StringComparison.Ordinal) && reply.Contains("we'll be in contact soon", StringComparison.Ordinal));
+Equal("reply links to the video", true, reply.Contains("\nhttps://example.test/how-it-works#watch\n", StringComparison.Ordinal));
+var replyParts = (MimeKit.MultipartAlternative)WalkthroughEmails.Mime("demo-1-receipt", reply, "https://example.test");
+Equal("plain version is the stored text", reply, replyParts.TextBody.ReplaceLineEndings("\n"));
+Equal("picture links to the video", true, replyParts.HtmlBody.Contains("<a href=\"https://example.test/how-it-works#watch\"", StringComparison.Ordinal)
+    && replyParts.HtmlBody.Contains("https://example.test/photos/walkthrough-email-2026-12.jpg", StringComparison.Ordinal));
+Equal("what a visitor typed is not treated as HTML", true, replyParts.HtmlBody.Contains("Juniper &lt;b&gt;Dental&lt;/b&gt;", StringComparison.Ordinal));
+Equal("office notices stay plain text", true, WalkthroughEmails.Mime("demo-1-notice-A", reply, "https://example.test") is MimeKit.TextPart);
 
 // Customer discounts on setup links.
 Equal("normal price is not a discount", null, SubscriptionDiscount.Create(50, 50, null));
