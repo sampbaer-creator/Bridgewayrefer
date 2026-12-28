@@ -13,9 +13,9 @@
   --phase-hairline: color-mix(in srgb, var(--phase-paper) 72%, var(--phase-sage));
   --phase-tint: color-mix(in srgb, var(--phase-paper) 85%, var(--phase-accent));
   --phase-font: var(--font-body);
-  --phase-title: clamp(30px, 3.65vw, 43px);
-  --phase-panel-title: 19px;
-  --phase-panel-padding: 17px 19px;
+  --phase-title: var(--text-24);
+  --phase-panel-title: var(--text-16);
+  --phase-panel-padding: 16px;
   --phase-gutter: 32px;
   --phase-gap: 16px;
   --phase-ease-out: var(--bw-motion-ease);
@@ -93,7 +93,7 @@ main.admin-console.phase-one {
 
 .phase-one .admin-page-heading h1 {
   color: var(--phase-rail);
-  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  font-size: var(--text-24);
   line-height: 1.08;
   letter-spacing: -.055em;
 }
@@ -114,7 +114,7 @@ main.admin-console.phase-one {
 
 .phase-one .phase-metric {
   min-width: 0;
-  padding: 14px;
+  padding: 12px;
   color: var(--phase-rail);
 }
 
@@ -125,16 +125,16 @@ main.admin-console.phase-one {
 .phase-one .phase-metric h2 {
   margin: 0;
   color: var(--phase-ink);
-  font-size: .875rem;
+  font-size: var(--text-14);
   font-weight: 550;
   line-height: 1.35;
 }
 
 .phase-one .phase-metric > strong {
   display: block;
-  margin-block: 6px;
+  margin-block: 8px;
   color: var(--phase-rail);
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-size: var(--text-32);
   line-height: 1.1;
   letter-spacing: -.055em;
   font-variant-numeric: tabular-nums;
@@ -142,12 +142,12 @@ main.admin-console.phase-one {
 }
 
 .phase-one .phase-metric.workbench-headline > strong {
-  font-size: clamp(1.75rem, 3vw, 2.5rem) !important;
+  font-size: var(--text-32) !important;
 }
 
 .phase-one .phase-metric-detail {
   color: var(--phase-ink);
-  font-size: .75rem;
+  font-size: var(--text-12);
 }
 
 .phase-one .phase-metric-detail a {
@@ -168,7 +168,7 @@ main.admin-console.phase-one {
 
 .phase-one .phase-business-summary { margin-bottom: 16px; }
 .phase-one .phase-business-panels { margin-top: 16px; }
-.phase-one .phase-business-panels > div { padding: clamp(14px, 2vw, 20px); }
+.phase-one .phase-business-panels > div { padding: clamp(16px, 2vw, 24px); }
 .phase-one #admin-businesses .admin-filters :is(input, select) { border-color: var(--phase-accent); }
 .phase-one #admin-businesses .admin-table th { background: var(--phase-canvas); }
 .phase-one #admin-businesses .admin-table td { border-color: var(--phase-border); }
@@ -181,7 +181,7 @@ main.admin-console.phase-one {
 
 @media (min-width: 761px) {
   .phase-one .phase-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .phase-one .phase-metric { padding: clamp(14px, 2vw, 22px); }
+  .phase-one .phase-metric { padding: clamp(16px, 2vw, 24px); }
   .phase-one .phase-metric:nth-child(n + 2) { border-inline-start: 1px solid var(--phase-border); }
   .phase-one .phase-metric:nth-child(n + 3) { border-block-start: 0; }
 }
@@ -197,13 +197,13 @@ main.admin-console.phase-one {
     width: auto;
     height: 100dvh;
     min-height: 0;
-    padding: 20px 14px 14px 8px;
+    padding: 24px 16px 16px 8px;
   }
 }
 
 @media (max-width: 760px) {
-  .staff-shell.phase-one .staff-content { padding-inline: 14px; }
-  .staff-shell.phase-one .staff-topbar { gap: 6px; padding-inline: 10px; }
+  .staff-shell.phase-one .staff-content { padding-inline: 16px; }
+  .staff-shell.phase-one .staff-topbar { gap: 4px; padding-inline: 12px; }
   .staff-shell.phase-one .staff-topbar-user { min-width: 0; }
   .staff-shell.phase-one .staff-topbar-user .account-menu { min-width: 0; }
   .staff-shell.phase-one .staff-sidebar:not(.is-open) { visibility: hidden; }
