@@ -18,6 +18,10 @@ param cronExpression string = '*/2 * * * *'
 param cloudflareAccountId string
 param cloudflareTokenSecretUri string
 param referralFromAddress string = 'hello@bridgewayrefer.com'
+// Enable only after validating the isolated walkthrough sender and inboxes.
+param includeWalkthrough bool = false
+param walkthroughFromAddress string = 'demo@bridgewayrefer.com'
+param supportFromAddress string = 'support@bridgewayrefer.com'
 
 resource job 'Microsoft.App/jobs@2025-01-01' = {
   name: jobName
@@ -66,6 +70,9 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
             { name: 'Cosmos__OperationsContainer', value: cosmosOperationsContainer }
             { name: 'Cosmos__CardContainer', value: cosmosCardContainer }
             { name: 'AlertDelivery__LiveBilling', value: string(liveBilling) }
+            { name: 'AlertDelivery__IncludeWalkthrough', value: string(includeWalkthrough) }
+            { name: 'Bridgewayrefer__WalkthroughFromAddress', value: walkthroughFromAddress }
+            { name: 'Bridgewayrefer__SupportFromAddress', value: supportFromAddress }
             { name: 'Bridgewayrefer__PublicOrigin', value: publicOrigin }
             { name: 'Bridgewayrefer__AlertsEnabled', value: 'true' }
             { name: 'Bridgewayrefer__CloudflareEmailSendingAccountId', value: cloudflareAccountId }

@@ -19,30 +19,41 @@ public static class WalkthroughEmails
         ", and we'll be in contact soon to find a time that works for you.\n\n" +
         "While you wait, here is a 90-second look at how it works:\n" + VideoUrl(origin) + "\n\nTalk soon,\nThe BridgeWay Refer Team";
 
-    /// <summary>
-    /// Mail apps do not play video, so the reply also gets an HTML version where the link is a picture with a play button.
-    /// It is built from the stored text, so the two versions always say the same thing. Office notices stay plain text.
-    /// </summary>
-    public static MimeEntity Mime(string alertId, string body, string origin)
+    // Mail apps do not play video, so the link becomes a picture with a play button. That still is the only remote image:
+    // no tracking pixels, scripts or user-provided markup. The words come from ReceiptBody, so both versions match.
+    public static string ReceiptHtml(string name, string businessName, string origin) =>
+        "<!doctype html><html><body style=\"margin:0;background:#f4f2ee;font-family:Arial,sans-serif;color:#303236;\">" +
+        "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:24px 12px;\">" +
+        "<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#fdfdfe;border:1px solid #d9ccba;\" cellpadding=\"0\" cellspacing=\"0\">" +
+        "<tr><td style=\"padding:24px;background:#2b3542;color:#fdfdfe;font-size:24px;font-weight:bold;\">BridgeWay Refer</td></tr>" +
+        "<tr><td style=\"padding:28px;font-size:16px;line-height:1.6;\"><h1 style=\"font-size:23px;line-height:1.3;color:#2b3542;margin:0 0 20px;\">Request received</h1>" +
+        string.Join("", ReceiptBody(name, businessName, origin).Split("\n\n").Select(p => Paragraph(p, origin))) +
+        "</td></tr><tr><td style=\"padding:18px 28px;background:#eae5dc;font-size:13px;color:#303236;\">BridgeWay Refer &middot; bridgewayrefer.com</td></tr>" +
+        "</table></td></tr></table></body></html>";
+
+    static string Paragraph(string text, string origin)
     {
-        var plain = new TextPart("plain") { Text = body };
         var url = VideoUrl(origin);
-        if (!alertId.EndsWith("-receipt", StringComparison.Ordinal) || !body.Contains(url, StringComparison.Ordinal)) return plain;
-        var html = new StringBuilder("<!doctype html>\n<html lang=\"en\"><body style=\"margin:0;padding:24px;background:#fdfdfe\">\n" +
-            "<div style=\"max-width:560px;margin:0 auto;color:#303236;font:16px/1.5 Arial,Helvetica,sans-serif\">\n");
-        foreach (var paragraph in body.Split("\n\n"))
-        {
-            var video = paragraph.EndsWith("\n" + url, StringComparison.Ordinal);
-            var text = video ? paragraph[..^(url.Length + 1)] : paragraph;
-            html.Append("<p style=\"margin:0 0 16px\">").Append(WebUtility.HtmlEncode(text).Replace("\n", "<br>\n")).Append("</p>\n");
-            if (video)
-                html.Append("<p style=\"margin:0 0 24px\"><a href=\"").Append(url).Append("\" style=\"color:#303236;font-weight:bold\">\n<img src=\"")
-                    .Append(origin).Append("/photos/walkthrough-email-2026-12.jpg\" width=\"560\" alt=\"\"\n" +
-                    " style=\"display:block;width:100%;max-width:560px;height:auto;margin:0 0 8px;border:0;border-radius:12px\">\nWatch the video</a></p>\n");
-        }
-        html.Append("</div>\n</body></html>\n");
-        return new MultipartAlternative { plain, new TextPart("html") { Text = html.ToString() } };
+        var video = text.EndsWith("\n" + url, StringComparison.Ordinal);
+        if (video) text = text[..^(url.Length + 1)];
+        return "<p style=\"margin:0 0 16px;\">" + WebUtility.HtmlEncode(text).Replace("\n", "<br>") + "</p>" + (video ?
+            "<p style=\"margin:0 0 24px;\"><a href=\"" + url + "\" style=\"color:#303236;font-weight:bold;\">" +
+            "<img src=\"" + origin + "/photos/walkthrough-email-2026-12.jpg\" width=\"504\" alt=\"\" style=\"display:block;width:100%;height:auto;margin:0 0 8px;border:0;\">" +
+            "Watch the video</a></p>" : "");
     }
+
+    public static MimeEntity MessageBody(JObject alert) => new BodyBuilder
+    {
+        TextBody = alert.Value<string>("body") ?? "",
+        HtmlBody = alert.Value<string>("htmlBody")
+    }.ToMessageBody();
+
+    public static bool ValidContactEmail(string email) => Endpoints.ValidEmail(email) &&
+        MailboxAddress.TryParse(email, out var mailbox) &&
+        string.Equals(mailbox.Address, email, StringComparison.OrdinalIgnoreCase);
+
+    public static string[] NotificationRecipients(Settings settings) => settings.WalkthroughNotifyEmails
+        .Select(r => r.Trim()).Where(ValidContactEmail).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
     public static IEnumerable<JObject> Create(CosmosStore store, Settings settings, string id, string name, string email, string businessName, string? phone, string? notes)
     {
@@ -55,9 +66,10 @@ public static class WalkthroughEmails
         }
         receipt["subject"] = ReceiptSubject;
         receipt["body"] = ReceiptBody(name, businessName, settings.PublicOrigin);
+        receipt["htmlBody"] = ReceiptHtml(name, businessName, settings.PublicOrigin);
         receipt["ttl"] = 7776000;
         yield return receipt;
-        foreach (var recipient in settings.WalkthroughNotifyEmails.Select(r => r.Trim()).Where(Endpoints.ValidEmail).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var recipient in NotificationRecipients(settings))
         {
             var notice = AlertWorker.NewAlert(store, id + "-notice-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(recipient.ToLowerInvariant()))));
             notice["recipient"] = recipient; notice["replyTo"] = email;

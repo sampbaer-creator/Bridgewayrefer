@@ -25,12 +25,18 @@ var reply = WalkthroughEmails.ReceiptBody("Dana", "Juniper <b>Dental</b>", "http
 Equal("reply greets the person, names the business and promises contact", true,
     reply.StartsWith("Hi Dana,", StringComparison.Ordinal) && reply.Contains("Juniper <b>Dental</b>", StringComparison.Ordinal) && reply.Contains("we'll be in contact soon", StringComparison.Ordinal));
 Equal("reply links to the video", true, reply.Contains("\nhttps://example.test/how-it-works#watch\n", StringComparison.Ordinal));
-var replyParts = (MimeKit.MultipartAlternative)WalkthroughEmails.Mime("demo-1-receipt", reply, "https://example.test");
-Equal("plain version is the stored text", reply, replyParts.TextBody.ReplaceLineEndings("\n"));
-Equal("picture links to the video", true, replyParts.HtmlBody.Contains("<a href=\"https://example.test/how-it-works#watch\"", StringComparison.Ordinal)
-    && replyParts.HtmlBody.Contains("https://example.test/photos/walkthrough-email-2026-12.jpg", StringComparison.Ordinal));
-Equal("what a visitor typed is not treated as HTML", true, replyParts.HtmlBody.Contains("Juniper &lt;b&gt;Dental&lt;/b&gt;", StringComparison.Ordinal));
-Equal("office notices stay plain text", true, WalkthroughEmails.Mime("demo-1-notice-A", reply, "https://example.test") is MimeKit.TextPart);
+var html = WalkthroughEmails.ReceiptHtml("<Dana>", "Juniper & Dental", "https://example.test");
+Equal("HTML escapes user input", true, html.Contains("&lt;Dana&gt;") && html.Contains("Juniper &amp; Dental") && !html.Contains("<Dana>"));
+Equal("picture links to the video", true, html.Contains("<a href=\"https://example.test/how-it-works#watch\"", StringComparison.Ordinal));
+Equal("the video picture is the only remote image", "https://example.test/photos/walkthrough-email-2026-12.jpg", string.Join("|", System.Text.RegularExpressions.Regex.Matches(html, "<img src=\"([^\"]*)\"").Select(m => m.Groups[1].Value)));
+var receipt = new JObject { ["body"] = reply, ["htmlBody"] = html };
+Equal("HTML and plain text alternatives", "multipart/alternative", WalkthroughEmails.MessageBody(receipt).ContentType.MimeType);
+Equal("legacy queued notice stays plain text", "text/plain", WalkthroughEmails.MessageBody(new JObject { ["body"] = "New request" }).ContentType.MimeType);
+Equal("recipient validation rejects multiple mailboxes", false, WalkthroughEmails.ValidContactEmail("one@example.com,two@example.com"));
+Equal("recipient validation rejects control characters", false, WalkthroughEmails.ValidContactEmail("one@example.com\r\nBcc:bad@example.com"));
+Equal("recipient validation accepts a work email", true, WalkthroughEmails.ValidContactEmail("dana@example.test"));
+var owners = new Settings { WalkthroughNotifyEmails = ["one@example.test", " ONE@example.test ", "two@example.test", "invalid"] };
+Equal("one notice per unique valid owner", "one@example.test|two@example.test", string.Join("|", WalkthroughEmails.NotificationRecipients(owners)));
 
 // Customer discounts on setup links.
 Equal("normal price is not a discount", null, SubscriptionDiscount.Create(50, 50, null));

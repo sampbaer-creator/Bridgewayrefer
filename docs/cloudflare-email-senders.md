@@ -23,3 +23,7 @@ Cloudflare Email Sending is currently in beta. Its Free plan can send only to ve
 ## Replies
 
 The existing walkthrough notification sets Reply-To to the requester so Bridgeway can respond directly. Messages sent from `demo`, `hello`, or `support` can receive replies only if those addresses are routed to a mailbox. Email Routing forwards inbound messages; staff replies sent manually from Outlook will still show the Outlook address unless Outlook is also configured with a sender that is authorized to send as the custom address.
+
+## Walkthrough delivery while the API sleeps
+
+The existing scheduled alert job supports an opt-in `includeWalkthrough=true` setting. Configure the same approved Cloudflare sender addresses and token as the API. The API continues to use the Microsoft mailbox for owner notices when available; the standalone job uses Cloudflare when no Microsoft sender is configured. Both claim the same queued alert with a Cosmos ETag. See [the walkthrough runbook](runbooks/walkthrough-email.md) for DNS checks, provider plan verification, and controlled delivery tests.

@@ -46,12 +46,15 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
             }
             if (settings.EmailDeliveryConfigured)
             {
-                try { await SendPending(CosmosStore.PlatformPartition, null, stoppingToken); }
+                try { await DeliverWalkthroughOnce(stoppingToken); }
                 catch (Exception) when (!stoppingToken.IsCancellationRequested)
                 { logger.LogWarning("Walkthrough email queue paused; will retry."); }
             }
         } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
+
+    public Task DeliverWalkthroughOnce(CancellationToken ct) =>
+        SendPending(CosmosStore.PlatformPartition, null, ct);
 
     public async Task DeliverReferralsOnce(bool? jobLiveBilling, CancellationToken ct)
     {
@@ -128,8 +131,10 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
                 if (businessId == CosmosStore.PlatformPartition)
                 {
                     message.Subject = doc.Value<string>("subject")!;
-                    message.Body = WalkthroughEmails.Mime(id, doc.Value<string>("body")!, settings.PublicOrigin);
+                    message.Body = WalkthroughEmails.MessageBody(doc);
                     if (doc.Value<string>("replyTo") is string replyTo) message.ReplyTo.Add(MailboxAddress.Parse(replyTo));
+                    else if (id.EndsWith("-receipt", StringComparison.Ordinal) && settings.CloudflareEmailSendingConfigured && settings.IsCloudflareSender(fromAddress))
+                        message.ReplyTo.Add(MailboxAddress.Parse(settings.SupportFromAddress));
                 }
                 await email.Send(message, ct);
                 doc["state"] = "Accepted"; doc["acceptedAt"] = DateTimeOffset.UtcNow.ToString("O"); doc["readyAt"] = 0;

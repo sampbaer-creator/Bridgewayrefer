@@ -23,6 +23,8 @@ public sealed class CloudflareEmailSender(IHttpClientFactory clients, Settings s
         if (recipients.Length == 0) throw new IOException("The email has no recipients.");
 
         await using var stream = new MemoryStream();
+        // Mail servers may reject lines over 998 characters, and raw accents need an encoding header.
+        message.Prepare(EncodingConstraint.SevenBit);
         await message.WriteToAsync(stream, ct);
         var payload = new JObject
         {

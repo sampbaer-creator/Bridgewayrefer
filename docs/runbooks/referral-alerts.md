@@ -2,7 +2,7 @@
 
 Workspace admins set each receiving office's alert email under Network → Receiving offices. A blank office email inherits the workspace alert email. The submission stores the referral ID and receiving office ID on the queued alert. The worker uses the current email for that office when sending. Existing queued referral alerts can recover the office through their matching referral ID.
 
-The API embeds a referral worker by default. The scheduled Container Apps Job can drain the same Cosmos queue independently. The job also respects the stored workspace billing mode. It uses the existing branded Cloudflare email sender and takes its token from Key Vault. The job handles referral alerts. Walkthrough notifications still use the API worker.
+The API embeds a referral worker by default. The scheduled Container Apps Job can drain the same Cosmos queue independently. The job also respects the stored workspace billing mode. It uses the existing branded Cloudflare email sender and takes its token from Key Vault. The job handles referral alerts by default. With `includeWalkthrough=true`, the same scheduled job also drains due platform walkthrough messages. No second job, public endpoint, or database is required.
 
 ## Staging verification
 
@@ -19,6 +19,6 @@ Use the protected production workflow and its existing environment approvals. Se
 
 Enable the external worker on the serving API only after the scheduled job passes the staging verification. The ETag claim lets both workers coexist during cutover. Keep job and API images on the same approved release digest.
 
-The current release configuration requires one API replica while walkthrough email still runs inside the API. The referral job can run while the API is at zero. Changing the production minimum requires validating walkthrough delivery and NFC cold starts with the proposed replica settings and updating the release checks at the same time.
+The current release configuration requires one API replica. Do not change the production minimum or release checks until the combined job passes both NFC and walkthrough tests at zero API replicas. See [walkthrough staging checks](walkthrough-email.md).
 
 To roll back, restore the API's embedded referral worker and confirm it can drain the Cosmos queue before disabling the job's schedule. Queued documents remain in Cosmos.

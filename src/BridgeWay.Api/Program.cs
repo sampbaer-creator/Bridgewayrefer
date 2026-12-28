@@ -86,7 +86,17 @@ if (alertJob)
         throw new InvalidOperationException("Configure referral email delivery before running the referral alert job.");
     await using var jobApp = builder.Build();
     using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(4));
-    await jobApp.Services.GetRequiredService<AlertWorker>().DeliverReferralsOnce(liveBilling, timeout.Token);
+    var includeWalkthrough = builder.Configuration.GetValue<bool>("AlertDelivery:IncludeWalkthrough");
+    if (includeWalkthrough && !settings.CloudflareEmailSendingConfigured)
+        throw new InvalidOperationException("The walkthrough job requires the approved Cloudflare email sender.");
+    var worker = jobApp.Services.GetRequiredService<AlertWorker>();
+    try { await worker.DeliverReferralsOnce(liveBilling, timeout.Token); }
+    finally
+    {
+        // The same Cosmos lease protects messages if the API worker is still running during cutover.
+        if (includeWalkthrough && !timeout.IsCancellationRequested)
+            await worker.DeliverWalkthroughOnce(timeout.Token);
+    }
     return;
 }
 builder.Services.AddHostedService<AlertWorker>(services => services.GetRequiredService<AlertWorker>());
