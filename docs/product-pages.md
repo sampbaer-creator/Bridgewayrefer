@@ -5,29 +5,29 @@ Pages under How it works that show what a customer gets. The homepage is unchang
 | Page | What it shows |
 |---|---|
 | `/how-it-works` | Same hero and steps as before. The small demo is replaced by the full tour: a card, a phone and the dashboard, connected, following one referral from tap to dashboard. |
-| `/how-it-works/dashboard` | The business dashboard with sample data: Overview, Referrals and Network. |
+| `/how-it-works/dashboard` | A photo of the dashboard and **Try demo** buttons. |
 | `/how-it-works/nfc-cards` | Metal and wood cards, and a card designer (name, logo, material, front and back). |
-| `/preview/dashboard` | The sample dashboard itself. It is framed by the pages above and is not indexed. |
+| `/demo` | The real staff dashboard on sample data. No sign-in, not indexed. `/preview/dashboard` redirects here. |
 
-In the header, **How it works** is now a dropdown (Overview, Dashboard demo, NFC cards), built the same way as About.
+In the header, **How it works** is now a dropdown (Overview, Dashboard, NFC cards), built the same way as About.
 
 ## How it stays accurate
 
-- **Same dashboard.** Overview renders the real `WorkspaceOverview` and `DashboardMetric` components. Referrals and Network use the same markup and classes as `StaffDashboard.tsx`, so they pick up the same styles. If those two screens change in the real dashboard, update `components/SampleDashboard.tsx` to match.
-- **Same rules.** "Needs attention" uses the real inbox rule: open referrals that are new, unassigned or overdue. Next-action wording is copied from the real inbox.
-- **Consistent numbers.** The selected month's totals are calculated from the individual sample referrals (`lib/sample-dashboard.ts`), so the KPI cards, chart, partner tables and inbox always agree, including after the tour adds its referral.
+- **Same dashboard.** `/demo` renders `components/StaffDashboard.tsx` itself, so dashboard changes appear in the demo without extra work. If the dashboard calls a new endpoint, add it to `lib/demo-api.ts`.
+- **Consistent numbers.** Totals are calculated from the individual sample referrals, and dates are relative to today.
+- **Photo.** Retake `public/photos/dashboard-*.webp` from `/demo#overview` after a visible redesign, with a new file name.
 
 ## Data isolation
 
-- The sample dashboard never calls `/api`, needs no sign-in, and has no real customer or patient data. A test checks that no API request is made.
-- Changes a visitor makes (status, assignee, the tour's referral) live only in that browser tab.
+- On `/demo`, `api()` answers from `lib/demo-api.ts` in the browser. Nothing calls `/api`, and a refresh starts over.
+- The demo uses its own workspace storage key, and signing out of the demo does not end a real session.
 - Uploaded logos are read in the browser and kept in `sessionStorage` for that tab. They are never uploaded.
-- Only `/preview/dashboard` may be shown in a frame, and only by this site (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`). Every other page still blocks framing.
+- No page on the site may be framed.
 
 ## Analytics
 
 These events go through the existing consent-gated `trackEvent`. They carry only the kind of action, never names, logos or typed text:
-`dashboard_preview_interaction`, `report_period_select`, `chart_interaction`, `nfc_material_select` (material only), `logo_preview_complete`, `demo_referral_complete`.
+`demo_click` (which button), `nfc_material_select` (material only), `logo_preview_complete`.
 Walkthrough and signup clicks are already tracked site-wide.
 
 ## Card materials (assumptions to confirm)

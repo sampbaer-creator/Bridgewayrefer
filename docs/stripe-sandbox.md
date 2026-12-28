@@ -10,6 +10,10 @@ The public application is temporarily authorized to use the existing Stripe test
 
 Use card `4242 4242 4242 4242`, a future expiration, and any three-digit CVC. Invitations are labelled `[TEST]`; the admin and owner screens identify sandbox payments. Access opens from the verified subscription webhook, never from the return URL alone.
 
+## Customer discounts
+
+In Admin > Setup links, enter a lower **Monthly price** (for example 30) and how long it lasts. The customer stays on the normal Price, and a single-use coupon takes the difference off. A restricted Stripe key needs **Coupons: write**. To change an agreed price, create a new setup link. For a customer who already pays, add the coupon to the subscription in Stripe.
+
 ## Switch to live billing
 
 1. Finish Stripe account activation and confirm live charges are enabled.

@@ -2,10 +2,10 @@ using Newtonsoft.Json.Linq;
 
 namespace BridgeWay.Api;
 
-public sealed record SubscriptionQuantity(int Quantity, long UnitAmountCents)
+public sealed record SubscriptionQuantity(int Quantity, long UnitAmountCents, long DiscountCents = 0)
 {
     public decimal UnitAmountUsd => UnitAmountCents / 100m;
-    public decimal MonthlyRecurringUsd => UnitAmountUsd * Quantity;
+    public decimal MonthlyRecurringUsd => Math.Max(0, UnitAmountCents * Quantity - DiscountCents) / 100m;
 
     public static SubscriptionQuantity? FromStripe(JObject subscription)
     {
@@ -18,14 +18,14 @@ public sealed record SubscriptionQuantity(int Quantity, long UnitAmountCents)
             price["unit_amount"]?.Type != JTokenType.Integer || item["quantity"]?.Type != JTokenType.Integer)
             return null;
 
-        return Valid(item.Value<long?>("quantity"), price.Value<long?>("unit_amount"));
+        return Valid(item.Value<long?>("quantity"), price.Value<long?>("unit_amount"), SubscriptionDiscount.ActiveCents(subscription));
     }
 
     public static SubscriptionQuantity? FromBusiness(JObject business) =>
-        Valid(business.Value<long?>("billedLocations"), business.Value<long?>("billingUnitAmountCents"));
+        Valid(business.Value<long?>("billedLocations"), business.Value<long?>("billingUnitAmountCents"), business.Value<long?>("billingDiscountCents") ?? 0);
 
-    static SubscriptionQuantity? Valid(long? quantity, long? unitAmount) =>
+    static SubscriptionQuantity? Valid(long? quantity, long? unitAmount, long discount) =>
         quantity is > 0 and <= int.MaxValue && unitAmount is >= 0
-            ? new SubscriptionQuantity((int)quantity.Value, unitAmount.Value)
+            ? new SubscriptionQuantity((int)quantity.Value, unitAmount.Value, Math.Max(0, discount))
             : null;
 }

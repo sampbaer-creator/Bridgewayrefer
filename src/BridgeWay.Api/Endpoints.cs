@@ -613,6 +613,7 @@ public static class Endpoints
                 billedLocations = plan == BillingPlans.Workspace ? pricing?.Quantity : null,
                 unitAmountUsd = pricing?.UnitAmountUsd,
                 monthlyRecurringUsd = pricing?.MonthlyRecurringUsd,
+                monthlyDiscountUsd = (pricing?.DiscountCents ?? 0) / 100m,
                 interval = "month",
                 status = business.Value<string>("billingStatus") ?? "not_configured",
                 billingExempt = business.Value<bool?>("billingExempt") ?? false,

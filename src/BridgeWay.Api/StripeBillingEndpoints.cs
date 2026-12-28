@@ -57,6 +57,7 @@ public static class StripeBillingEndpoints
         var pricing = SubscriptionQuantity.FromStripe(subscription);
         business["billedLocations"] = pricing is null ? JValue.CreateNull() : new JValue(pricing.Quantity);
         business["billingUnitAmountCents"] = pricing is null ? JValue.CreateNull() : new JValue(pricing.UnitAmountCents);
+        business["billingDiscountCents"] = SubscriptionDiscount.ActiveCents(subscription);
         if (business.Value<bool?>("customerSignup") == true && (status is "active" or "trialing"))
             business["signupCompleted"] = true;
         business["billingCancelAtPeriodEnd"] = subscription.Value<bool?>("cancel_at_period_end") ?? false;

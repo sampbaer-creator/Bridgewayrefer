@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { publicPaths } from "../lib/site";
+import DemoLink from "./DemoLink";
 
 const publicLinks = [
   { label: "Healthcare", href: "/industries/healthcare" },
@@ -50,7 +51,7 @@ export default function Header() {
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
   }, [path]);
-  if (path.startsWith("/p/") || path.startsWith("/r/") || path.startsWith("/preview/")) return null;
+  if (path.startsWith("/p/") || path.startsWith("/r/") || path === "/demo") return null;
   const staff = path === "/staff" || path.startsWith("/staff/");
   const admin = path === "/admin";
   async function logout() {
@@ -75,6 +76,7 @@ export default function Header() {
     {staff || admin ? <div className="staff-header-actions"><span className="portal-label">{admin ? "PLATFORM ADMIN" : "STAFF WORKSPACE"}</span><button className="header-signout" onClick={logout}>Sign out</button></div> : <>
       <nav className="public-nav" aria-label="Main navigation">{navLinks}</nav>
       <div className="public-header-actions">
+        <DemoLink className="public-nav-signin public-nav-demo" placement="header" />
         <Link className="public-nav-signin" href="/sign-in" aria-current={path === "/sign-in" ? "page" : undefined}>Sign in</Link>
         <Link className="public-nav-cta" href={walkthrough}>Request a walkthrough</Link>
         <button ref={menuToggle} type="button" className="menu-toggle" disabled={!menuReady} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen(open => !open)}><span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span></button>
@@ -84,6 +86,7 @@ export default function Header() {
   {!internal && <nav data-glass="sheet" className="mobile-menu" id="mobile-menu" aria-label="Mobile navigation"
     aria-hidden={!menuOpen} inert={!menuOpen}>
     {navLinks}
+    <DemoLink placement="mobile_menu" onClick={() => setMenuOpen(false)} />
     <Link href="/sign-in" onClick={() => setMenuOpen(false)}>Sign in</Link>
     <Link className="mobile-walkthrough" href={walkthrough} onClick={() => setMenuOpen(false)}>Request a walkthrough</Link>
   </nav>}
@@ -91,7 +94,7 @@ export default function Header() {
 }
 
 const aboutLinks = [["Blog", "/blog"], ["Our Story", "/our-story"]] as const;
-const howItWorksLinks = [["Overview", "/how-it-works"], ["Dashboard demo", "/how-it-works/dashboard"], ["NFC cards", "/how-it-works/nfc-cards"]] as const;
+const howItWorksLinks = [["Overview", "/how-it-works"], ["Dashboard", "/how-it-works/dashboard"], ["NFC cards", "/how-it-works/nfc-cards"]] as const;
 const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 /**

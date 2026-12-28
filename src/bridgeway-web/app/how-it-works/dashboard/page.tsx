@@ -3,12 +3,12 @@ import { ArrowRight, BarChart3, Bell, Building2, CalendarRange, CheckCheck, Cloc
 import Link from "next/link";
 import { breadcrumbJsonLd, pageMetadata } from "../../../lib/seo";
 import JsonLd from "../../../components/JsonLd";
-import DashboardFrame from "../../../components/DashboardFrame";
+import DemoLink from "../../../components/DemoLink";
 import WalkthroughLink from "../../../components/WalkthroughLink";
 import styles from "../../../components/ProductPages.module.css";
 
 export const metadata = pageMetadata(
-  "Referral Tracking Dashboard Demo",
+  "Referral Tracking Dashboard & Demo",
   "Try the referral management dashboard with sample data: submissions, card opens, completed referrals, partner analytics and follow-up queues.",
   "/how-it-works/dashboard",
 );
@@ -32,7 +32,7 @@ export default function Page() {
       <h2 className={styles.headline}>See where every<br /><em>referral leads.</em></h2>
       <p>Track your referrals, understand your strongest referral partners, and manage follow-ups from one connected workspace.</p>
       <div className={styles.actions}>
-        <a className="editorial-button public-nav-cta" href="#demo"><span>Explore the dashboard</span></a>
+        <DemoLink className="editorial-button public-nav-cta" placement="hero"><span>Try demo</span></DemoLink>
         <WalkthroughLink className={styles.textLink}>Get started</WalkthroughLink>
       </div>
     </header>
@@ -41,12 +41,20 @@ export default function Page() {
       <div className={styles.inner}>
         <div className={styles.sectionHead}>
           <div>
-            <p className={styles.kicker}>Interactive demo</p>
+            <p className={styles.kicker}>The dashboard</p>
             <h2 id="demo-title">The workspace your<br /><em>team signs in to.</em></h2>
           </div>
-          <p className={styles.lead}>This is the BridgeWay Refer referral tracking software your team uses, filled with sample data. Switch reporting periods, change the chart, review referrals in the dashboard and update a status. Nothing you change leaves this page.</p>
+          <p className={styles.lead}>This is the BridgeWay Refer referral tracking software your team uses, filled with sample data. Open the demo to move referrals, log calls and check your numbers the way your team would. No sign-in needed.</p>
         </div>
-        <DashboardFrame />
+        <figure className={styles.browser}>
+          <DemoLink className={styles.shot} placement="photo">
+            <picture>
+              <source media="(max-width: 700px)" srcSet="/photos/dashboard-phone-2026-12.webp" width={780} height={1500} />
+              <img src="/photos/dashboard-2026-12.webp" alt="The BridgeWay Refer dashboard with sample data: monthly submissions, link opens, completed referrals and a follow-up list. Opens the demo." width={2160} height={1350} loading="lazy" />
+            </picture>
+          </DemoLink>
+        </figure>
+        <div className={styles.shotAction}><DemoLink className="editorial-button public-nav-cta" placement="below_photo"><span>Try demo</span></DemoLink></div>
         <p className={styles.caption}>Sample business, partners and referrals. No real customer or patient information is shown.</p>
       </div>
     </section>
