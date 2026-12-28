@@ -4,6 +4,7 @@ import { api, ApiError, WORKSPACE_KEY } from "../lib/api";
 import { ProviderButton } from "./GoogleSignIn";
 
 import NfcCard, { nfcMaterialLabels } from "./NfcCard";
+import { cardMaterials } from "../lib/card-materials";
 import styles from "./OwnerOnboarding.module.css";
 
 const KEY = "bridgeway.onboarding", DRAFT_KEY = "bridgeway.onboarding-draft";
@@ -219,7 +220,7 @@ export default function OwnerOnboarding() {
               setMaterial(event.target.value as Material);
               setSide("front");
             }}>
-              {Object.entries(nfcMaterialLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              {cardMaterials.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
             </select></label>
             <label className="bw-field">Quantity<input name="quantity" type="number" min={1} max={1000} step={1} value={quantity === "" ? Math.max(1, partnerList.length) : quantity} onChange={event => setQuantity(event.target.value === "" ? "" : Number(event.target.value))} required /></label>
             <label className="bw-field">Preferred color or finish (optional)<input name="finish" maxLength={60} defaultValue={cards?.finish} /></label>
@@ -239,7 +240,7 @@ export default function OwnerOnboarding() {
             {cards && <><dt>NFC card request</dt><dd>{cards.quantity} {cards.material}{cards.finish ? ` · ${cards.finish}` : ""}{cards.logo ? " · Logo added" : ""}</dd></>}
             {!!cards?.partners.length && <><dt>Partners</dt><dd>{cards.partners.join(", ")}</dd></>}
           </dl>
-          <p>{status.free ? "No payment is needed. Your dashboard opens right away." : "Your custom NFC cards are included in your subscription. We’ll use your saved design to make your cards after payment."}</p>
+          <p>{status.free ? "No payment is needed. Your dashboard opens right away." : "NFC cards for your partners are included in your plan. After payment, we’ll confirm your design and quantity with you, then make your cards."}</p>
           <div className="bw-signup-actions">
             {!status.detailsSaved && <button type="button" className="bw-btn bw-btn-secondary" disabled={busy} onClick={() => setStep("cards")}>Back</button>}
             <button className="bw-btn bw-btn-primary" disabled={busy} onClick={() => void pay()}>{status.free ? busy ? "Opening your dashboard…" : "Open my dashboard" : busy ? "Opening Stripe…" : status.testMode ? "Continue to test payment" : "Continue to payment"}</button>

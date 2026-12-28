@@ -7,7 +7,7 @@ import DemoLink from "./DemoLink";
 import { ProviderButton } from "./GoogleSignIn";
 
 const KEY = "bridgeway.sales";
-type Session = { email: string; minPriceUsd: number };
+type Session = { email: string };
 
 export default function SalesConsole() {
   const [view, setView] = useState<"loading" | "signed-out" | "denied" | "ready">("loading");
@@ -44,6 +44,6 @@ export default function SalesConsole() {
       <img src="/brand-logo.png" alt="BridgeWay Refer" width={150} height={52} />
       <nav aria-label="Sales"><DemoLink placement="sales">Open demo</DemoLink><span className="muted">{session.email}</span><button type="button" className="secondary" onClick={() => void signOut("/sign-in")}>Sign out</button></nav>
     </header>
-    <AdminOnboarding sales={session} />
+    <AdminOnboarding sales />
   </main>;
 }

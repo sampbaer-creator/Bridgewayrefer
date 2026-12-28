@@ -297,11 +297,8 @@ public static class OnboardingEndpoints
             if (plan == OnboardingRules.Corporate) throw new ApiError(400, "Choose a subscription plan for the setup link.");
             var listPrice = settings.MonthlyPriceFor(plan);
             var discount = SubscriptionDiscount.Create(listPrice, data.MonthlyPriceUsd, data.DiscountMonths);
-            if (SalesAccess.Current(ctx) is { } seller)
-            {
-                SalesAccess.RequirePrice(seller, plan, listPrice, data.MonthlyPriceUsd);
-                if (!await store.Allow("sales-link-" + Actor(ctx), 30, ct)) throw new ApiError(429, "Please wait before sending more setup links.");
-            }
+            if (SalesAccess.Current(ctx) is not null && !await store.Allow("sales-link-" + Actor(ctx), 30, ct))
+                throw new ApiError(429, "Please wait before sending more setup links.");
             var free = discount?.IsFree == true;
             if (free) RequireIdentity(settings);
             else await RequirePaidPlanReady(plan, settings, stripe, ct);
@@ -546,7 +543,7 @@ public static class OnboardingEndpoints
         var partners = OnboardingRules.PartnerNames(data.Partners);
         var finish = Field(data.Finish, "color or finish", 60, 0);
         if (data.Industry is not ("healthcare" or "trades" or "other")) throw new ApiError(400, "Choose an industry.");
-        if (data.Material is not ("metal" or "wood" or "plastic") || data.Quantity is < 1 or > 1000)
+        if (data.Material is not ("metal" or "wood") || data.Quantity is < 1 or > 1000)
             throw new ApiError(400, "Choose a card material and a quantity between 1 and 1,000.");
         var logo = string.IsNullOrEmpty(data.Logo) ? null : await logos.Upload(data.Logo, ct);
 

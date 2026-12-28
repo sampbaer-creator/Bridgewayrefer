@@ -69,7 +69,7 @@ progress["onboardingLinkRequestedAt"] = "x";
 Equal("requested link", "Asked for a new link", OnboardingRules.DisplayStatus(progress, DateTimeOffset.UtcNow.AddDays(2)));
 
 // Sales access.
-var seller = new JObject { ["type"] = "sales-access", ["state"] = "Pending", ["email"] = "seller@example.com", ["minPriceUsd"] = 30, ["expiresAt"] = DateTimeOffset.UtcNow.AddDays(1).ToString("O") };
+var seller = new JObject { ["type"] = "sales-access", ["state"] = "Pending", ["email"] = "seller@example.com", ["expiresAt"] = DateTimeOffset.UtcNow.AddDays(1).ToString("O") };
 Equal("matching email can accept", true, SalesAccess.IsRedeemable(seller, "Seller@example.com", DateTimeOffset.UtcNow));
 Equal("another email cannot accept", false, SalesAccess.IsRedeemable(seller, "other@example.com", DateTimeOffset.UtcNow));
 Equal("expired link cannot be accepted", false, SalesAccess.IsRedeemable(seller, "seller@example.com", DateTimeOffset.UtcNow.AddDays(2)));
@@ -79,12 +79,6 @@ seller["state"] = "Active";
 Equal("the bound account has access", true, SalesAccess.Grants(seller, "t", "o"));
 Equal("another account does not", false, SalesAccess.Grants(seller, "t", "x"));
 Equal("an active link cannot be reused", false, SalesAccess.IsRedeemable(seller, "seller@example.com", DateTimeOffset.UtcNow));
-bool PriceAllowed(string plan, int list, int? price) { try { SalesAccess.RequirePrice(seller, plan, list, price); return true; } catch (ApiError) { return false; } }
-Equal("normal price allowed", true, PriceAllowed("workspace", 50, null));
-Equal("lowest price allowed", true, PriceAllowed("workspace", 50, 30));
-Equal("below the lowest price refused", false, PriceAllowed("workspace", 50, 29));
-Equal("free refused", false, PriceAllowed("workspace", 50, 0));
-Equal("other plans cannot be discounted", false, PriceAllowed("managed-calling", 400, 399));
 seller["state"] = "Revoked";
 Equal("removed access grants nothing", false, SalesAccess.Grants(seller, "t", "o"));
 

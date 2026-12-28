@@ -27,7 +27,7 @@ const emailLabels: Record<string, string> = {
 };
 
 /** Setup links, for a platform admin or (with `sales`) a salesperson, who sees only the customers they added. */
-export default function AdminOnboarding({ sales }: { sales?: { minPriceUsd: number } } = {}) {
+export default function AdminOnboarding({ sales = false }: { sales?: boolean } = {}) {
   const [customers, setCustomers] = useState<Customer[] | null>(null), [config, setConfig] = useState<Config | null>(null);
   const [error, setError] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<Issued | null>(null)
   const [plan, setPlan] = useState("workspace"), [sendEmail, setSendEmail] = useState(true);
@@ -65,12 +65,11 @@ export default function AdminOnboarding({ sales }: { sales?: { minPriceUsd: numb
   }
 
   const listPrice = (plan === "managed-calling" ? config?.listPrices?.managedCalling : config?.listPrices?.workspace) ?? (plan === "managed-calling" ? 400 : 50);
-  const lowestPrice = sales ? plan === "workspace" ? Math.min(sales.minPriceUsd, listPrice) : listPrice : 0;
   const discounted = price !== "" && Number(price) !== listPrice;
   const free = discounted && Number(price) === 0 && !months;
   const ready = config?.identity && (free || config.stripe && (plan !== "managed-calling" || config.managedCalling));
   return <section className="card admin-customer-onboarding" id="admin-onboarding" aria-label="Setup links">
-    <div className="admin-directory-heading"><div><h2>Setup links</h2><p className="muted">Invite an owner to enter their office details, choose NFC cards, and pay. Their dashboard opens after Stripe confirms payment.</p></div></div>
+    <div className="admin-directory-heading"><div><h2>Setup links</h2><p className="muted">Invite an owner to enter their office details, choose NFC cards, and pay. Their dashboard opens after payment, or right away if it’s free.</p></div></div>
     {config && (!config.stripe || !config.identity || !config.email || !config.managedCalling) && <p className="notice">
       {config.stripeIssue === "test_key" && "Stripe is using a test key. Complete Stripe activation and configure live billing before sending payment invitations. "}
       {!config.stripe && config.stripeIssue !== "test_key" && "Stripe is not configured, so Workspace and Managed Calling links cannot be created. "}
@@ -81,7 +80,7 @@ export default function AdminOnboarding({ sales }: { sales?: { minPriceUsd: numb
 
     {config?.testMode && <p className="notice" role="status"><strong>Stripe sandbox is enabled.</strong> Invitations and Checkout use test payments. No real money is collected. Use Stripe test card 4242 4242 4242 4242 with a future expiry and any three-digit CVC.</p>}
     {!sales && <MailboxSettings />}
-    {!sales && <SalesPeople listPrice={config?.listPrices?.workspace ?? 50} />}
+    {!sales && <SalesPeople />}
     <form className="admin-onboarding-form" onSubmit={create} aria-label="Create setup link">
       <h3>Create setup link</h3>
       <p className="muted">Fill in what you know. The customer only has to confirm it.</p>
@@ -94,7 +93,7 @@ export default function AdminOnboarding({ sales }: { sales?: { minPriceUsd: numb
         <label>Plan<select name="plan" value={plan} onChange={e => { setPlan(e.target.value); setPrice(""); setMonths(""); }}>
           <option value="workspace">Referral Workspace</option><option value="managed-calling">Managed Calling</option>
         </select></label>
-        {lowestPrice < listPrice && <label>Monthly price ($)<input name="price" type="number" inputMode="numeric" min={lowestPrice} max={listPrice} step={1} value={price} placeholder={`${listPrice} (normal price)`} onChange={e => setPrice(e.target.value)} />{sales && <small className="muted">Lowest you can offer: ${lowestPrice}</small>}</label>}
+        <label>Monthly price ($)<input name="price" type="number" inputMode="numeric" min={0} max={listPrice} step={1} value={price} placeholder={`${listPrice} (normal price)`} onChange={e => setPrice(e.target.value)} /></label>
         {discounted && <label>Discount lasts<select name="months" value={months} onChange={e => setMonths(e.target.value)}>
           <option value="">{Number(price) === 0 ? "No end date" : "As long as they subscribe"}</option><option value="3">First 3 months</option><option value="6">First 6 months</option><option value="12">First 12 months</option>
         </select></label>}

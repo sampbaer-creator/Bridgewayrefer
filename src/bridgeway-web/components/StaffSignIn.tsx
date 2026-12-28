@@ -9,7 +9,7 @@ const providers = <div className="bw-auth-providers">
 
 const signInPane: AuthPane = {
   title: "Hello again!",
-  description: "Welcome back, you’ve been missed! Sign in with the email address invited to your workspace.",
+  description: "Welcome back, you’ve been missed! Use the account you set up with, or the email your team invited.",
   body: <>
     <p className="bw-auth-divider">Continue with</p>
     {providers}

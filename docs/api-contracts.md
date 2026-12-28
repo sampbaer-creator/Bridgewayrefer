@@ -10,9 +10,9 @@ The Next.js frontend and the ASP.NET Core API share an implicit contract (untype
 2. Additive changes (new optional response fields, new endpoints) are allowed but must be registered below before merge.
 3. Existing public identifiers are frozen: `/r/{code}`, `/p/{businessId}`, `card.url`, the card code format
    `^[A-Za-z0-9_-]{8,80}$`, and the `submissionId` idempotency fields of `/api/referrals` and `/api/demo-requests`.
-4. Customer acquisition journeys (self-serve `/api/signup`, admin-led `/api/platform-admin/onboarding` plus
-   `/api/onboarding/*`) must not gain new mandatory fields or activation requirements without approval and a verification
-   of both journeys end to end.
+4. Customer acquisition journeys (setup links issued at `/api/admin/onboarding`, completed at
+   `/api/onboarding/*`; self-serve `/api/signup` is closed) must not gain new mandatory fields or activation requirements without approval and a verification
+   of the journey end to end.
 5. Each backend PR that touches a response shape adds or updates a row here and notes the coordination needed.
 
 ## Change register

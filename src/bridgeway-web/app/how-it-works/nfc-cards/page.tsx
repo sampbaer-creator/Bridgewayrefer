@@ -18,7 +18,7 @@ export const metadata = pageMetadata(
 const notes = [
   ["Tied to a partner", "Each card is assigned to one referring partner and one receiving office, so referrals arrive already credited."],
   ["No app needed", "Tapping the card opens your branded referral form in the phone's browser on NFC-enabled phones."],
-  ["Ordered with your team", "We confirm materials, artwork and quantities with you before anything is made. Contact us for a quote."],
+  ["Included in your plan", "We confirm materials, artwork and quantity with you before anything is made."],
 ];
 
 export default function Page() {
