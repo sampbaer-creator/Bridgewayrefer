@@ -70,7 +70,7 @@ export const publicFaqs = {
     },
     {
       "question": "Where does my team sign in?",
-      "answer": "With Microsoft or Google, using the email invited to your workspace."
+      "answer": "With Microsoft or Google. Owners use the account they set up with, and staff use the email they were invited with."
     }
   ],
   "/pricing": [

@@ -4,7 +4,7 @@ Pages under How it works that show what a customer gets. The homepage is unchang
 
 | Page | What it shows |
 |---|---|
-| `/how-it-works` | Same hero and steps as before. The small demo is replaced by the full tour: a card, a phone and the dashboard, connected, following one referral from tap to dashboard. |
+| `/how-it-works` | Hero, links to the dashboard and card pages, and four steps from card design to follow-up. |
 | `/how-it-works/dashboard` | A photo of the dashboard and **Try demo** buttons. |
 | `/how-it-works/nfc-cards` | Metal and wood cards, and a card designer (name, logo, material, front and back). |
 | `/demo` | The real staff dashboard on sample data. No sign-in, not indexed. `/preview/dashboard` redirects here. |
@@ -40,7 +40,7 @@ Walkthrough and signup clicks are already tracked site-wide.
 
 ## Removed
 
-- `components/ReferralMotion.tsx`, the small tap, submit and follow-up demo that was on How it works. The tour replaces it, and its test now covers the tour. Its CSS (`.demo-inbox-row` and related rules in `globals.css`) is still there and can be removed later.
+- `components/ReferralMotion.tsx`, the small tap, submit and follow-up demo that was on How it works. The four steps replace it. Its CSS (`.demo-inbox-row` and related rules in `globals.css`) is still there and can be removed later.
 
 ## Not yet verified
 

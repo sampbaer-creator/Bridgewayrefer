@@ -7,7 +7,7 @@ import DemoLink from "./DemoLink";
 import { ProviderButton } from "./GoogleSignIn";
 
 const KEY = "bridgeway.sales";
-type Session = { email: string; minPriceUsd: number };
+type Session = { email: string };
 
 export default function SalesConsole() {
   const [view, setView] = useState<"loading" | "signed-out" | "denied" | "ready">("loading");
@@ -26,13 +26,14 @@ export default function SalesConsole() {
   useEffect(() => {
     const token = new URLSearchParams(window.location.hash.slice(1)).get("token");
     if (token) { sessionStorage.setItem(KEY, token); window.history.replaceState(window.history.state, "", window.location.pathname); }
+    if (new URLSearchParams(window.location.search).get("error") === "signin") setMessage("Sign-in didn’t finish. Try again.");
     void open();
   }, [open]);
 
   if (view !== "ready" || !session) return <main id="main-content" className="bw-page bw-sign-in"><section className="bw-access" aria-label="Sales sign in"><div className="bw-access-card">
     <p className="eyebrow">BRIDGEWAY SALES</p><h1>Sales sign in</h1>
     {view === "loading" ? <p role="status">Checking your access…</p> : <>
-      {view === "denied" && <p role="alert" className="bw-form-alert">{message}</p>}
+      {message && <p role="alert" className="bw-form-alert">{message}</p>}
       <p className="muted">Sign in with the email address that received your sales link.</p>
       <div className="bw-auth-providers">{(["microsoft", "google"] as const).map(provider => <ProviderButton key={provider} provider={provider} hrefOverride={`/staff/login?flow=sales&provider=${provider}`} />)}</div>
     </>}
@@ -43,6 +44,6 @@ export default function SalesConsole() {
       <img src="/brand-logo.png" alt="BridgeWay Refer" width={150} height={52} />
       <nav aria-label="Sales"><DemoLink placement="sales">Open demo</DemoLink><span className="muted">{session.email}</span><button type="button" className="secondary" onClick={() => void signOut("/sign-in")}>Sign out</button></nav>
     </header>
-    <AdminOnboarding sales={session} />
+    <AdminOnboarding sales />
   </main>;
 }

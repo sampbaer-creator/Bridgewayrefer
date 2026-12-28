@@ -125,6 +125,8 @@ if (settings.IdentityConfigured) auth.AddOpenIdConnect(OpenIdConnectDefaults.Aut
         ctx.ProtocolMessage.RedirectUri = settings.PublicOrigin + "/signin-oidc";
         // Invited email-code guests must authenticate in the resource directory.
         // The common endpoint cannot discover an email-only guest identity.
+        // Setup and sales links may open in a browser already signed in to another account, so always offer the choice.
+        if (OnboardingRules.ChoosesAccount(settings, ctx.Properties.RedirectUri)) ctx.ProtocolMessage.Prompt = "select_account";
         if (ctx.Properties.RedirectUri == settings.PublicOrigin + "/admin")
         {
             ctx.ProtocolMessage.Prompt = "select_account";
@@ -146,8 +148,7 @@ if (settings.IdentityConfigured) auth.AddOpenIdConnect(OpenIdConnectDefaults.Aut
         }
         return Task.CompletedTask;
     };
-    options.Events.OnRemoteFailure = ctx => { ctx.HandleResponse(); ctx.Response.Redirect(ctx.Properties?.RedirectUri == settings.PublicOrigin + "/admin"
-                ? "/admin?error=signin" : "/sign-in?error=signin"); return Task.CompletedTask; };
+    options.Events.OnRemoteFailure = ctx => { ctx.HandleResponse(); ctx.Response.Redirect(OnboardingRules.SignInErrorPage(settings, ctx.Properties?.RedirectUri)); return Task.CompletedTask; };
 });
 MicrosoftMailbox.ConfigureAuthentication(auth, settings);
 const string googleScheme = "Google";
@@ -171,7 +172,7 @@ if (googleConfigured)
         options.Events.OnRedirectToIdentityProvider = ctx =>
         {
             ctx.ProtocolMessage.RedirectUri = settings.PublicOrigin + "/signin-google";
-            if (ctx.Properties.RedirectUri == settings.PublicOrigin + "/admin")
+            if (ctx.Properties.RedirectUri == settings.PublicOrigin + "/admin" || OnboardingRules.ChoosesAccount(settings, ctx.Properties.RedirectUri))
                 ctx.ProtocolMessage.Prompt = "select_account";
             return Task.CompletedTask;
         };
@@ -206,8 +207,7 @@ if (googleConfigured)
         options.Events.OnRemoteFailure = ctx =>
         {
             ctx.HandleResponse();
-            ctx.Response.Redirect(ctx.Properties?.RedirectUri == settings.PublicOrigin + "/admin"
-                ? "/admin?error=signin" : "/sign-in?error=signin");
+            ctx.Response.Redirect(OnboardingRules.SignInErrorPage(settings, ctx.Properties?.RedirectUri));
             return Task.CompletedTask;
         };
     });
