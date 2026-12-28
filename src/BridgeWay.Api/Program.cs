@@ -84,9 +84,14 @@ if (alertJob)
         throw new InvalidOperationException("Set AlertDelivery:LiveBilling explicitly for the referral alert job.");
     if (!settings.ReferralEmailConfigured)
         throw new InvalidOperationException("Configure referral email delivery before running the referral alert job.");
+    var processPlatformAlerts = builder.Configuration.GetValue<bool>("AlertDelivery:ProcessPlatformAlerts");
+    if (processPlatformAlerts && !settings.CloudflareEmailSendingConfigured)
+        throw new InvalidOperationException("Platform alert job requires the configured Cloudflare sender.");
     await using var jobApp = builder.Build();
     using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(4));
-    await jobApp.Services.GetRequiredService<AlertWorker>().DeliverReferralsOnce(liveBilling, timeout.Token);
+    var worker = jobApp.Services.GetRequiredService<AlertWorker>();
+    await worker.DeliverReferralsOnce(liveBilling, timeout.Token);
+    if (processPlatformAlerts) await worker.DeliverPlatformAlertsOnce(true, timeout.Token);
     return;
 }
 builder.Services.AddHostedService<AlertWorker>(services => services.GetRequiredService<AlertWorker>());

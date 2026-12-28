@@ -14,6 +14,8 @@ param cosmosCardContainer string = 'card-directory'
 param publicOrigin string
 param liveBilling bool
 param enableSchedule bool
+// Explicitly opt in after validating the platform notification queue in staging.
+param processPlatformAlerts bool = false
 param cronExpression string = '*/2 * * * *'
 param cloudflareAccountId string
 param cloudflareTokenSecretUri string
@@ -66,6 +68,7 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
             { name: 'Cosmos__OperationsContainer', value: cosmosOperationsContainer }
             { name: 'Cosmos__CardContainer', value: cosmosCardContainer }
             { name: 'AlertDelivery__LiveBilling', value: string(liveBilling) }
+            { name: 'AlertDelivery__ProcessPlatformAlerts', value: string(processPlatformAlerts) }
             { name: 'Bridgewayrefer__PublicOrigin', value: publicOrigin }
             { name: 'Bridgewayrefer__AlertsEnabled', value: 'true' }
             { name: 'Bridgewayrefer__CloudflareEmailSendingAccountId', value: cloudflareAccountId }
