@@ -2013,7 +2013,6 @@ body:not([data-bw-session="signed-in"]) .header-signout { display: none; }
 @media (max-width: 540px) {
   .local-preview-banner { align-items: flex-start; flex-direction: column; }
 }
-body .site-header.public-header .public-nav-demo { padding: 8px 16px; border: 1px solid currentColor; border-radius: 4px; }
 .demo-banner {
   position: relative; z-index: 101;
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px;

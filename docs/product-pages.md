@@ -5,9 +5,9 @@ Pages under How it works that show what a customer gets. The homepage is unchang
 | Page | What it shows |
 |---|---|
 | `/how-it-works` | Hero, links to the dashboard and card pages, and four steps from card design to follow-up. |
-| `/how-it-works/dashboard` | A photo of the dashboard and **Try demo** buttons. |
+| `/how-it-works/dashboard` | A photo of the dashboard and **Request a walkthrough** buttons. |
 | `/how-it-works/nfc-cards` | Metal and wood cards, and a card designer (name, logo, material, front and back). |
-| `/demo` | The real staff dashboard on sample data. No sign-in, not indexed. `/preview/dashboard` redirects here. |
+| `/demo` | The real staff dashboard on sample data. No sign-in, not indexed. Linked only from the sales page. `/preview/dashboard` redirects here. |
 
 In the header, **How it works** is now a dropdown (Overview, Dashboard, NFC cards), built the same way as About.
 

@@ -59,7 +59,7 @@ export default function Page() {
             <p className={styles.kicker}>Card designer</p>
             <h2 id="designer-title">Put your logo<br /><em>on the card.</em></h2>
           </div>
-          <p className={styles.lead}>Add your business name and logo, pick a material and turn the card over. Your name and logo carry into the demo dashboard in this browser.</p>
+          <p className={styles.lead}>Add your business name and logo, pick a material and turn the card over. Your logo stays in this browser and is never uploaded.</p>
         </div>
         <NfcCardDesigner />
       </div>
