@@ -219,7 +219,7 @@ label>span{font-weight:500;color:var(--ink-blue);font-size:var(--text-14);float:
 .notes{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink-blue)}
 .email-settings>p:not(.eyebrow){font-size:var(--text-12);color:var(--muted)}
 .email-settings .secondary{font-size:var(--text-12)}
-.email-settings .hint{margin-top:15px!important;font-size:var(--text-12)!important}
+.email-settings .hint{margin-top:16px!important;font-size:var(--text-12)!important}
 @media(max-width:1050px){.dashboard{padding:32px 24px}.portal-label{display:none}}
 @media(max-width:700px){.staff-header-actions{gap:8px}.staff-header-actions>a{font-size:var(--text-12)}.dashboard{padding:24px 16px 8px}.section-nav{width:100%;justify-content:space-between}.section-nav>a{flex:1;text-align:center;font-size:var(--text-12);padding:8px}.month-controls select{flex:1;width:auto}.section-heading h2{font-size:var(--text-24)}.chart-switch button{font-size:var(--text-12);padding:8px 12px}.metrics{grid-template-columns:repeat(3,1fr);gap:8px}.metric{padding:12px;font-size:var(--text-12)}.metric:first-child{padding-top:8px}.metric b{font-size:var(--text-24)}.section-heading{align-items:start;gap:12px}.section-heading>button{font-size:var(--text-12);padding:8px 12px}.referral{padding:16px}.referral h2{font-size:var(--text-16)}.status{width:118px;font-size:var(--text-12);padding:8px}.details{font-size:var(--text-12);gap:8px 16px}}
 [hidden]{display:none !important;}
@@ -1149,7 +1149,7 @@ main.admin-console {
 .admin-console .section-nav.admin-tabs button:not([aria-current="page"]):hover { background: var(--dashboard-rail-hover); text-decoration: none; }
 .admin-console .section-nav.admin-tabs button[aria-current="page"] { background: var(--dashboard-rail-selected); color: var(--dashboard-rail-selected-text); }
 .admin-console .admin-workspace-content { width: 100%; min-width: 0; max-width: 1536px; margin: 0 auto; padding: 0 var(--dashboard-gutter) 48px; }
-.admin-console .admin-page-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; margin: 0 calc(-1 * var(--dashboard-gutter)) 20px;
+.admin-console .admin-page-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; margin: 0 calc(-1 * var(--dashboard-gutter)) 24px;
   padding: 12px var(--dashboard-gutter); min-height: 72px; background: var(--paper);
   border-bottom: 1px solid var(--admin-line); }
 .admin-console .admin-page-heading h1 { color: var(--admin-ink); font-size: var(--text-24); letter-spacing: -.035em; }
@@ -1246,7 +1246,7 @@ main.admin-console {
     inset: auto 0 0;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding: 6px 6px max(8px, env(safe-area-inset-bottom));
+    padding: 4px 4px max(8px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--admin-line);
     background: var(--paper);
     box-shadow: 0 -5px 18px rgb(31 38 49 / 8%);
@@ -1279,7 +1279,7 @@ main.admin-console {
     max-width: none;
     max-height: min(78dvh, 620px);
     margin: 0;
-    padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+    padding: 8px 24px calc(24px + env(safe-area-inset-bottom));
     overflow-y: auto;
     border: 1px solid var(--admin-line);
     border-bottom: 0;
@@ -1542,7 +1542,7 @@ body { background: var(--linen); color: var(--navy); }
     position: absolute;
     top: calc(100% + 8px);
     inset-inline: 0;
-    padding: 8px 14px max(10px, env(safe-area-inset-bottom));
+    padding: 8px 16px max(8px, env(safe-area-inset-bottom));
     max-height: calc(100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     overscroll-behavior: contain;
     border: 1px solid var(--line);
@@ -1777,7 +1777,7 @@ body { background: var(--linen); color: var(--navy); }
     inset: auto 0 0;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    padding: 4px max(6px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    padding: 4px max(4px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
     border-top: 1px solid var(--dashboard-border);
     background: var(--paper);
   }
@@ -1795,7 +1795,7 @@ body { background: var(--linen); color: var(--navy); }
 }
 @media (max-width: 640px) {
   .admin-console .admin-mobile-tabs {
-    padding: 4px max(6px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    padding: 4px max(4px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
     box-shadow: none;
   }
   .admin-console .admin-mobile-tabs button { min-height: 52px; border-radius: 10px; }
@@ -2040,3 +2040,12 @@ body #main-content.dashboard.admin-console.sales-console { display: block; width
 .bw-page .bw-access .bw-contact-form > button.bw-btn.bw-btn-primary { margin-top: 24px; }
 #main-content .admin-onboarding-form ::placeholder, .bw-access ::placeholder { color: #66727f; font-weight: 400; opacity: 1; }
 @media (max-width: 760px) { #main-content.admin-console .admin-customer-onboarding .office-table td > small { grid-column: 2; } }
+
+/* Patient referral form: quiet field notes, and full use of a small screen. */
+.bw-intake label > .hint { font-size: var(--text-14); }
+.bw-intake a[href^="tel:"] { white-space: nowrap; }
+@media (max-width: 540px) {
+  .bw-intake { padding-inline: 16px; }
+  .bw-intake > .bw-card { padding-inline: 16px; }
+  .bw-intake-copy h1 { font-size: var(--text-24); }
+}
