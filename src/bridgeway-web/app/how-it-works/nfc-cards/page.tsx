@@ -22,7 +22,7 @@ const notes = [
 ];
 
 export default function Page() {
-  return <main id="main-content" className={styles.page}><PagePhoto photo="bridge-nfc-cards" />
+  return <main id="main-content" className={styles.page}><PagePhoto photo="bridge-referral-coastal" />
     <JsonLd data={breadcrumbJsonLd([["How it works", "/how-it-works"], ["NFC cards", "/how-it-works/nfc-cards"]])} />
     <header className={styles.hero}>
       <h1 className="public-eyebrow">Personalized NFC referral cards</h1>
