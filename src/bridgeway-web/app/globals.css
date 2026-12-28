@@ -1983,6 +1983,8 @@ body { background: var(--linen); color: var(--navy); }
 .bw-confirm-dialog h2 { margin: 0 0 8px; font-size: var(--text-18); }
 .bw-confirm-body p { margin: 0 0 8px; color: var(--ink-blue); }
 .bw-confirm-dialog .billing-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.bw-confirm-dialog .billing-actions .admin-destructive, #main-content .bw-confirm-dialog .admin-destructive { border-color: var(--error-ink); background: var(--error-ink); color: #FDFDFE; }
+.bw-confirm-dialog .billing-actions .admin-destructive:hover:enabled, #main-content .bw-confirm-dialog .admin-destructive:hover:enabled { background: color-mix(in srgb, var(--error-ink) 88%, #000); }
 .bw-copy { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .bw-copy-error { color: var(--error, #9b2c2c); font-size: var(--text-12); }
 
