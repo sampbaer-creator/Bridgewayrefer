@@ -166,3 +166,10 @@
   .material { padding: 24px 24px; }
   .materialStage { min-height: 0; }
 }
+
+/* The walkthrough video on How it works. */
+.video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 24px; background: var(--pp-slate); }
+.transcript { margin-top: 24px; }
+.transcript summary { display: inline-flex; min-height: 44px; align-items: center; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.transcript p { max-width: 68ch; margin: 8px 0 0; color: var(--pp-muted); }
+@media (max-width: 640px) { .video { border-radius: 16px; } }

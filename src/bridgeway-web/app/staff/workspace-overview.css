@@ -575,3 +575,24 @@ html:has(.workspace-v3) { scrollbar-gutter: auto; }
   .workspace-v3 .v3-onboarding-copy { flex-basis: calc(100% - 56px); }
   .workspace-v3 .v3-onboarding-step > a { margin-left: 56px; }
 }
+
+/* Walkthrough video: first-visit card, and the dialog the card and sidebar open. */
+.workspace-v3 .v3-walkthrough { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--v3-paper); }
+.workspace-v3 .v3-walkthrough img { flex: none; width: 128px; height: auto; border-radius: 8px; }
+.workspace-v3 .v3-walkthrough-copy { flex: 1; min-width: 0; }
+.workspace-v3 .v3-walkthrough-copy h2 { margin: 0; font-size: var(--text-16); line-height: 1.4; text-wrap: balance; }
+.workspace-v3 .v3-walkthrough-copy p { margin: 4px 0 0; color: var(--v3-ink); font-size: var(--text-14); }
+.workspace-v3 .v3-walkthrough-actions { display: flex; flex: none; gap: 8px; }
+@media (max-width: 860px) {
+  .workspace-v3 .v3-walkthrough { flex-wrap: wrap; }
+  .workspace-v3 .v3-walkthrough img { width: 96px; }
+  .workspace-v3 .v3-walkthrough-actions { flex-basis: 100%; }
+  .workspace-v3 .v3-walkthrough-actions button { flex: 1; }
+}
+.bw-video-dialog { width: min(1120px, calc(100vw - 32px), calc((100dvh - 128px) * 16 / 9)); max-width: none; padding: 0; overflow: hidden; border: 0; border-radius: 12px; background: #FDFDFE; color: var(--ink); }
+.bw-video-dialog::backdrop { background: rgb(8 26 43 / 62%); }
+.bw-video-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 8px 8px 16px; }
+.bw-video-dialog h2 { margin: 0; font-size: var(--text-16); }
+.bw-video-dialog video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #1F2631; }
+.workspace-v3 .bw-video-dialog .bw-video-close { display: grid; width: 44px; min-width: 44px; height: 44px; min-height: 44px; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
+.workspace-v3 .bw-video-dialog .bw-video-close:hover { background: var(--pale); }

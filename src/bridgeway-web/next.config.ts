@@ -36,9 +36,10 @@ const config: NextConfig = {
     // deploy points at build files that no longer exist, which made mobile menu taps do nothing after a release.
     // Hashed build files (/_next/static) keep Next's long-lived cache. Public images are cached for 7–30 days and
     // revalidated in the background (rename a photo file when replacing it so visitors get the new one).
-    { source: "/((?!_next/static|_next/image|photos/|brand-|favicon|share\\.png).*)", headers: [{ key: "Cache-Control", value: "no-store" }] },
+    { source: "/((?!_next/static|_next/image|photos/|videos/|brand-|favicon|share\\.png).*)", headers: [{ key: "Cache-Control", value: "no-store" }] },
     { source: "/:file(brand-logo.png|brand-mark.png|brand-mark-white.png|favicon.ico|share.png)", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
-    { source: "/photos/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }] }];
+    { source: "/photos/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }] },
+    { source: "/videos/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }] }];
   },
 };
 export default config;

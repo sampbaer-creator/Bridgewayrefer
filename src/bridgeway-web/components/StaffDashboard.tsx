@@ -6,7 +6,7 @@ import { motionPreset } from "../lib/motion";
 import { motion, AnimatePresence } from "motion/react";
 import { useReducedMotionPreference } from "../lib/reduced-motion";
 import { useSectionExit } from "../lib/section-exit";
-import { Check, Clock3, CreditCard, Ellipsis, Inbox, LayoutDashboard, LogOut, Network, Radio, Settings, Shield, Users, type LucideIcon } from "lucide-react";
+import { Check, Clock3, CreditCard, Ellipsis, Inbox, LayoutDashboard, LogOut, Network, PlayCircle, Radio, Settings, Shield, Users, type LucideIcon } from "lucide-react";
 import AccountMenu from "./AccountMenu";
 import AuthSlab from "./AuthSlab";
 import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
@@ -23,6 +23,8 @@ import WorkspaceOverview from "./WorkspaceOverview";
 import PatientForm from "./PatientForm";
 import { CopyButton } from "./CopyButton";
 import { useConfirm } from "./ConfirmDialog";
+import { useStaffWalkthrough } from "./StaffWalkthrough";
+import { walkthroughVideo } from "../lib/walkthrough-video";
 import { markSession, rememberReturn, restoreReturn, useHistoryDismiss } from "../lib/navigation";
 
 type ReceivingOffice = { id: string; name: string; active: boolean; etag?: string; alertEmail?: string };
@@ -50,6 +52,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   admin: Shield,
   more: Ellipsis,
   signout: LogOut,
+  video: PlayCircle,
 };
 function referralNextAction(r: Referral) {
   if (["Completed", "Won", "Closed"].includes(r.status)) return r.status;
@@ -100,6 +103,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
   const [pendingRows, setPendingRows] = useState<Set<string>>(() => new Set());
   const [confirm, confirmDialog] = useConfirm();
   const [askTransition, transitionDialog] = useTransitionDialog();
+  const walkthrough = useStaffWalkthrough();
   const [inboxView, setInboxView] = useState<"board" | "list">("board");
   useEffect(() => { try { if (localStorage.getItem("bridgeway:referral-view") === "list") setInboxView("list"); } catch { /* Storage is optional. */ } }, []);
   function chooseInboxView(view: "board" | "list") { setInboxView(view); try { localStorage.setItem("bridgeway:referral-view", view); } catch { /* Storage is optional. */ } }
@@ -696,6 +700,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
     </button>;
 
   return <main className={`staff-shell phase-one workspace-v3${sidebarCollapsed ? " v3-rail-collapsed" : ""}`} id="main-content" aria-busy={refreshing}>
+    {walkthrough.dialog}
     <button className={`staff-sidebar-scrim${sidebarOpen ? " is-visible" : ""}`} aria-label="Dismiss navigation overlay" tabIndex={sidebarOpen ? 0 : -1} onClick={() => { setSidebarOpen(false); sidebarTrigger.current?.focus(); }} />
     <aside ref={sidebar} id="staff-workspace-navigation" className={`staff-sidebar${sidebarOpen ? " is-open" : ""}`} aria-label="Staff workspace navigation">
       <div className="v3-workspace-brand">
@@ -729,6 +734,10 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
           ))}
         </div>
         <div className="staff-nav-group v3-workspace-extra" role="group" aria-label="Workspace access">
+          <a href={`/how-it-works#${walkthroughVideo.anchor}`} aria-haspopup="dialog" title="Watch walkthrough" onClick={event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+            event.preventDefault(); setSidebarOpen(false); walkthrough.open();
+          }}><NavIcon name="video" /><span className="staff-nav-label">Watch walkthrough</span></a>
           {isAdmin && <a href="#staff-access" className={activeSection === "staff-access" ? "is-active" : undefined}
             aria-current={activeSection === "staff-access" ? "location" : undefined} aria-label="Team" title="Team"
             onClick={() => setSidebarOpen(false)}>{activeSection === "staff-access" && <DashboardIndicator group="staff-rail" />}<NavIcon name="access" /><span className="staff-nav-label">Team</span></a>}
@@ -778,6 +787,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
         </div>
       </section> : <>
       {profile && !profile.accepting && <p className="notice">{profile.suspended ? "This workspace is paused by BridgeWay. Referral links show a closed form until it is reactivated." : !profile.acceptReferrals ? "Referral intake is turned off in the business profile in Settings." : "Referral intake opens once the subscription is active. Use Subscribe in the Billing section."}</p>}
+      {(shownSection === "inbox" || shownSection === "overview") && walkthrough.card}
       {shownSection === "inbox" && <section className="inbox-section" id="inbox" aria-labelledby="inbox-title">
         <WorkspaceHeading title="Referrals" id="inbox-title" description="Review, assign and follow up on referrals." />
         <div className="v3-screen-panel v3-referral-panel">
