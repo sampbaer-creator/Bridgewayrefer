@@ -47,6 +47,13 @@ public static class OnboardingRules
         return partners;
     }
 
+    /// <summary>Partners saved by an earlier setup attempt that the new list leaves out.</summary>
+    public static List<string> DroppedPartners(JToken? savedPartners, IEnumerable<string>? current)
+    {
+        var kept = PartnerNames(current).Select(PartnerId).ToHashSet(StringComparer.Ordinal);
+        return (savedPartners as JArray ?? []).Select(name => PartnerId(name.Value<string>() ?? "")).Where(id => !kept.Contains(id)).Distinct().ToList();
+    }
+
     /// <summary>The same name always gets the same ID, so repeating setup does not duplicate partners.</summary>
     public static string PartnerId(string name) =>
         "partner-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(name.Trim().ToLowerInvariant()))).ToLowerInvariant()[..32];
@@ -171,6 +178,7 @@ public static class OnboardingEndpoints
     /// <summary>Opens a workspace an admin priced at $0. The caller has verified the invited owner and the link.</summary>
     static async Task ActivateFree(JObject business, OnboardingDetails? details, string tenant, string oid, string signedInAs, CosmosStore store, BusinessLogoStorage logos, CancellationToken ct)
     {
+        var savedPartners = business["cardRequest"]?["partners"]?.DeepClone();
         await ApplyDetails(business, details ?? throw new ApiError(400, "Enter your office and NFC card details."), logos, ct);
         var now = DateTimeOffset.UtcNow;
         business["ownerOid"] = oid; business["ownerTenant"] = tenant; business["ownerSignInEmail"] = signedInAs;
@@ -183,7 +191,7 @@ public static class OnboardingEndpoints
             .ReplaceItem("business", business, new TransactionalBatchItemRequestOptions { IfMatchEtag = business.Value<string>("_etag") })
             .UpsertItem(office).CreateItem(store.Audit(oid, "onboarding-free-activated", store.BusinessId));
         if (membership is not null) batch.CreateItem(membership);
-        AddPartners(batch, store, details);
+        SavePartners(batch, store, details, savedPartners);
         using var result = await batch.ExecuteAsync(ct);
         if (result.Any(r => r.StatusCode is HttpStatusCode.PreconditionFailed or HttpStatusCode.Conflict)) throw new ApiError(409, "This setup link changed. Refresh and try again.");
         CosmosStore.Check(result);
@@ -449,6 +457,8 @@ public static class OnboardingEndpoints
 
             var businessId = store.BusinessId;
             var attempt = business.Value<int?>("onboardingCheckoutAttempts") ?? 0;
+            // Kept from an earlier attempt when sales issued a new link.
+            var savedPartners = business["cardRequest"]?["partners"]?.DeepClone();
             var hasSavedDetails = business.Value<string>("onboardingDetailsConfirmedAt") is not null;
             if (!hasSavedDetails || business.Value<string>("checkoutSessionId") is not null)
             {
@@ -467,7 +477,7 @@ public static class OnboardingEndpoints
                 var save = store.Operations.CreateTransactionalBatch(store.BusinessKey)
                     .ReplaceItem("business", business, new TransactionalBatchItemRequestOptions { IfMatchEtag = business.Value<string>("_etag") })
                     .UpsertItem(office);
-                if (!hasSavedDetails) AddPartners(save, store, data.Details!);
+                if (!hasSavedDetails) SavePartners(save, store, data.Details!, savedPartners);
                 using var saved = await save.ExecuteAsync(ct);
                 if (!saved.IsSuccessStatusCode && saved.Any(r => r.StatusCode is HttpStatusCode.PreconditionFailed or HttpStatusCode.Conflict))
                     throw new ApiError(409, "Checkout is already being prepared. Try again in a moment.");
@@ -506,8 +516,10 @@ public static class OnboardingEndpoints
         });
     }
 
-    static void AddPartners(TransactionalBatch batch, CosmosStore store, OnboardingDetails details)
+    /// <summary>Saves the owner's partners. No cards exist before setup finishes, so ones dropped since an earlier attempt can be deleted.</summary>
+    static void SavePartners(TransactionalBatch batch, CosmosStore store, OnboardingDetails details, JToken? savedPartners)
     {
+        foreach (var id in OnboardingRules.DroppedPartners(savedPartners, details.Partners)) batch.DeleteItem(id);
         foreach (var name in OnboardingRules.PartnerNames(details.Partners))
         {
             var partner = store.Document("partner", OnboardingRules.PartnerId(name));

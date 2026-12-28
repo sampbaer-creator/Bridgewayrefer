@@ -51,6 +51,8 @@ Equal("no other account can continue", false, OnboardingRules.OwnerMatches(setup
 Equal("no other sign-in service can continue", false, OnboardingRules.OwnerMatches(setupBusiness, "other", "google-1"));
 Equal("partner names are cleaned", "Dr. Lee|Smile Dental", string.Join("|", OnboardingRules.PartnerNames([" Dr. Lee ", "", "dr. lee", "Smile Dental"])));
 Equal("the same partner keeps one ID", OnboardingRules.PartnerId("Dr. Lee"), OnboardingRules.PartnerId(" dr. lee"));
+Equal("a partner left out later is removed", OnboardingRules.PartnerId("Dr. Lee"), string.Join("|", OnboardingRules.DroppedPartners(new JArray("Dr. Lee", "Smile Dental"), ["smile dental", "Canyon Ortho"])));
+Equal("a first attempt removes nothing", 0, OnboardingRules.DroppedPartners(null, ["Smile Dental"]).Count);
 var tooMany = false;
 try { OnboardingRules.PartnerNames(Enumerable.Range(1, OnboardingRules.MaxPartners + 1).Select(i => "Partner " + i)); } catch (ApiError) { tooMany = true; }
 Equal("too many partners are refused", true, tooMany);
