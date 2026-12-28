@@ -44,9 +44,9 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
                 catch (Exception) when (!stoppingToken.IsCancellationRequested)
                 { logger.LogWarning("Referral email pass failed; will retry."); }
             }
-            if (settings.EmailDeliveryConfigured)
+            if (settings.EmailDeliveryConfigured && !settings.PlatformAlertsExternalWorker)
             {
-                try { await SendPending(CosmosStore.PlatformPartition, null, stoppingToken); }
+                try { await DeliverPlatformAlertsOnce(false, stoppingToken); }
                 catch (Exception) when (!stoppingToken.IsCancellationRequested)
                 { logger.LogWarning("Walkthrough email queue paused; will retry."); }
             }
@@ -81,6 +81,15 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
         if (failed) throw new InvalidOperationException("One or more referral email queues could not be processed.");
     }
 
+    public Task DeliverPlatformAlertsOnce(bool cloudflareOnly, CancellationToken ct) =>
+        SendPending(CosmosStore.PlatformPartition, null, ct, cloudflareOnly);
+
+    public static string PlatformSender(Settings settings, JObject alert) =>
+        alert.Value<string>("from") ?? (settings.SmtpConfigured ? settings.SmtpUsername : settings.WalkthroughFromAddress);
+
+    public static bool CanDeliverPlatformAlertViaCloudflare(Settings settings, JObject alert) =>
+        settings.CloudflareEmailSendingConfigured && settings.IsCloudflareSender(PlatformSender(settings, alert));
+
     async Task<string> ResolveRecipient(CosmosStore store, JObject alert, JObject business, CancellationToken ct)
     {
         var officeId = alert.Value<string>("officeId");
@@ -95,7 +104,7 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
         return BusinessRules.ReferralAlertRecipient(settings, business, office);
     }
 
-    async Task SendPending(string businessId, JObject? business, CancellationToken ct)
+    async Task SendPending(string businessId, JObject? business, CancellationToken ct, bool platformCloudflareOnly = false)
     {
         await using var scope = scopes.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<CosmosStore>();
@@ -103,8 +112,16 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var partitionKey = new PartitionKey(businessId);
         var candidates = await store.DueAlerts(businessId, now, ct);
+        var unsupportedSender = false;
         foreach (var doc in candidates)
         {
+            // An opt-in Cloudflare-only job must never claim mail that requires the existing SMTP path.
+            if (platformCloudflareOnly && !CanDeliverPlatformAlertViaCloudflare(settings, doc))
+            {
+                unsupportedSender = true;
+                logger.LogWarning("Platform alert requires the embedded sender; left queued without changing its attempts.");
+                continue;
+            }
             var id = doc.Value<string>("id")!;
             doc["sendingRevision"] = Environment.GetEnvironmentVariable("CONTAINER_APP_REVISION") ?? "local"; doc["sendingAt"] = DateTimeOffset.UtcNow.ToString("O");
             doc["state"] = "Sending"; doc["readyAt"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 300; doc["attempts"] = doc.Value<int>("attempts") + 1;
@@ -116,7 +133,7 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
                 var message = new MimeMessage();
                 // Resolve the sender before parsing it: Cloudflare-only deployments may have no SMTP username.
                 var fromAddress = businessId == CosmosStore.PlatformPartition
-                    ? doc.Value<string>("from") ?? (settings.SmtpConfigured ? settings.SmtpUsername : settings.WalkthroughFromAddress)
+                    ? PlatformSender(settings, doc)
                     : settings.ReferralFromAddress;
                 message.From.Add(new MailboxAddress("BridgeWay Refer", fromAddress));
                 var recipient = business is null ? doc.Value<string>("recipient") ?? "" : await ResolveRecipient(store, doc, business, ct);
@@ -152,6 +169,7 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
                 catch (CosmosException) { logger.LogWarning("Email state write failed after delivery; the alert may be re-sent."); }
             }
         }
+        if (unsupportedSender) throw new InvalidOperationException("One or more platform alerts need the embedded email sender.");
     }
     internal static async Task SendSmtp(Settings settings, MimeMessage message, CancellationToken ct)
     {

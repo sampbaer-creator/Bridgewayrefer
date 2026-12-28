@@ -20,6 +20,15 @@ Equal("first retry", ("Retry", 1060L), AlertWorker.FailureDisposition(1, 1000));
 Equal("last retry", ("Retry", 4600L), AlertWorker.FailureDisposition(7, 1000));
 Equal("exhausted", ("Failed", 0L), AlertWorker.FailureDisposition(8, 1000));
 
+// External platform delivery is disabled until the staging job is verified.
+var cloudflare = new Settings { AlertsEnabled = true, CloudflareEmailSendingAccountId = "test-account", CloudflareEmailSendingApiToken = "test-token" };
+Equal("platform worker opt-in default", false, cloudflare.PlatformAlertsExternalWorker);
+Equal("implicit platform sender", cloudflare.WalkthroughFromAddress, AlertWorker.PlatformSender(cloudflare, new JObject()));
+Equal("implicit platform sender can use Cloudflare", true, AlertWorker.CanDeliverPlatformAlertViaCloudflare(cloudflare, new JObject()));
+Equal("approved explicit platform sender", true, AlertWorker.CanDeliverPlatformAlertViaCloudflare(cloudflare, new JObject { ["from"] = cloudflare.SupportFromAddress }));
+Equal("legacy sender remains queued", false, AlertWorker.CanDeliverPlatformAlertViaCloudflare(cloudflare, new JObject { ["from"] = "legacy@example.test" }));
+Equal("unconfigured provider cannot deliver", false, AlertWorker.CanDeliverPlatformAlertViaCloudflare(new Settings(), new JObject()));
+
 // Customer discounts on setup links.
 Equal("normal price is not a discount", null, SubscriptionDiscount.Create(50, 50, null));
 Equal("blank price is not a discount", null, SubscriptionDiscount.Create(50, null, 6));

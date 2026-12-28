@@ -32,6 +32,8 @@ public sealed class Settings
     /// </summary>
     public bool AlertWorkerEnabled { get; set; } = true;
     public bool ReferralAlertsExternalWorker { get; set; }
+    // Opt-in only after the external job has verified delivery for the platform queue.
+    public bool PlatformAlertsExternalWorker { get; set; }
     public string SmtpHost { get; set; } = "smtp.gmail.com";
     public int SmtpPort { get; set; } = 465;
     public string SmtpUsername { get; set; } = "";
