@@ -68,17 +68,18 @@ public static class OnboardingRules
     /// <summary>
     /// Called by the verified Stripe webhook after the subscription is applied. Returns the owner membership to
     /// create (or null) and marks the business active. Payment must be active or trialing, on the plan the admin
-    /// chose, for a business whose owner identity was bound before Checkout.
+    /// chose, for a business whose owner identity was bound before Checkout. A free workspace has no subscription and
+    /// is activated directly by its invited owner.
     /// </summary>
-    public static JObject? ApplyActivation(JObject business, JObject? existingMembership, CosmosStore store, DateTimeOffset now)
+    public static JObject? ApplyActivation(JObject business, JObject? existingMembership, CosmosStore store, DateTimeOffset now, bool free = false)
     {
         if (business.Value<bool?>("adminOnboarding") != true || business.Value<string>("onboardingStatus") == Active) return null;
         var status = business.Value<string>("billingStatus");
-        if (status is not ("active" or "trialing")) return null;
+        if (!free && status is not ("active" or "trialing")) return null;
         var businessId = business.Value<string>("businessId")!;
         var tenant = business.Value<string>("ownerTenant"); var oid = business.Value<string>("ownerOid");
         if (string.IsNullOrWhiteSpace(tenant) || string.IsNullOrWhiteSpace(oid) ||
-            business.Value<string>("subscriptionPlan") != business.Value<string>("onboardingPlan"))
+            !free && business.Value<string>("subscriptionPlan") != business.Value<string>("onboardingPlan"))
         {
             business["onboardingStatus"] = NeedsAttention;
             return null;
@@ -115,7 +116,10 @@ public sealed record OnboardingDetails(string? FirstName, string? LastName, stri
 public static class OnboardingEndpoints
 {
     static readonly Regex BusinessIdPattern = new(@"\A[A-Za-z0-9_-]{1,80}\z", RegexOptions.Compiled);
-    static string Actor(HttpContext ctx) => "platform:" + (ctx.User.FindFirstValue("oid") ?? "unknown");
+    static string Actor(HttpContext ctx) => (SalesAccess.Current(ctx) is null ? "platform:" : "sales:") + (ctx.User.FindFirstValue("oid") ?? "unknown");
+
+    /// <summary>A platform admin manages every customer; a salesperson only the ones they added.</summary>
+    static bool CanManage(HttpContext ctx, JObject business) => SalesAccess.Current(ctx) is null || business.Value<string>("createdBy") == Actor(ctx);
 
     static string PlanLabel(string plan) => plan switch { BillingPlans.ManagedCalling => "Managed Calling", OnboardingRules.Corporate => "Corporate/Custom", _ => "Workspace" };
 
@@ -127,13 +131,41 @@ public static class OnboardingEndpoints
             throw new ApiError(503, "The Stripe key is a test key and test mode is not allowed here (Bridgewayrefer:AllowStripeTestMode).");
         if (plan == BillingPlans.ManagedCalling && !settings.ManagedCallingConfigured)
             throw new ApiError(503, "Managed Calling is not configured. Set Bridgewayrefer:ManagedCallingStripePriceId to a $400/month Stripe Price.");
-        if (!settings.IdentityConfigured)
-            throw new ApiError(503, "Owner sign-in is not configured. Set the Microsoft identity settings (TenantId, ClientId, ClientSecret).");
+        RequireIdentity(settings);
         await stripe.ValidatePrice(plan, ct);
     }
 
+    static void RequireIdentity(Settings settings)
+    {
+        if (!settings.IdentityConfigured)
+            throw new ApiError(503, "Owner sign-in is not configured. Set the Microsoft identity settings (TenantId, ClientId, ClientSecret).");
+    }
+
+    static bool IsFree(JObject business, Settings settings) =>
+        SubscriptionDiscount.FromBusiness(business, settings.MonthlyPriceFor(business.Value<string>("onboardingPlan")!))?.IsFree == true;
+
+    /// <summary>Opens a workspace an admin priced at $0. The caller has verified the invited owner and the link.</summary>
+    static async Task ActivateFree(JObject business, OnboardingDetails? details, string tenant, string oid, CosmosStore store, BusinessLogoStorage logos, CancellationToken ct)
+    {
+        await ApplyDetails(business, details ?? throw new ApiError(400, "Enter your office and NFC card details."), logos, ct);
+        var now = DateTimeOffset.UtcNow;
+        business["ownerOid"] = oid; business["ownerTenant"] = tenant;
+        business["onboardingDetailsConfirmedAt"] = now.ToString("O");
+        business["billingExempt"] = true;
+        var membership = OnboardingRules.ApplyActivation(business, await store.Read(CosmosStore.MembershipId(tenant, oid), ct), store, now, free: true);
+        var office = await store.Read("office-main", ct) ?? store.Document("office", "office-main");
+        office["name"] = business["officeName"]!.DeepClone(); office["active"] = true;
+        var batch = store.Operations.CreateTransactionalBatch(store.BusinessKey)
+            .ReplaceItem("business", business, new TransactionalBatchItemRequestOptions { IfMatchEtag = business.Value<string>("_etag") })
+            .UpsertItem(office).CreateItem(store.Audit(oid, "onboarding-free-activated", store.BusinessId));
+        if (membership is not null) batch.CreateItem(membership);
+        using var result = await batch.ExecuteAsync(ct);
+        if (result.Any(r => r.StatusCode is HttpStatusCode.PreconditionFailed or HttpStatusCode.Conflict)) throw new ApiError(409, "This setup link changed. Refresh and try again.");
+        CosmosStore.Check(result);
+    }
+
     /// <summary>Sends the onboarding link. Returns "sent", "failed" or "not_configured" so the admin sees the real outcome.</summary>
-    static async Task<string> EmailLink(Settings settings, EmailDeliveryService emailDelivery, ILogger logger, string to, string? ownerName, string plan, string price, string url)
+    static async Task<string> EmailLink(Settings settings, EmailDeliveryService emailDelivery, ILogger logger, string to, string? ownerName, string plan, string price, string url, bool free)
     {
         if (!settings.EmailDeliveryConfigured) return "not_configured";
         try
@@ -143,7 +175,7 @@ public static class OnboardingEndpoints
             message.From.Add(MimeKit.MailboxAddress.Parse(useBrandedSender ? settings.OnboardingFromAddress : settings.SmtpUsername));
             if (useBrandedSender) message.ReplyTo.Add(MimeKit.MailboxAddress.Parse(settings.SupportFromAddress));
             message.To.Add(MimeKit.MailboxAddress.Parse(to));
-            var testMode = StripeBillingService.IsTestKey(settings.StripeSecretKey);
+            var testMode = !free && StripeBillingService.IsTestKey(settings.StripeSecretKey);
             message.Subject = (testMode ? "[TEST] " : "") + "Set up your BridgeWay workspace";
             message.Body = new MimeKit.TextPart("plain")
             {
@@ -152,7 +184,7 @@ public static class OnboardingEndpoints
                     "You have been invited to set up a BridgeWay workspace.", "",
                     "Plan: " + PlanLabel(plan), "Price: " + price, "",
                     testMode ? "This is a Stripe sandbox invitation. Use a Stripe test card; no real payment will be collected." : "",
-                    "Open this link, sign in with this email address (" + to + "), add your office details and choose your NFC cards, and complete payment to open your dashboard:",
+                    "Open this link, sign in with this email address (" + to + "), add your office details" + (free ? " and choose your NFC cards" : ", choose your NFC cards, and complete payment") + " to open your dashboard:",
                     url, "", "The link expires in " + OnboardingRules.LinkDays + " days. Do not forward it.")
             };
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -185,27 +217,21 @@ public static class OnboardingEndpoints
         createdAt = b.Value<string>("createdAt"), linkExpiresAt = b.Value<string>("onboardingLinkExpiresAt"),
         ownerSignedIn = !string.IsNullOrEmpty(b.Value<string>("ownerOid")), lastEmail = b.Value<string>("onboardingLastEmail"),
         canIssueLink = b.Value<string>("onboardingPlan") != OnboardingRules.Corporate && b.Value<string>("onboardingStatus") is OnboardingRules.AwaitingPayment or OnboardingRules.NeedsAttention,
-        readyToEngrave = b.Value<string>("billingStatus") == "active" && b.Value<bool?>("billingCancelAtPeriodEnd") != true,
+        readyToEngrave = b.Value<bool?>("billingExempt") == true || b.Value<string>("billingStatus") == "active" && b.Value<bool?>("billingCancelAtPeriodEnd") != true,
         cardRequest = b.Value<string>("onboardingStatus") == OnboardingRules.Active ? b["cardRequest"] : null,
-        etag = b.Value<string>("_etag"),
+        etag = b.Value<string>("_etag"), salesEmail = b.Value<string>("salesEmail"),
     };
 
     public static void MapCustomerOnboarding(this WebApplication app, Settings settings)
     {
         // ---------- Platform admin ----------
         var admin = app.MapGroup("/api/admin/onboarding");
-        admin.AddEndpointFilter(async (context, next) =>
-        {
-            var user = context.HttpContext.User;
-            if (user.Identity?.IsAuthenticated != true) throw new ApiError(401, "Please sign in.");
-            if (!settings.IsPlatformAdmin(user)) throw new ApiError(403, "Platform administrator access is required.");
-            return await next(context);
-        });
+        admin.AddEndpointFilter((context, next) => SalesAccess.AllowSales(context, next, settings));
 
-        admin.MapGet("", async (CosmosStore store, StripeBillingService stripe, CancellationToken ct) =>
+        admin.MapGet("", async (HttpContext ctx, CosmosStore store, StripeBillingService stripe, CancellationToken ct) =>
         {
             var now = DateTimeOffset.UtcNow;
-            var rows = (await store.AllBusinesses(ct)).Where(b => b.Value<bool?>("adminOnboarding") == true && b.Value<string>("deletedAt") is null)
+            var rows = (await store.AllBusinesses(ct)).Where(b => b.Value<bool?>("adminOnboarding") == true && b.Value<string>("deletedAt") is null && CanManage(ctx, b))
                 .OrderByDescending(b => b.Value<string>("createdAt"), StringComparer.Ordinal).Select(b => Row(b, now, settings));
             return Results.Ok(new
             {
@@ -223,7 +249,14 @@ public static class OnboardingEndpoints
             if (plan == OnboardingRules.Corporate) throw new ApiError(400, "Choose a subscription plan for the setup link.");
             var listPrice = settings.MonthlyPriceFor(plan);
             var discount = SubscriptionDiscount.Create(listPrice, data.MonthlyPriceUsd, data.DiscountMonths);
-            await RequirePaidPlanReady(plan, settings, stripe, ct);
+            if (SalesAccess.Current(ctx) is { } seller)
+            {
+                SalesAccess.RequirePrice(seller, plan, listPrice, data.MonthlyPriceUsd);
+                if (!await store.Allow("sales-link-" + Actor(ctx), 30, ct)) throw new ApiError(429, "Please wait before sending more setup links.");
+            }
+            var free = discount?.IsFree == true;
+            if (free) RequireIdentity(settings);
+            else await RequirePaidPlanReady(plan, settings, stripe, ct);
 
             var businessId = "biz-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
             store.UseBusiness(businessId);
@@ -232,6 +265,7 @@ public static class OnboardingEndpoints
             business["name"] = name; business["officeName"] = name; business["welcomeText"] = "Share a few details and our team will be in touch.";
             business["acceptReferrals"] = true; business["suspended"] = false; business["billingExempt"] = false; business["billingStatus"] = "not_configured";
             business["alertEmail"] = ownerEmail; business["createdBy"] = Actor(ctx);
+            if (SalesAccess.Current(ctx) is { } soldBy) business["salesEmail"] = soldBy["email"]!.DeepClone();
             business["adminOnboarding"] = true; business["ownerEmail"] = ownerEmail; business["onboardingPlan"] = plan;
             business["onboardingStatus"] = OnboardingRules.AwaitingPayment;
             business["selectedPlan"] = plan; business["monthlyPriceUsd"] = listPrice;
@@ -240,7 +274,8 @@ public static class OnboardingEndpoints
                 business["discountedMonthlyUsd"] = discount.PriceUsd;
                 if (discount.Months is int months) business["discountMonths"] = months;
             }
-            business["billingLiveMode"] = stripe.LiveMode;
+            // A free workspace belongs to neither Stripe mode, so it keeps working when billing goes live.
+            if (!free) business["billingLiveMode"] = stripe.LiveMode;
 
             var (token, inviteId) = OnboardingRules.NewToken();
             var invite = store.Document("onboarding-invite", inviteId);
@@ -250,7 +285,7 @@ public static class OnboardingEndpoints
                 .CreateItem(store.Audit(Actor(ctx), "platform-issue-setup-link", businessId)).ExecuteAsync(ct)) CosmosStore.Check(result);
 
             var url = OnboardingRules.Link(settings, businessId, token);
-            var email = data.SendEmail ? await EmailLink(settings, emailDelivery, loggers.CreateLogger("Onboarding"), ownerEmail, null, plan, SubscriptionDiscount.LabelFor(business, listPrice), url) : "skipped";
+            var email = data.SendEmail ? await EmailLink(settings, emailDelivery, loggers.CreateLogger("Onboarding"), ownerEmail, null, plan, SubscriptionDiscount.LabelFor(business, listPrice), url, free) : "skipped";
             if (email != "skipped") await RecordEmail(store, businessId, email, ct);
             return Results.Json(new { businessId, name, plan, link = url, email }, statusCode: 201);
         });
@@ -261,12 +296,14 @@ public static class OnboardingEndpoints
             if (!BusinessIdPattern.IsMatch(businessId)) throw new ApiError(404, "Customer not found.");
             store.UseBusiness(businessId);
             var business = await store.Business(businessId, ct);
-            if (business is null || business.Value<bool?>("adminOnboarding") != true || business.Value<string>("deletedAt") is not null) throw new ApiError(404, "Customer not found.");
+            if (business is null || business.Value<bool?>("adminOnboarding") != true || business.Value<string>("deletedAt") is not null || !CanManage(ctx, business)) throw new ApiError(404, "Customer not found.");
             var plan = business.Value<string>("onboardingPlan") ?? "";
             if (plan == OnboardingRules.Corporate) throw new ApiError(409, "Corporate/Custom customers are handled by manual follow-up, not a payment link.");
             if (business.Value<string>("onboardingStatus") == OnboardingRules.Active) throw new ApiError(409, "This customer has already paid and connected their account.");
             if (business.Value<string>("billingStatus") is "active" or "trialing") throw new ApiError(409, "Payment is already confirmed for this customer.");
-            await RequirePaidPlanReady(plan, settings, stripe, ct);
+            var free = IsFree(business, settings);
+            if (free) RequireIdentity(settings);
+            else await RequirePaidPlanReady(plan, settings, stripe, ct);
             if (!await RetireCheckout(business, stripe, ct)) throw new ApiError(409, "The current Checkout was already paid. Wait for Stripe to confirm it.");
 
             var now = DateTimeOffset.UtcNow;
@@ -288,7 +325,7 @@ public static class OnboardingEndpoints
                 CosmosStore.Check(result);
             }
             var url = OnboardingRules.Link(settings, businessId, token);
-            var email = data.SendEmail ? await EmailLink(settings, emailDelivery, loggers.CreateLogger("Onboarding"), business.Value<string>("ownerEmail")!, business.Value<string>("ownerName"), plan, SubscriptionDiscount.LabelFor(business, settings.MonthlyPriceFor(plan)), url) : "skipped";
+            var email = data.SendEmail ? await EmailLink(settings, emailDelivery, loggers.CreateLogger("Onboarding"), business.Value<string>("ownerEmail")!, business.Value<string>("ownerName"), plan, SubscriptionDiscount.LabelFor(business, settings.MonthlyPriceFor(plan)), url, free) : "skipped";
             if (email != "skipped") await RecordEmail(store, businessId, email, ct);
             return Results.Ok(new { businessId, link = url, email });
         });
@@ -306,6 +343,7 @@ public static class OnboardingEndpoints
                 industry = business.Value<string>("industry"), specialty = business.Value<string>("specialty"),
                 monthlyPriceUsd = settings.MonthlyPriceFor(business.Value<string>("onboardingPlan")!),
                 priceLabel = SubscriptionDiscount.LabelFor(business, settings.MonthlyPriceFor(business.Value<string>("onboardingPlan")!)),
+                free = IsFree(business, settings),
                 testMode = business.Value<bool?>("billingLiveMode") == false, plan = business.Value<string>("onboardingPlan"), status = active ? "active" : "awaiting_payment",
                 paymentConfirmed = business.Value<string>("billingStatus") is "active" or "trialing",
             });
@@ -321,6 +359,11 @@ public static class OnboardingEndpoints
             if (business.Value<string>("billingStatus") is "active" or "trialing") return Results.Ok(new { paymentConfirmed = true });
             if (!data.ConfirmDetails) throw new ApiError(400, "Confirm your business details before continuing to payment.");
             var plan = business.Value<string>("onboardingPlan")!;
+            if (IsFree(business, settings))
+            {
+                await ActivateFree(business, data.Details, tenant, oid, store, logos, ct);
+                return Results.Ok(new { active = true });
+            }
             if (!settings.StripeConfigured || !stripe.KeyReady) throw new ApiError(503, "Payment is not available right now. Contact BridgeWay.");
             var now = DateTimeOffset.UtcNow;
             if (business.Value<string>("checkoutSessionUrl") is string openUrl && business.Value<string>("checkoutSessionInviteId") == inviteId &&

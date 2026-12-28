@@ -14,6 +14,8 @@ Use card `4242 4242 4242 4242`, a future expiration, and any three-digit CVC. In
 
 In Admin > Setup links, enter a lower **Monthly price** (for example 30) and how long it lasts. The customer stays on the normal Price, and a single-use coupon takes the difference off. A restricted Stripe key needs **Coupons: write**. To change an agreed price, create a new setup link. For a customer who already pays, add the coupon to the subscription in Stripe.
 
+Enter **0** with no end date for a demo or free business. It skips Stripe, opens as billing exempt, and works in both test and live mode. Zero for a set number of months still goes through Stripe, so a card is on file when the price starts.
+
 ## Switch to live billing
 
 1. Finish Stripe account activation and confirm live charges are enabled.
