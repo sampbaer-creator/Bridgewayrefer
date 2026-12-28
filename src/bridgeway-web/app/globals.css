@@ -2037,5 +2037,6 @@ body #main-content.dashboard.admin-console.sales-console { display: block; width
 .bw-link-button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .setup-share a.admin-primary-action { text-decoration: none; }
 .bw-access .hint a { text-decoration: underline; text-underline-offset: 3px; }
-.bw-access .bw-contact-form > .bw-btn { margin-top: 1rem; }
+.bw-page .bw-access .bw-contact-form > button.bw-btn.bw-btn-primary { margin-top: 1.25rem; }
 #main-content .admin-onboarding-form ::placeholder, .bw-access ::placeholder { color: #66727f; font-weight: 400; opacity: 1; }
+@media (max-width: 760px) { #main-content.admin-console .admin-customer-onboarding .office-table td > small { grid-column: 2; } }
