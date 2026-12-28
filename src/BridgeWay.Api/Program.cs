@@ -274,6 +274,7 @@ app.MapGet("/staff/login", (string? workspace, string? flow, string? provider, s
         "signup" => plan is "workspace" or "managed-calling" ? "/signup?plan=" + plan : "/signup",
         "admin" => "/admin",
         "onboard" => "/onboard",
+        "sales" => "/sales",
         _ => "/staff" + (string.IsNullOrWhiteSpace(workspace) ? "" : "?workspace=" + Uri.EscapeDataString(workspace))
     };
     return Results.Challenge(new AuthenticationProperties { RedirectUri = settings.PublicOrigin + destination }, [useGoogle ? googleScheme : OpenIdConnectDefaults.AuthenticationScheme]);
@@ -282,6 +283,7 @@ app.MapPost("/api/logout", async (HttpContext ctx) => { await ctx.SignOutAsync()
 app.MapBridgeWay(settings);
 app.MapPlatformAdmin(settings);
 app.MapCustomerOnboarding(settings);
+app.MapSalesAccess(settings);
 app.MapStripeWebhook();
 MicrosoftMailbox.MapEndpoints(app, settings);
 app.Run();

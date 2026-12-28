@@ -7,7 +7,7 @@ import NfcCard, { nfcMaterialLabels } from "./NfcCard";
 import styles from "./OwnerOnboarding.module.css";
 
 const KEY = "bridgeway.onboarding";
-type Status = { testMode?: boolean; detailsSaved?: boolean; ownerName?: string; ownerEmail?: string; alertEmail?: string; industry?: string; specialty?: string; monthlyPriceUsd?: number; priceLabel?: string; businessName?: string; plan: string; status: "active" | "awaiting_payment"; paymentConfirmed: boolean };
+type Status = { testMode?: boolean; detailsSaved?: boolean; ownerName?: string; ownerEmail?: string; alertEmail?: string; industry?: string; specialty?: string; monthlyPriceUsd?: number; priceLabel?: string; free?: boolean; businessName?: string; plan: string; status: "active" | "awaiting_payment"; paymentConfirmed: boolean };
 type View = "loading" | "missing" | "signed-out" | "ready" | "confirming" | "active" | "error";
 type OfficeDetails = { firstName: string; lastName: string; businessName: string; phone: string; industry: string; specialty: string };
 type Material = keyof typeof nfcMaterialLabels;
@@ -177,21 +177,21 @@ export default function OwnerOnboarding() {
             <p id="onboarding-logo-hint" className="hint">{logo ? "Logo added to the preview. Choose another file to replace it." : "PNG, JPEG, or WebP, up to 2 MB and 2048 × 2048 pixels."}</p>
             <div className="bw-signup-actions">
               <button type="button" className="bw-btn bw-btn-secondary" disabled={readingLogo} onClick={() => setStep("office")}>Back</button>
-              <button className="bw-btn bw-btn-primary" disabled={readingLogo}>Next: Review and pay</button>
+              <button className="bw-btn bw-btn-primary" disabled={readingLogo}>{status.free ? "Next: Review" : "Next: Review and pay"}</button>
             </div>
           </div>
         </form>}
         {(status.detailsSaved || step === "review") && <>
-          <h2>Review and pay</h2>
+          <h2>{status.free ? "Review and finish" : "Review and pay"}</h2>
           <dl className="bw-setup-details">
             <dt>Office</dt><dd>{office?.businessName ?? status.businessName}</dd>
             <dt>Subscription</dt><dd>{planLabels[status.plan] ?? status.plan}{status.priceLabel ? ` · ${status.priceLabel}` : status.monthlyPriceUsd != null && ` · $${status.monthlyPriceUsd}/month`}</dd>
             {cards && <><dt>NFC card request</dt><dd>{cards.quantity} {cards.material}{cards.finish ? ` · ${cards.finish}` : ""}{cards.logo ? " · Logo added" : ""}</dd></>}
           </dl>
-          <p>Your custom NFC cards are included in your subscription. We’ll use your saved design to make your cards after payment.</p>
+          <p>{status.free ? "No payment is needed. Your dashboard opens right away." : "Your custom NFC cards are included in your subscription. We’ll use your saved design to make your cards after payment."}</p>
           <div className="bw-signup-actions">
             {!status.detailsSaved && <button type="button" className="bw-btn bw-btn-secondary" disabled={busy} onClick={() => setStep("cards")}>Back</button>}
-            <button className="bw-btn bw-btn-primary" disabled={busy} onClick={() => void pay()}>{busy ? "Opening Stripe…" : status.testMode ? "Continue to test payment" : "Continue to payment"}</button>
+            <button className="bw-btn bw-btn-primary" disabled={busy} onClick={() => void pay()}>{status.free ? busy ? "Opening your dashboard…" : "Open my dashboard" : busy ? "Opening Stripe…" : status.testMode ? "Continue to test payment" : "Continue to payment"}</button>
           </div>
         </>}
       </>}

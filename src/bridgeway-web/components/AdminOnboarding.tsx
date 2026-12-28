@@ -2,9 +2,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CopyButton } from "./CopyButton";
 import MailboxSettings from "./MailboxSettings";
+import SalesPeople from "./SalesPeople";
 import { api } from "../lib/api";
 
-type Customer = { priceLabel?: string | null; discounted?: boolean; readyToEngrave?: boolean; cardRequest?: { material: string; quantity: number; finish?: string; logoUrl?: string }; testMode?: boolean; businessId: string; name: string; ownerEmail: string; ownerName?: string; notes?: string; plan: string; status: string; billingStatus?: string; createdAt: string; linkExpiresAt?: string; ownerSignedIn: boolean; lastEmail?: string; canIssueLink: boolean };
+type Customer = { salesEmail?: string | null; priceLabel?: string | null; discounted?: boolean; readyToEngrave?: boolean; cardRequest?: { material: string; quantity: number; finish?: string; logoUrl?: string }; testMode?: boolean; businessId: string; name: string; ownerEmail: string; ownerName?: string; notes?: string; plan: string; status: string; billingStatus?: string; createdAt: string; linkExpiresAt?: string; ownerSignedIn: boolean; lastEmail?: string; canIssueLink: boolean };
 type Config = { listPrices?: { workspace: number; managedCalling: number }; testMode?: boolean; stripeIssue?: string | null; stripe: boolean; managedCalling: boolean; email: boolean; identity: boolean };
 type Issued = { businessId: string; link: string; email: string };
 
@@ -16,7 +17,8 @@ const emailLabels: Record<string, string> = {
   skipped: "No email sent. Copy the link and send it yourself.",
 };
 
-export default function AdminOnboarding() {
+/** Setup links, for a platform admin or (with `sales`) a salesperson, who sees only the customers they added. */
+export default function AdminOnboarding({ sales }: { sales?: { minPriceUsd: number } } = {}) {
   const [customers, setCustomers] = useState<Customer[] | null>(null), [config, setConfig] = useState<Config | null>(null);
   const [error, setError] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<Issued | null>(null)
   const [plan, setPlan] = useState("workspace"), [sendEmail, setSendEmail] = useState(true);
@@ -52,8 +54,10 @@ export default function AdminOnboarding() {
   }
 
   const listPrice = (plan === "managed-calling" ? config?.listPrices?.managedCalling : config?.listPrices?.workspace) ?? (plan === "managed-calling" ? 400 : 50);
+  const lowestPrice = sales ? plan === "workspace" ? Math.min(sales.minPriceUsd, listPrice) : listPrice : 0;
   const discounted = price !== "" && Number(price) !== listPrice;
-  const paidReady = config?.stripe && config.identity && (plan !== "managed-calling" || config.managedCalling);
+  const free = discounted && Number(price) === 0 && !months;
+  const ready = config?.identity && (free || config.stripe && (plan !== "managed-calling" || config.managedCalling));
   return <section className="card admin-customer-onboarding" id="admin-onboarding" aria-label="Setup links">
     <div className="admin-directory-heading"><div><h2>Setup links</h2><p className="muted">Invite an owner to enter their office details, choose NFC cards, and pay. Their dashboard opens after Stripe confirms payment.</p></div></div>
     {config && (!config.stripe || !config.identity || !config.email || !config.managedCalling) && <p className="notice">
@@ -65,23 +69,24 @@ export default function AdminOnboarding() {
     </p>}
 
     {config?.testMode && <p className="notice" role="status"><strong>Stripe sandbox is enabled.</strong> Invitations and Checkout use test payments. No real money is collected. Use Stripe test card 4242 4242 4242 4242 with a future expiry and any three-digit CVC.</p>}
-    <MailboxSettings />
+    {!sales && <MailboxSettings />}
+    {!sales && <SalesPeople listPrice={config?.listPrices?.workspace ?? 50} />}
     <form className="admin-onboarding-form" onSubmit={create} aria-label="Create setup link">
       <h3>Create setup link</h3>
       <div className="admin-onboarding-grid">
         <label>Owner email<input name="ownerEmail" type="email" required maxLength={254} autoComplete="off" /></label>
-        <label>Plan<select name="plan" value={plan} onChange={e => setPlan(e.target.value)}>
+        <label>Plan<select name="plan" value={plan} onChange={e => { setPlan(e.target.value); setPrice(""); setMonths(""); }}>
           <option value="workspace">Referral Workspace</option><option value="managed-calling">Managed Calling</option>
         </select></label>
-        <label>Monthly price ($)<input name="price" type="number" inputMode="numeric" min={1} max={listPrice} step={1} value={price} placeholder={`${listPrice} (normal price)`} onChange={e => setPrice(e.target.value)} /></label>
+        {lowestPrice < listPrice && <label>Monthly price ($)<input name="price" type="number" inputMode="numeric" min={lowestPrice} max={listPrice} step={1} value={price} placeholder={`${listPrice} (normal price)`} onChange={e => setPrice(e.target.value)} />{sales && <small className="muted">Lowest you can offer: ${lowestPrice}</small>}</label>}
         {discounted && <label>Discount lasts<select name="months" value={months} onChange={e => setMonths(e.target.value)}>
-          <option value="">As long as they subscribe</option><option value="3">First 3 months</option><option value="6">First 6 months</option><option value="12">First 12 months</option>
+          <option value="">{Number(price) === 0 ? "No end date" : "As long as they subscribe"}</option><option value="3">First 3 months</option><option value="6">First 6 months</option><option value="12">First 12 months</option>
         </select></label>}
       </div>
-      {discounted && <p className="hint" role="status">They pay ${price}/month{months ? ` for the first ${months} months, then $${listPrice}/month` : `, not $${listPrice}`}. The lower price shows in their email, setup page and Stripe checkout.</p>}
+      {discounted && <p className="hint" role="status">{free ? "Free, with no card or Stripe checkout. The dashboard opens as soon as they finish setup. Use this for demo businesses and free accounts." : <>They pay ${price}/month{months ? ` for the first ${months} months, then $${listPrice}/month` : `, not $${listPrice}`}. The lower price shows in their email, setup page and Stripe checkout.</>}</p>}
       <div className="admin-onboarding-submit">
         <label className="admin-onboarding-check"><input name="sendEmail" type="checkbox" checked={sendEmail} onChange={e => setSendEmail(e.target.checked)} /> Email the link to the owner</label>
-        <button className="admin-primary-action" disabled={busy === "create" || !paidReady}>{busy === "create" ? "Creating…" : sendEmail ? "Send setup link" : "Create setup link"}</button>
+        <button className="admin-primary-action" disabled={busy === "create" || !ready}>{busy === "create" ? "Creating…" : sendEmail ? "Send setup link" : "Create setup link"}</button>
       </div>
     </form>
 
@@ -96,11 +101,11 @@ export default function AdminOnboarding() {
     <div className="admin-table"><table className="office-table"><thead><tr><th>Business</th><th>Owner</th><th>Plan</th><th>Status</th><th>NFC card request</th><th>Created</th><th>Actions</th></tr></thead><tbody>
       {(customers ?? []).map(c => <tr key={c.businessId}>
         <td data-label="Business">{c.name}{c.notes && <small className="muted admin-onboarding-note" title={c.notes}>{c.notes}</small>}</td>
-        <td data-label="Owner">{c.ownerName && <strong className="admin-onboarding-owner">{c.ownerName}</strong>}<small className="muted">{c.ownerEmail}{c.ownerSignedIn && " · signed in"}</small></td>
+        <td data-label="Owner">{!sales && c.salesEmail && <small className="muted">Added by {c.salesEmail}</small>}{c.ownerName && <strong className="admin-onboarding-owner">{c.ownerName}</strong>}<small className="muted">{c.ownerEmail}{c.ownerSignedIn && " · signed in"}</small></td>
         <td data-label="Plan">{planLabels[c.plan] ?? c.plan}{c.discounted && c.priceLabel && <small className="muted admin-onboarding-note" title={c.priceLabel}>{c.priceLabel}</small>}</td>
         <td data-label="Status"><span className="admin-status-pill" data-live={c.status === "Owner account connected"}>{c.status}</span>{c.testMode && <small className="muted"> Sandbox workspace</small>}{c.lastEmail && <small className="muted">Email: {c.lastEmail}</small>}{c.linkExpiresAt && c.canIssueLink && <small className="muted"> link expires {new Date(c.linkExpiresAt).toLocaleDateString()}</small>}</td>
         <td data-label="NFC card request">{c.cardRequest && <>
-          <strong>{c.readyToEngrave ? "Paid card design" : "Check billing before engraving"}</strong><br />
+          <strong>{c.readyToEngrave ? "Card design ready" : "Check billing before engraving"}</strong><br />
           {c.cardRequest.quantity} {c.cardRequest.material}{c.cardRequest.finish ? ` · ${c.cardRequest.finish}` : ""}
           {c.cardRequest.logoUrl && <small><a href={c.cardRequest.logoUrl} target="_blank" rel="noreferrer">View logo</a></small>}
         </>}</td>

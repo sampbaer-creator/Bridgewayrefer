@@ -31,7 +31,7 @@ const config: NextConfig = {
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Content-Security-Policy", value: contentSecurityPolicy },
     ] },
-    { source: "/(staff|admin|r|signup|sign-in|demo)/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+    { source: "/(staff|admin|r|signup|sign-in|demo|sales)/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     // Pages and API responses skip the cache. Pages can hold signed-in data, and a cached page from an older
     // deploy points at build files that no longer exist, which made mobile menu taps do nothing after a release.
     // Hashed build files (/_next/static) keep Next's long-lived cache. Public images are cached for 7–30 days and
