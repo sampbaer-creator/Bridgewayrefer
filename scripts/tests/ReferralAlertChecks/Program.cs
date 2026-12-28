@@ -25,6 +25,18 @@ var reply = WalkthroughEmails.ReceiptBody("Dana", "Juniper Dental");
 Equal("reply greets the person, names the business and promises contact", true,
     reply.StartsWith("Hi Dana,", StringComparison.Ordinal) && reply.Contains("Juniper Dental", StringComparison.Ordinal) && reply.Contains("we'll be in contact soon", StringComparison.Ordinal));
 
+var html = WalkthroughEmails.ReceiptHtml("<Dana>", "Juniper & Dental");
+Equal("HTML escapes user input", true, html.Contains("&lt;Dana&gt;") && html.Contains("Juniper &amp; Dental") && !html.Contains("<Dana>"));
+Equal("branded HTML has no remote tracking pixels", false, html.Contains("<img", StringComparison.OrdinalIgnoreCase));
+var receipt = new JObject { ["body"] = reply, ["htmlBody"] = html };
+Equal("HTML and plain text alternatives", "multipart/alternative", WalkthroughEmails.MessageBody(receipt).ContentType.MimeType);
+Equal("legacy queued notice stays plain text", "text/plain", WalkthroughEmails.MessageBody(new JObject { ["body"] = "New request" }).ContentType.MimeType);
+Equal("recipient validation rejects multiple mailboxes", false, WalkthroughEmails.ValidContactEmail("one@example.com,two@example.com"));
+Equal("recipient validation rejects control characters", false, WalkthroughEmails.ValidContactEmail("one@example.com\r\nBcc:bad@example.com"));
+Equal("recipient validation accepts a work email", true, WalkthroughEmails.ValidContactEmail("dana@example.test"));
+var owners = new Settings { WalkthroughNotifyEmails = ["one@example.test", " ONE@example.test ", "two@example.test", "invalid"] };
+Equal("one notice per unique valid owner", "one@example.test|two@example.test", string.Join("|", WalkthroughEmails.NotificationRecipients(owners)));
+
 // Customer discounts on setup links.
 Equal("normal price is not a discount", null, SubscriptionDiscount.Create(50, 50, null));
 Equal("blank price is not a discount", null, SubscriptionDiscount.Create(50, null, 6));
