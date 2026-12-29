@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, Clock3, CreditCard, Ellipsis, GraduationCap, Inbox, MailPlus, MonitorPlay, PlayCircle, Shield, Smartphone, Users, type LucideIcon } from "lucide-react";
+import { Check, Clock3, CreditCard, Ellipsis, Inbox, MailPlus, MonitorPlay, PlayCircle, Shield, Smartphone, Users, type LucideIcon } from "lucide-react";
 import AccountMenu from "./AccountMenu";
 import { DashboardIndicator } from "./DashboardMotion";
 import SalesDemoPanel from "./SalesDemoPanel";
@@ -10,7 +10,6 @@ import SalesRequests from "./SalesRequests";
 import SetupLinkShare from "./SetupLinkShare";
 import { emailLabels, nextSteps, planLabels, SetupLinkForm, SetupNotices, statusLabels, useSetupLinks, type Customer } from "./SetupLinks";
 import { useStaffWalkthrough } from "./StaffWalkthrough";
-import { SALES_PRACTICE_PATH } from "../lib/demo";
 import { useSectionExit } from "../lib/section-exit";
 import { walkthroughVideo } from "../lib/walkthrough-video";
 
@@ -69,12 +68,12 @@ function CustomerPanel({ customer: c, busy, error, viewOnly, onNewLink, onClose,
   </SalesPanel>;
 }
 
-function SalesSections({ section, practice, viewing, walkthrough }: { section: Section; practice: boolean; viewing?: string; walkthrough: () => void }) {
+function SalesSections({ section, viewing, walkthrough }: { section: Section; viewing?: string; walkthrough: () => void }) {
   const { customers, config, error, busy, issued, load, create, newLink } = useSetupLinks(viewing);
   const share = issued && <SetupLinkShare key={issued.link} link={issued.link} businessName={issued.businessName} ownerName={issued.ownerName} phone={issued.phone} note={emailLabels[issued.email]} />;
 
   return <>
-    {(section === "customers" || section === "new") && <SetupNotices config={config} practice={practice} />}
+    {(section === "customers" || section === "new") && <SetupNotices config={config} />}
     {section === "new" && error && <p className="error-message" role="alert">{error}</p>}
 
     {section === "customers" && <SalesInbox title="Customers" description={viewing ? "The customers this salesperson added, and where each one is in setup." : "Everyone you’ve added, and where each one is in setup."}
@@ -124,8 +123,6 @@ type Props = {
   email: string;
   /** Shows the way back to the admin console. */
   admin?: boolean;
-  /** Sample customers, under /demo. */
-  practice?: boolean;
   /** A platform admin looking at salespeople's pages. Null while the list loads. */
   people?: Person[] | null;
   peopleError?: string;
@@ -135,7 +132,7 @@ type Props = {
 };
 
 /** The sales page: the staff dashboard's layout, with a salesperson's customers, setup links and demos. */
-export default function SalesWorkspace({ email, admin = false, practice = false, people, peopleError, person, onPerson }: Props) {
+export default function SalesWorkspace({ email, admin = false, people, peopleError, person, onPerson }: Props) {
   const [section, setSection] = useState<Section>("customers");
   const { shown, leaving, armExit } = useSectionExit(section);
   const [menuOpen, setMenuOpen] = useState(false), [collapsed, setCollapsed] = useState(false), [phone, setPhone] = useState(false);
@@ -191,7 +188,6 @@ export default function SalesWorkspace({ email, admin = false, practice = false,
             if (event.metaKey || event.ctrlKey || event.shiftKey) return;
             event.preventDefault(); setMenuOpen(false); walkthrough.open();
           }}><NavIcon icon={PlayCircle} /><span className="staff-nav-label">Watch walkthrough</span></a>
-          {!practice && <a href={SALES_PRACTICE_PATH} aria-label="Practice page" title="Practice page"><NavIcon icon={GraduationCap} /><span className="staff-nav-label">Practice page</span></a>}
           {admin && <a href="/admin" className="staff-sidebar-admin-link" aria-label="Platform admin" title="Platform admin"><NavIcon icon={Shield} /><span className="staff-nav-label">Platform administration</span></a>}
         </div>
       </nav>
@@ -216,7 +212,7 @@ export default function SalesWorkspace({ email, admin = false, practice = false,
           ? peopleError ? <p className="error-message" role="alert">{peopleError}</p>
             : people ? <section className="workspace-empty">No one has sales access yet. Add a salesperson in <a href="/admin#onboarding">Admin, under Setup links</a>.</section>
             : <p role="status">Loading salespeople…</p>
-          : <SalesSections key={person?.id ?? "own"} section={shown} practice={practice} viewing={person?.id} walkthrough={walkthrough.open} />}
+          : <SalesSections key={person?.id ?? "own"} section={shown} viewing={person?.id} walkthrough={walkthrough.open} />}
       </div>
     </div>
   </main>;

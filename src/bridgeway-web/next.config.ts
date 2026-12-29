@@ -20,6 +20,8 @@ const config: NextConfig = {
       { source: "/signin", destination: "/sign-in", permanent: true },
       // The earlier sample dashboard, which people may have been sent.
       { source: "/preview/dashboard", destination: "/demo", permanent: false },
+      // The sales practice page, removed.
+      { source: "/demo/sales", destination: "/sales", permanent: false },
       { source: "/get-started", destination: "/signup", permanent: false },
     ];
   },

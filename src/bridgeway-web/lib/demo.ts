@@ -4,8 +4,6 @@ export const DEMO_PATH = "/demo";
 export const LIVE_DEMO_PATH = "/demo/live";
 /** Where a sample NFC card should point. */
 export const DEMO_CARD_PATH = "/demo/card";
-/** A practice copy of the sales page. It shows discounts, so the customer-facing demo pages do not link to it. */
-export const SALES_PRACTICE_PATH = "/demo/sales";
 export const DEMO_SETUP_PATH = "/demo/setup";
 /** Sent on window when a sample referral form is submitted. */
 export const DEMO_REQUEST_SENT = "bridgeway:demo-request-sent";
