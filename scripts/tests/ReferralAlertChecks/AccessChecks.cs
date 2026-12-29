@@ -55,7 +55,7 @@ static class AccessChecks
         Equal("staff are not workspace admins", false, TenantAuthorization.HasRole(staff, "Admin"));
     }
 
-    /// <summary>Calls every admin and staff route, so a new route that misses its access check fails here.</summary>
+    /// <summary>Calls every admin, staff and sales route, so a new route that misses its access check fails here.</summary>
     public static async Task Routes()
     {
         // The API needs no files from its source folder here.
@@ -64,7 +64,7 @@ static class AccessChecks
         using var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri(Origin) });
         var routes = app.Services.GetRequiredService<IEnumerable<EndpointDataSource>>().SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()
             .SelectMany(route => (route.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []).Select(method => (Method: method, Path: "/" + route.RoutePattern.RawText!.TrimStart('/'))))
-            .Where(route => route.Path.StartsWith("/api/admin") || route.Path.StartsWith("/api/staff")).Distinct().ToList();
+            .Where(route => route.Path.StartsWith("/api/admin") || route.Path.StartsWith("/api/staff") || route.Path.StartsWith("/api/sales")).Distinct().ToList();
         Equal("admin and staff routes were found", true, routes.Count(r => r.Path.StartsWith("/api/admin")) > 20 && routes.Count(r => r.Path.StartsWith("/api/staff")) > 20);
 
         foreach (var (method, path) in routes)
@@ -74,7 +74,7 @@ static class AccessChecks
             if (path.StartsWith("/api/admin") && !path.StartsWith("/api/admin/onboarding"))
                 Equal($"not a platform admin: {method} {path}", HttpStatusCode.Forbidden, await Call(client, method, path, "someone-else"));
         }
-        Console.WriteLine($"Checked access to {routes.Count} admin and staff routes.");
+        Console.WriteLine($"Checked access to {routes.Count} admin, staff and sales routes.");
     }
 
     /// <summary>Stays active through the real cookie handler, renewing along the way, until the limit ends the session.</summary>
