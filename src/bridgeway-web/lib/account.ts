@@ -3,8 +3,8 @@ import { inDemo } from "./demo";
 
 export type Account = { email: string; name: string; provider: "Microsoft" | "Google" };
 
-export function initials(account: Account) {
-  const source = account.name.trim() || account.email.split("@")[0] || "";
+export function initials(account: Pick<Account, "email"> & Partial<Account>) {
+  const source = account.name?.trim() || account.email.split("@")[0] || "";
   const parts = source.split(/[\s._-]+/).filter(Boolean);
   const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : source.slice(0, 2);
   return letters.toUpperCase() || "?";

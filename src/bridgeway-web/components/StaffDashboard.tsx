@@ -1,7 +1,7 @@
 "use client";
 import { CountSync, DashboardIndicator, useCountSync } from "./DashboardMotion";
 import { SessionLoader } from "./SessionLoader";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { motionPreset } from "../lib/motion";
 import { motion, AnimatePresence } from "motion/react";
 import { useReducedMotionPreference } from "../lib/reduced-motion";
@@ -23,6 +23,7 @@ import WorkspaceOverview from "./WorkspaceOverview";
 import PatientForm from "./PatientForm";
 import { CopyButton } from "./CopyButton";
 import { useConfirm } from "./ConfirmDialog";
+import { closeSidePanel, outsideSidePanel } from "../lib/side-panel";
 import { useStaffWalkthrough } from "./StaffWalkthrough";
 import { walkthroughVideo } from "../lib/walkthrough-video";
 import { markSession, rememberReturn, restoreReturn, useHistoryDismiss } from "../lib/navigation";
@@ -569,24 +570,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
     body: <><a className="bw-slab-button" href="/sign-in">Try another sign-in</a></>,
   }} />;
 
-  function closeReferralDetails(dialog: HTMLDialogElement | null) {
-    if (!dialog?.open) return;
-    if (reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      dialog.close();
-      return;
-    }
-    if (dialog.classList.contains("is-closing")) return;
-    dialog.classList.add("is-closing");
-    void Promise.allSettled(dialog.getAnimations().map(animation => animation.finished)).then(() => {
-      if (dialog.open) dialog.close();
-    });
-  }
-
-  /** Clicks on the dimmed page land on the dialog itself, outside its box. */
-  function outsidePanel(event: MouseEvent<HTMLDialogElement>) {
-    const box = event.currentTarget.getBoundingClientRect();
-    return event.target === event.currentTarget && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom);
-  }
+  const closeReferralDetails = (dialog: HTMLDialogElement | null) => closeSidePanel(dialog, reducedMotion);
 
   async function dismissReferralDetails(dialog: HTMLDialogElement) {
     const unsaved = [...dialog.querySelectorAll<HTMLInputElement>(".follow-up-form input")].some(input => input.value !== input.defaultValue);
@@ -607,8 +591,8 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
       }}
       onCancel={event => { event.preventDefault(); closeReferralDetails(event.currentTarget); }}
       // The press must also start outside, so dragging to select text in the panel does not close it.
-      onMouseDown={event => { detailPressedOutside.current = outsidePanel(event); }}
-      onClick={event => { if (detailPressedOutside.current && outsidePanel(event)) void dismissReferralDetails(event.currentTarget); }}
+      onMouseDown={event => { detailPressedOutside.current = outsideSidePanel(event); }}
+      onClick={event => { if (detailPressedOutside.current && outsideSidePanel(event)) void dismissReferralDetails(event.currentTarget); }}
       className="card referral-detail-panel" style={{ "--bw-detail-origin": detailOrigin.current } as CSSProperties}>
       <header className="referral-panel-heading">
         <div>
