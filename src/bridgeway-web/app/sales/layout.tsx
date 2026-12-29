@@ -1,6 +1,8 @@
 import "../workspace-phase-one.css";
-import "../admin/platform-console.css";
+import "../staff/workspace-overview.css";
+import "../staff/workspace-sections.css";
 import "../dashboard-classic.css";
+import "./sales.css";
 import type { ReactNode } from "react";
 import MotionProvider from "../../components/MotionProvider";
 export const metadata = { title: "Sales", robots: { index: false, follow: false } };

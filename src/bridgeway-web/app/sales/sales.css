@@ -1,0 +1,75 @@
+/* The sales page uses the staff dashboard's layout. These are only the parts the staff dashboard does not have. */
+.sales-shell :is(a, button).primary, .sales-shell .admin-primary-action, .sales-shell a.secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: fit-content; min-height: 44px; padding: 8px 16px;
+  font-size: var(--text-14); font-weight: 600; text-decoration: none;
+}
+#main-content.sales-shell .staff-content > .notice { margin: 0; }
+/* Without a salesperson picker, the menu starts at the top of the sidebar. */
+#main-content.staff-shell.sales-shell:not(:has(.staff-workspace-label)) .staff-sidebar-nav { padding-top: 16px; }
+
+#main-content .sales-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+
+/* Status colors match the board columns. */
+#main-content .sales-badge { flex: none; margin: 0; background: #f8efe1; color: #7a571e; }
+#main-content .sales-badge[data-column="progress"] { background: #e6eff4; color: #406576; }
+#main-content .sales-badge[data-column="completed"] { background: #e9f2ec; color: #436957; }
+.sales-shell .bw-board-list { grid-template-columns: minmax(0, 1fr); }
+.sales-shell .bw-board-card { cursor: pointer; }
+.sales-shell :is(.bw-board-card-name, .bw-board-card-source) { min-width: 0; overflow-wrap: anywhere; }
+.sales-table td[data-label="Added"] { white-space: nowrap; }
+.sales-shell #inbox .staff-referral-table-wrap { margin-top: 12px; }
+.sales-table small { color: var(--cl-muted); font-size: var(--text-12); overflow-wrap: anywhere; }
+
+/* New customer */
+.sales-shell .setup-share { margin: 0 0 24px; }
+.sales-shell .admin-onboarding-form { margin: 0; padding: 0; border: 0; background: none; }
+#main-content.sales-shell .admin-onboarding-form h3 { margin: 0 0 4px; }
+.sales-shell .admin-onboarding-form .muted { margin: 0 0 16px; }
+.sales-shell .admin-onboarding-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.sales-shell .admin-onboarding-grid label { margin: 0; }
+.sales-shell .admin-onboarding-grid :is(input, select) { width: 100%; margin: 0; }
+.sales-shell .admin-onboarding-fields:disabled { opacity: .6; }
+.sales-steps { display: grid; gap: 16px; margin: 16px 0 0; padding: 0; list-style: none; }
+.sales-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; }
+.sales-steps svg { box-sizing: border-box; width: 32px; height: 32px; padding: 8px; border-radius: 6px; background: var(--cl-accent-soft); color: var(--cl-accent); }
+.sales-steps strong { color: var(--cl-ink); }
+.sales-steps p { margin: 0; color: var(--cl-muted); font-size: var(--text-14); }
+
+/* Show a demo */
+#main-content .sales-demo { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); margin: 0 0 16px; }
+.sales-demo form { display: grid; justify-items: start; gap: 16px; margin-top: 16px; }
+.sales-demo label { display: grid; margin: 0; gap: 8px; width: 100%; font-size: var(--text-14); font-weight: 600; }
+.sales-demo input { width: 100%; margin: 0; }
+.sales-demo a.secondary { margin-top: 16px; }
+#main-content .sales-demo h3 { margin: 24px 0 4px; padding-top: 24px; border-top: 1px solid var(--cl-line-soft); font-size: var(--text-14); }
+.sales-demo-card-link { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.sales-demo-card-link input { flex: 1; min-width: 0; }
+
+/* Customer details */
+.sales-customer-panel .referral-panel-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.sales-customer-panel .referral-panel-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.sales-customer-panel .referral-panel-heading > button { flex: none; }
+.sales-customer-panel .workbench-referral-source { margin: 0; }
+.sales-customer-panel .sales-next-step { margin: 0 0 16px; }
+.sales-customer-panel .setup-share { grid-template-columns: minmax(0, 1fr); }
+.sales-customer-panel .setup-share figure { margin: 0 auto; }
+.sales-facts { display: grid; margin: 0; }
+.sales-facts > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid var(--cl-line-soft); }
+.sales-facts dt { color: var(--cl-muted); }
+.sales-facts dd { margin: 0; overflow-wrap: anywhere; }
+.sales-facts small { display: block; color: var(--cl-muted); font-size: var(--text-12); }
+.sales-new-link { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--cl-line-soft); }
+.sales-new-link p { margin: 0 0 12px; }
+
+@media (max-width: 860px) {
+  #main-content.sales-shell .staff-mobile-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .sales-shell #inbox .sales-table tr > * { border: 0; }
+  .sales-shell #inbox .sales-table [data-label="Contact"] { display: block; grid-area: 2 / 1; font-size: var(--text-12); }
+  .sales-shell #inbox .sales-table [data-label="Contact"] small { text-align: left; }
+  .sales-shell #inbox .sales-table [data-label="Status"] { justify-self: end; }
+  .sales-shell #inbox .sales-table .staff-badge { display: inline-block; }
+  .sales-shell #inbox .sales-table :is([data-label="Plan"], [data-label="Next step"], [data-label="Added"]) { display: none; }
+}

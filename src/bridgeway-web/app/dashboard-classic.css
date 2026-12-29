@@ -761,7 +761,7 @@
 
 /* iPhones zoom the page when a field's text is under 16px. */
 @media (max-width: 860px) {
-  #main-content:is(.staff-shell, .admin-console, .dashboard, .sales-console) :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { font-size: var(--text-16) !important; }
+  #main-content:is(.staff-shell, .admin-console, .dashboard) :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { font-size: var(--text-16) !important; }
 }
 
 /* Collapsed rail: icons only. Outranks the older rules that show group titles. */
