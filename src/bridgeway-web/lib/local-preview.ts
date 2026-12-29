@@ -279,7 +279,7 @@ function adminPreview(pathname: string): unknown {
     return { offices: [{ ...officeRows[0], businessId: workspaceId }] };
   }
   if (pathname === "/api/admin/onboarding") return { customers: [], config: { enabled: false } };
-  if (pathname === "/api/admin/email") return { required: true, connected: false, email: "" };
+  if (pathname === "/api/admin/email") return { configured: false, email: "" };
   if (pathname === "/api/admin/signup") return { enabled: false };
   const activityMatch = pathname.match(/^\/api\/admin\/businesses\/([^/]+)\/activity$/);
   if (activityMatch) {

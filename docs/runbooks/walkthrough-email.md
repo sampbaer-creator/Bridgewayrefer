@@ -4,10 +4,10 @@ The public form saves its lead in the existing `bridgeway-platform` partition as
 
 ## Configuration
 
-- Keep the existing shared owner inbox `Bridgewayrefer@outlook.com`. Do not add personal addresses without approval. `Bridgewayrefer__WalkthroughNotifyEmails__0` can override it; staging must use a controlled test inbox.
-- Confirm the existing Cloudflare email token has Email Sending: Write only, and the verified sender is `demo@bridgewayrefer.com`. Keep `support@bridgewayrefer.com` routed to a monitored inbox for replies. Do not change inbound MX records or publish a second SPF record on a hostname.
-- Check Cloudflare Email Sending domain status, account plan/limits and destination restrictions. Verify TXT SPF on `cf-bounce.bridgewayrefer.com`, MX on that hostname, TXT DKIM on `cf-bounce._domainkey.bridgewayrefer.com`, and TXT DMARC on `_dmarc.bridgewayrefer.com`. Verify SPF/DKIM/DMARC pass and align in a real received message. Do not change DNS based solely on the presence of records.
-- For the existing scheduled job, keep staging isolated and manual first; set `includeWalkthrough=true`, use the same candidate API image digest, isolated Cosmos database and test-only token, and intentionally configure the approved test recipients. See the referral-alerts runbook.
+- New request notices go to `sales@bridgewayrefer.com` and `bridgewayrefer@outlook.com`. `Bridgewayrefer__WalkthroughNotifyEmails__0` (and `__1`) can override them; staging must use a controlled test inbox.
+- All email is sent by the Exchange Online mailbox as `sales@bridgewayrefer.com`. See [Exchange email](../exchange-email.md) for the mailbox, app access and DNS.
+- Verify that SPF, DKIM and DMARC pass and align in a real received message. Do not rely on the DNS records being present.
+- For the scheduled job, keep staging isolated and manual first; set `includeWalkthrough=true`, use the same candidate API image digest, isolated Cosmos database and a test-only mailbox, and intentionally configure the approved test recipients. See the referral-alerts runbook.
 - Do not reduce production minimum replicas or change release safeguards until the staging zero-replica and regression tests pass. Reuse the existing job schedule, not a second paid scheduler.
 - The form includes a honeypot and durable hourly limits (5 per source address, 2 per normalized recipient, 60 globally), in addition to consent, validation and the submission UUID. The limits fail closed if Cosmos fails. If the trusted ingress collapses source IPs, review the existing forwarding setup and rate limits before increasing quotas. Cloudflare Turnstile is an optional additional control if abuse persists; do not enable a challenge without verified site/secret keys and a staging test.
 

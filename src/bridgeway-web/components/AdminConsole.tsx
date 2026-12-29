@@ -189,8 +189,7 @@ export default function AdminConsole({ signInFailed = false, signedOut = false }
   }, []);
   useEffect(() => {
     restoreReturn("/admin");
-    if (new URLSearchParams(window.location.search).has("mailbox") && !window.location.hash) setTab("onboarding");
-    else applyRoute(parseAdminRoute(window.location.hash));
+    applyRoute(parseAdminRoute(window.location.hash));
     setRouteLoaded(true);
   }, [applyRoute]);
   const leaveDraftRef = useRef(leaveDraft);

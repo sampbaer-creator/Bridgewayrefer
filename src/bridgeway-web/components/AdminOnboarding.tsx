@@ -83,7 +83,7 @@ export default function AdminOnboarding({ sales = false, practice = false }: { s
       {!config.stripe && config.stripeIssue !== "test_key" && "Stripe is not configured, so Workspace and Managed Calling links cannot be created. "}
       {config.stripe && !config.managedCalling && "Managed Calling has no Stripe Price configured. "}
       {!config.identity && "Owner sign-in is not configured. "}
-      {!config.email && "Email (SMTP) is not configured: links will not be emailed, copy them instead."}
+      {!config.email && "Email is not set up: links will not be emailed, copy them instead."}
     </p>}
 
     {!practice && config?.testMode && <p className="notice" role="status"><strong>Stripe sandbox is enabled.</strong> Invitations and Checkout use test payments. No real money is collected. Use Stripe test card 4242 4242 4242 4242 with a future expiry and any three-digit CVC.</p>}

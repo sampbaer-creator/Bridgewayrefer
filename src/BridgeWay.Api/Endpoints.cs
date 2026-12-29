@@ -157,8 +157,7 @@ public static class Endpoints
             var history = store.Document("status-history", "history-" + Guid.Parse(data.SubmissionId)); history["referralId"] = id; history["status"] = "New"; history["actor"] = "system"; history["changedAt"] = record["createdAt"]!.DeepClone();
             history["partnerId"] = record["partnerId"]!.DeepClone(); history["officeId"] = record["officeId"]!.DeepClone(); history["cardId"] = record["cardId"]!.DeepClone();
             var batch = store.Operations.CreateTransactionalBatch(store.BusinessKey).CreateItem(record).CreateItem(history);
-            var officeRoute = new JObject { ["type"] = "office", ["alertEmail"] = card.Value<string>("resolvedOfficeAlertEmail") };
-            if (BusinessRules.ReferralAlertRecipient(settings, business, officeRoute).Length > 0)
+            if (BusinessRules.ReferralAlertRecipient(settings, business).Length > 0)
                 batch.CreateItem(AlertWorker.NewAlert(store, "alert-" + Guid.Parse(data.SubmissionId), record));
             using var response = await batch.ExecuteAsync(ct);
             if (response.IsSuccessStatusCode) return Results.Json(new { ok = true, idempotent = false }, statusCode: 201);
@@ -261,30 +260,13 @@ public static class Endpoints
             using var batch = await store.Operations.CreateTransactionalBatch(store.BusinessKey).ReplaceItem("business", business, new Microsoft.Azure.Cosmos.TransactionalBatchItemRequestOptions { IfMatchEtag = data.Etag }).CreateItem(store.Audit(Actor(ctx), "update-business-profile", store.BusinessId)).ExecuteAsync(ct);
             CosmosStore.Check(batch); return Results.Ok(new { ok = true });
         });
-        staff.MapGet("/offices", async (HttpContext ctx, CosmosStore store, CancellationToken ct) =>
+        staff.MapGet("/offices", async (CosmosStore store, CancellationToken ct) =>
         {
-            var isAdmin = ctx.RequestServices.GetRequiredService<BusinessContext>().Role == "Admin";
             return Results.Ok(new { offices = (await store.Query("office", ct: ct)).Select(x => new
             {
                 id = x.Value<string>("id"), name = x.Value<string>("name"), active = x.Value<bool>("active"),
-                logoUrl = x.Value<string>("logoUrl") ?? "", etag = x.Value<string>("_etag"),
-                alertEmail = isAdmin ? x.Value<string>("alertEmail") ?? "" : null
+                logoUrl = x.Value<string>("logoUrl") ?? "", etag = x.Value<string>("_etag")
             }) });
-        });
-        staff.MapPatch("/offices/{id}/alert-email", async (string id, OfficeAlertUpdate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
-        {
-            RequireAdmin(ctx);
-            var email = data.AlertEmail?.Trim() ?? "";
-            if ((email.Length > 0 && !ValidEmail(email)) || string.IsNullOrWhiteSpace(data.Etag))
-                throw new ApiError(400, "Enter a valid alert email or leave it blank to use the workspace email.");
-            var office = await store.Read(id, ct);
-            if (office?.Value<string>("type") != "office") throw new ApiError(404, "Office not found.");
-            office["alertEmail"] = email;
-            using var result = await store.Operations.CreateTransactionalBatch(store.BusinessKey)
-                .ReplaceItem(id, office, new TransactionalBatchItemRequestOptions { IfMatchEtag = data.Etag })
-                .CreateItem(store.Audit(Actor(ctx), "update-office-alert-email", id)).ExecuteAsync(ct);
-            CosmosStore.Check(result);
-            return Results.Ok(new { ok = true });
         });
         staff.MapPatch("/offices/{id}", async (string id, OfficeLogoUpdate data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
         {
@@ -580,8 +562,7 @@ public static class Endpoints
             var referral = await store.Read(id, ct);
             if (referral?.Value<string>("type") != "referral" || referral.Value<bool?>("isTest") == true)
                 throw new ApiError(404, "Not found.");
-            var office = referral.Value<string>("officeId") is { Length: > 0 } officeId ? await store.Read(officeId, ct) : null;
-            if (BusinessRules.ReferralAlertRecipient(settings, await store.Business(store.BusinessId, ct), office).Length == 0)
+            if (BusinessRules.ReferralAlertRecipient(settings, await store.Business(store.BusinessId, ct)).Length == 0)
                 throw new ApiError(503, "Configure email alerts first.");
             var alertId = "alert-" + referralId;
             if (await store.Read(alertId, ct) is not null) throw new ApiError(409, "An alert already exists. Check delivery health or retry a failed alert.");
@@ -591,7 +572,7 @@ public static class Endpoints
         });
         staff.MapPost("/alerts/{id}/retry", async (string id, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
         {
-            if (!Regex.IsMatch(id, @"\Aalert-(?:[0-9a-f-]{36}|test-[0-9a-f-]{36})\z") || ctx.RequestServices.GetRequiredService<BusinessContext>().Role != "Admin") throw new ApiError(404, "Not found.");
+            if (!Regex.IsMatch(id, @"\Aalert-(?:[0-9a-f-]{36}|test-[0-9a-f-]{36}|welcome)\z") || ctx.RequestServices.GetRequiredService<BusinessContext>().Role != "Admin") throw new ApiError(404, "Not found.");
             var alert = await store.Read(store.Operations, id, store.BusinessKey, ct);
             if (alert?.Value<string>("type") != "alert" || alert.Value<string>("state") != "Failed") throw new ApiError(404, "Failed alert not found.");
             alert["state"] = "Pending"; alert["attempts"] = 0; alert["readyAt"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); alert["manualRetryAt"] = DateTimeOffset.UtcNow.ToString("O"); alert["manualRetryBy"] = Actor(ctx);

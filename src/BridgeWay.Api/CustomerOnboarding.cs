@@ -176,7 +176,7 @@ public static class OnboardingEndpoints
         SubscriptionDiscount.FromBusiness(business, settings.MonthlyPriceFor(business.Value<string>("onboardingPlan")!))?.IsFree == true;
 
     /// <summary>Opens a workspace an admin priced at $0. The caller has verified the invited owner and the link.</summary>
-    static async Task ActivateFree(JObject business, OnboardingDetails? details, string tenant, string oid, string signedInAs, CosmosStore store, BusinessLogoStorage logos, CancellationToken ct)
+    static async Task ActivateFree(JObject business, OnboardingDetails? details, string tenant, string oid, string signedInAs, CosmosStore store, BusinessLogoStorage logos, Settings settings, CancellationToken ct)
     {
         var savedPartners = business["cardRequest"]?["partners"]?.DeepClone();
         await ApplyDetails(business, details ?? throw new ApiError(400, "Enter your office and NFC card details."), logos, ct);
@@ -190,6 +190,7 @@ public static class OnboardingEndpoints
         var batch = store.Operations.CreateTransactionalBatch(store.BusinessKey)
             .ReplaceItem("business", business, new TransactionalBatchItemRequestOptions { IfMatchEtag = business.Value<string>("_etag") })
             .UpsertItem(office).CreateItem(store.Audit(oid, "onboarding-free-activated", store.BusinessId));
+        if (WelcomeEmail.Create(store, settings, business) is { } welcome) batch.UpsertItem(welcome);
         if (membership is not null) batch.CreateItem(membership);
         SavePartners(batch, store, details, savedPartners);
         using var result = await batch.ExecuteAsync(ct);
@@ -198,18 +199,15 @@ public static class OnboardingEndpoints
     }
 
     /// <summary>Sends the onboarding link. Returns "sent", "failed" or "not_configured" so the admin sees the real outcome.</summary>
-    static async Task<string> EmailLink(Settings settings, EmailDeliveryService emailDelivery, ILogger logger, string to, string? ownerName, string plan, string price, string url, bool free, JObject business)
+    static async Task<string> EmailLink(Settings settings, MicrosoftMailbox emailDelivery, ILogger logger, string to, string? ownerName, string plan, string price, string url, bool free, JObject business)
     {
         if (!settings.EmailDeliveryConfigured) return "not_configured";
         try
         {
             var message = new MimeKit.MimeMessage();
-            var useBrandedSender = settings.CloudflareEmailSendingConfigured;
-            message.From.Add(MimeKit.MailboxAddress.Parse(useBrandedSender ? settings.OnboardingFromAddress : settings.SmtpUsername));
             // Replies reach the salesperson who sent the link, when there is one.
             var salesEmail = business.Value<string>("salesEmail");
             if (salesEmail is not null) message.ReplyTo.Add(MimeKit.MailboxAddress.Parse(salesEmail));
-            else if (useBrandedSender) message.ReplyTo.Add(MimeKit.MailboxAddress.Parse(settings.SupportFromAddress));
             var businessName = business.Value<string>("name") is { } savedName && savedName != OnboardingRules.PendingName ? savedName : null;
             message.To.Add(MimeKit.MailboxAddress.Parse(to));
             var testMode = !free && StripeBillingService.IsTestKey(settings.StripeSecretKey);
@@ -282,7 +280,7 @@ public static class OnboardingEndpoints
             });
         });
 
-        admin.MapPost("", async (OnboardingCreate data, HttpContext ctx, CosmosStore store, StripeBillingService stripe, EmailDeliveryService emailDelivery, ILoggerFactory loggers, CancellationToken ct) =>
+        admin.MapPost("", async (OnboardingCreate data, HttpContext ctx, CosmosStore store, StripeBillingService stripe, MicrosoftMailbox emailDelivery, ILoggerFactory loggers, CancellationToken ct) =>
         {
             string? Optional(string? value, string label, int max)
             {
@@ -344,7 +342,7 @@ public static class OnboardingEndpoints
         });
 
         // Issues a new link (and optionally emails it). The previous link and any open Checkout stop working.
-        admin.MapPost("/{businessId}/link", async (string businessId, OnboardingLinkRequest data, HttpContext ctx, CosmosStore store, StripeBillingService stripe, EmailDeliveryService emailDelivery, ILoggerFactory loggers, CancellationToken ct) =>
+        admin.MapPost("/{businessId}/link", async (string businessId, OnboardingLinkRequest data, HttpContext ctx, CosmosStore store, StripeBillingService stripe, MicrosoftMailbox emailDelivery, ILoggerFactory loggers, CancellationToken ct) =>
         {
             if (!BusinessIdPattern.IsMatch(businessId)) throw new ApiError(404, "Customer not found.");
             store.UseBusiness(businessId);
@@ -439,7 +437,7 @@ public static class OnboardingEndpoints
             var plan = business.Value<string>("onboardingPlan")!;
             if (IsFree(business, settings))
             {
-                await ActivateFree(business, data.Details, tenant, oid, signedInAs, store, logos, ct);
+                await ActivateFree(business, data.Details, tenant, oid, signedInAs, store, logos, settings, ct);
                 return Results.Ok(new { active = true });
             }
             if (!settings.StripeConfigured || !stripe.KeyReady) throw new ApiError(503, "Payment is not available right now. Contact BridgeWay.");
