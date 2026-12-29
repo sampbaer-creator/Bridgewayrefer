@@ -27,7 +27,6 @@ export const statusLabels: Record<string, string> = {
 
 export const planLabels: Record<string, string> = { workspace: "Referral Workspace", "managed-calling": "Managed Calling", corporate: "Corporate/Custom" };
 export const emailLabels: Record<string, string> = {
-  demo: "Practice only, so nothing was emailed. The link opens a sample setup page.",
   sent: "We emailed it to the customer.",
   failed: "The email didn’t go through. Copy the link and send it yourself.",
   not_configured: "Email isn’t set up, so nothing was sent. Copy the link and send it yourself.",
@@ -72,7 +71,7 @@ export function useSetupLinks(viewing?: string) {
 type NewSetupLink = { ownerEmail: string; plan: string; sendEmail: boolean; businessName?: string; ownerName?: string; phone?: string; industry?: string; monthlyPriceUsd?: number; discountMonths?: number | null };
 
 /** What is missing before setup links work, and the Stripe sandbox warning. */
-export function SetupNotices({ config, practice = false }: { config: Config | null; practice?: boolean }) {
+export function SetupNotices({ config }: { config: Config | null }) {
   return <>
     {config && (!config.stripe || !config.identity || !config.email || !config.managedCalling) && <p className="notice">
       {config.stripeIssue === "test_key" && "Stripe is using a test key. Complete Stripe activation and configure live billing before sending payment invitations. "}
@@ -82,7 +81,7 @@ export function SetupNotices({ config, practice = false }: { config: Config | nu
       {!config.email && "Email is not set up: links will not be emailed, copy them instead."}
     </p>}
 
-    {!practice && config?.testMode && <p className="notice" role="status"><strong>Stripe sandbox is enabled.</strong> Invitations and Checkout use test payments. No real money is collected. Use Stripe test card 4242 4242 4242 4242 with a future expiry and any three-digit CVC.</p>}
+    {config?.testMode && <p className="notice" role="status"><strong>Stripe sandbox is enabled.</strong> Invitations and Checkout use test payments. No real money is collected. Use Stripe test card 4242 4242 4242 4242 with a future expiry and any three-digit CVC.</p>}
   </>;
 }
 
