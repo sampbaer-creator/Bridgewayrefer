@@ -19,7 +19,7 @@ param entraClientId string
 param entraClientSecretUri string
 param mailTenantId string
 param mailboxUser string
-param mailFromAddress string = 'hello@bridgewayrefer.com'
+param mailFromAddress string = 'sales@bridgewayrefer.com'
 // Enable only after validating the isolated walkthrough sender and inboxes.
 param includeWalkthrough bool = false
 

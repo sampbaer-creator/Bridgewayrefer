@@ -4,13 +4,13 @@ All BridgeWay email is sent and received by one Exchange Online (Plan 1) mailbox
 
 | Address | Use |
 |---|---|
-| `hello@bridgewayrefer.com` | The mailbox's main address and the From address on every automatic email |
-| `support@`, `sales@`, `demo@bridgewayrefer.com` | Aliases of the same mailbox, for incoming mail |
+| `sales@bridgewayrefer.com` | The mailbox's main address and the From address on every automatic email |
+| `support@`, `hello@`, `demo@bridgewayrefer.com` | Aliases of the same mailbox, for incoming mail |
 
 | Email | Sent to |
 |---|---|
 | Walkthrough reply | The address entered on the form |
-| Walkthrough notice | `hello@bridgewayrefer.com` and `bridgewayrefer@outlook.com` |
+| Walkthrough notice | `sales@bridgewayrefer.com` and `bridgewayrefer@outlook.com` |
 | Setup link | The new customer; replies go to the salesperson when there is one |
 | Welcome | The owner, once, when setup finishes |
 | Referral alert | The workspace's main alert email, with no patient details |
@@ -21,7 +21,7 @@ The API signs in as the BridgeWay Entra app with its existing client ID and secr
 
 - `Bridgewayrefer__MailTenantId`: the Exchange tenant ID
 - `Bridgewayrefer__MailboxUser`: the mailbox's sign-in name
-- `Bridgewayrefer__MailFromAddress`: `hello@bridgewayrefer.com`
+- `Bridgewayrefer__MailFromAddress`: `sales@bridgewayrefer.com`
 
 Access comes from Exchange RBAC for Applications: the `Application Mail.Send` role with a management scope that matches only this mailbox. Do not grant the Graph `Mail.Send` application permission in Entra. It would let the app send as every mailbox in the tenant. Check access with `Test-ServicePrincipalAuthorization`; changes can take up to two hours.
 

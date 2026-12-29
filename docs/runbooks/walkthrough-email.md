@@ -4,8 +4,8 @@ The public form saves its lead in the existing `bridgeway-platform` partition as
 
 ## Configuration
 
-- New request notices go to `hello@bridgewayrefer.com` and `bridgewayrefer@outlook.com`. `Bridgewayrefer__WalkthroughNotifyEmails__0` (and `__1`) can override them; staging must use a controlled test inbox.
-- All email is sent by the Exchange Online mailbox as `hello@bridgewayrefer.com`. See [Exchange email](../exchange-email.md) for the mailbox, app access and DNS.
+- New request notices go to `sales@bridgewayrefer.com` and `bridgewayrefer@outlook.com`. `Bridgewayrefer__WalkthroughNotifyEmails__0` (and `__1`) can override them; staging must use a controlled test inbox.
+- All email is sent by the Exchange Online mailbox as `sales@bridgewayrefer.com`. See [Exchange email](../exchange-email.md) for the mailbox, app access and DNS.
 - Verify that SPF, DKIM and DMARC pass and align in a real received message. Do not rely on the DNS records being present.
 - For the scheduled job, keep staging isolated and manual first; set `includeWalkthrough=true`, use the same candidate API image digest, isolated Cosmos database and a test-only mailbox, and intentionally configure the approved test recipients. See the referral-alerts runbook.
 - Do not reduce production minimum replicas or change release safeguards until the staging zero-replica and regression tests pass. Reuse the existing job schedule, not a second paid scheduler.

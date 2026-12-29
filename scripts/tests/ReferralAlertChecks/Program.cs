@@ -29,7 +29,7 @@ Equal("recipient validation accepts a work email", true, WalkthroughEmails.Valid
 var owners = new Settings { WalkthroughNotifyEmails = ["one@example.test", " ONE@example.test ", "two@example.test", "invalid"] };
 Equal("one notice per unique valid owner", "one@example.test|two@example.test", string.Join("|", WalkthroughEmails.NotificationRecipients(owners)));
 
-Equal("walkthrough notices reach both team inboxes", "hello@bridgewayrefer.com|bridgewayrefer@outlook.com", string.Join("|", WalkthroughEmails.NotificationRecipients(new Settings())));
+Equal("walkthrough notices reach both team inboxes", "sales@bridgewayrefer.com|bridgewayrefer@outlook.com", string.Join("|", WalkthroughEmails.NotificationRecipients(new Settings())));
 
 // Exchange sender.
 var sender = new Settings();
@@ -40,7 +40,7 @@ Equal("referral alerts honor the alert switch", false, sender.ReferralEmailConfi
 var outgoing = new MimeKit.MimeMessage { Body = WalkthroughEmails.MessageBody(new JObject { ["body"] = "Hi Zo\u00eb", ["htmlBody"] = html + new string('x', 3000) }) };
 outgoing.From.Add(MimeKit.MailboxAddress.Parse("someone-else@example.test")); outgoing.To.Add(MimeKit.MailboxAddress.Parse("dana@example.test"));
 var wire = System.Text.Encoding.UTF8.GetString(await MicrosoftMailbox.Encode(outgoing, sender, default));
-Equal("every email comes from hello@", "\"BridgeWay Refer\" <hello@bridgewayrefer.com>", outgoing.From.ToString());
+Equal("every email comes from sales@", "\"BridgeWay Refer\" <sales@bridgewayrefer.com>", outgoing.From.ToString());
 Equal("no line is over the 998-character limit", true, wire.Split('\n').All(line => line.Length <= 998));
 Equal("accents are encoded", true, wire.All(char.IsAscii));
 

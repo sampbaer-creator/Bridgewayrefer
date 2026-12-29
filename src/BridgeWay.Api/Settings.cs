@@ -35,9 +35,9 @@ public sealed class Settings
     /// <summary>Exchange Online mailbox that sends all email: its Microsoft tenant, sign-in name and visible From address.</summary>
     public string MailTenantId { get; set; } = "";
     public string MailboxUser { get; set; } = "";
-    public string MailFromAddress { get; set; } = "hello@bridgewayrefer.com";
+    public string MailFromAddress { get; set; } = "sales@bridgewayrefer.com";
     /// <summary>Addresses notified when someone submits the public Request a walkthrough form.</summary>
-    public string[] WalkthroughNotifyEmails { get; set; } = ["hello@bridgewayrefer.com", "bridgewayrefer@outlook.com"];
+    public string[] WalkthroughNotifyEmails { get; set; } = ["sales@bridgewayrefer.com", "bridgewayrefer@outlook.com"];
     public string StripeSecretKey { get; set; } = "";
     public string StripePriceId { get; set; } = "";
     /// <summary>Optional second recurring Stripe Price for the $400/month Managed Calling plan.</summary>
