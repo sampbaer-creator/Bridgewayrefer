@@ -32,6 +32,9 @@ jobs:
       - name: Check spacing and type against the design rules
         working-directory: src/bridgeway-web
         run: npm run check:design
+      - name: Check for garbled text
+        working-directory: src/bridgeway-web
+        run: npm run check:encoding
       - name: Test how visitors are told apart
         working-directory: src/bridgeway-web
         run: npm test

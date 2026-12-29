@@ -11,7 +11,7 @@ public sealed class BusinessContext
     public string Actor { get; set; } = "";
 }
 
-public sealed class CosmosStore(CosmosClient client, IConfiguration config, Settings settings, BusinessContext? business = null)
+public sealed class CosmosStore(CosmosClient client, IConfiguration config, BusinessContext? business = null)
 {
     static string Database(IConfiguration config) => config["Cosmos:Database"] is { Length: > 0 } name ? name : throw new InvalidOperationException("Set Cosmos:Database.");
     public Container Cards { get; } = client.GetContainer(Database(config), config["Cosmos:CardContainer"] ?? "card-directory");

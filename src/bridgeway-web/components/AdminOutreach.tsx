@@ -10,7 +10,7 @@ import {
   type CrmActivity, type CrmActivityKind, type CrmContact, type CrmKind, type CrmOutcome, type CrmStage, type CrmSubscription,
 } from "../lib/crm";
 
-export type OutreachBusiness = { businessId: string; name: string; billingStatus: string; billingExempt?: boolean };
+type OutreachBusiness = { businessId: string; name: string; billingStatus: string; billingExempt?: boolean };
 
 const VIEW_KEY = "bridgeway:outreach-view";
 const stageTitle = Object.fromEntries(crmStages.map(s => [s.id, s.title])) as Record<CrmStage, string>;

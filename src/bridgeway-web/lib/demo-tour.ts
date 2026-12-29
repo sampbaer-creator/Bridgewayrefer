@@ -1,7 +1,7 @@
 import { addDemoSubmission, readDemoSubmissions } from "./demo-card";
 
 /** One stop on the guided tour of the dashboard demo. `target` is outlined once it is on the page. */
-export type TourStep = { section: string; target: string; title: string; body: string; tryIt?: string; opensReferral?: boolean; sendsReferral?: boolean };
+type TourStep = { section: string; target: string; title: string; body: string; tryIt?: string; opensReferral?: boolean; sendsReferral?: boolean };
 
 export const tourSteps: TourStep[] = [
   { section: "inbox", target: '.bw-board-column[data-column="todo"]', title: "New referrals land here", body: "When someone sends the form from a partner’s card, it shows up under To do. You can see who it is and which partner sent them.", sendsReferral: true },

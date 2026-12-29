@@ -143,7 +143,7 @@ public static class Endpoints
             if (card?.Value<bool>("active") != true) throw new ApiError(400, "This referral link is unavailable.");
             var business = await store.Business(store.BusinessId, ct);
             if (!BusinessRules.AcceptsReferrals(settings, business)) throw new ApiError(503, "Online requests are not open yet.");
-            if (!await context.RequestServices.GetRequiredService<PublicRateLimiter>().Allow(store, "submit-" + VisitorAddress.Key(context) + "-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code ?? ""))), 30, ct))
+            if (!await context.RequestServices.GetRequiredService<PublicRateLimiter>().Allow(store, "submit-" + VisitorAddress.Key(context) + "-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code))), 30, ct))
             {
                 var retrySeconds = 3600 - DateTimeOffset.UtcNow.ToUnixTimeSeconds() % 3600;
                 context.Response.Headers.RetryAfter = retrySeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);

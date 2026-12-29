@@ -12,7 +12,7 @@ export function referralDisplayName(r: Referral) {
 }
 
 /** The latest outreach did not reach the person, and nobody has reached them since. */
-export function waitingOnReply(r: Referral) {
+function waitingOnReply(r: Referral) {
   if (boardColumnOf(r.status) === "completed" || !r.lastOutreachAt || !r.lastOutreachOutcome) return false;
   return r.lastOutreachOutcome !== "reached";
 }

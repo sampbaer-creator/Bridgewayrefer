@@ -24,7 +24,6 @@ public sealed class Settings
          (user.FindFirst("tid")?.Value == GoogleTenant &&
           user.FindFirst("bridgeway_google_email_authoritative")?.Value == "true" &&
           PlatformAdminGoogleEmails.Contains(user.FindFirst("email")?.Value ?? "", StringComparer.OrdinalIgnoreCase)));
-    public bool CustomerSignupEnabled { get; set; }
     public bool AlertsEnabled { get; set; }
     /// <summary>
     /// Set to false on candidate or rollback API revisions so only one revision sends alerts during a rollout.
