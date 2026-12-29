@@ -1,13 +1,13 @@
 import type { Referral, ReferralActivity, ReferralHistory, Report } from "./api";
-import { addDemoSubmission, readDemoCard, readDemoSubmissions, writeDemoCard, type DemoSubmission } from "./demo-card";
+import { addDemoSubmission, readDemoCard, readDemoDashboard, readDemoSubmissions, writeDemoCard, writeDemoDashboard, type DemoSubmission } from "./demo-card";
 import { DEMO_CARD_PATH, DEMO_PATH, DEMO_REQUEST_SENT, DEMO_SETUP_PATH } from "./demo";
 import { isOverdue } from "./follow-up";
 
 /**
  * Answers API calls from memory on every /demo page, so visitors use the real dashboard, referral form, sales page and
- * setup page with sample data. Nothing is sent to the server, and a refresh starts over. Requests sent from a sample
- * card are the exception: lib/demo-card.ts keeps them on this device so the dashboard can show them. Every name here
- * is fictional.
+ * setup page with sample data. Nothing is sent to the server. Referrals and partners, with any changes, are kept on this
+ * device by lib/demo-card.ts so the demo carries on between pages; everything else starts over on a refresh. Every name
+ * here is fictional.
  */
 
 const DAY = 86400000, HOUR = 3600000;
@@ -101,6 +101,14 @@ for (let received = 9.5; received < 185; received += 1.2 + random() * (1 + recei
     outreach: [pick(["call", "text", "email"]), closed ? "no_answer" : "reached", resolved + taken * .6, closed ? "No reply after three tries." : "Picked a visit time."],
     reason: closed ? pick(["No response", "Chose another provider"]) : undefined,
   });
+}
+
+/** Carry on from an earlier page of the same demo. */
+type Saved = { referrals: Referral[]; partners: Partner[]; history: typeof history; activity: typeof activity };
+const saved = readDemoDashboard() as Partial<Saved> | undefined;
+if (Array.isArray(saved?.referrals) && Array.isArray(saved.partners) && saved.history && saved.activity) {
+  referrals.splice(0, referrals.length, ...saved.referrals); partners.splice(0, partners.length, ...saved.partners);
+  Object.assign(history, saved.history); Object.assign(activity, saved.activity);
 }
 
 /** Requests sent from a sample card, including ones sent from another tab since the last call. */
@@ -350,6 +358,9 @@ try { localStorage.removeItem(`bridgeway:referral-read:${WORKSPACE}`); } catch {
 export function demoResponse(path: string, options: RequestInit): Result {
   addSubmissions();
   const body = typeof options.body === "string" ? JSON.parse(options.body) as Record<string, unknown> : {};
+  const method = (options.method ?? "GET").toUpperCase(), url = new URL(path, window.location.origin);
+  const result = route(method, url, body);
+  if (method !== "GET" && result.status === 200 && /^\/api\/staff\/(referrals|partners)\b/.test(url.pathname)) writeDemoDashboard({ referrals, partners, history, activity } satisfies Saved);
   // A copy, as a network response would be, so React sees every change.
-  return structuredClone(route((options.method ?? "GET").toUpperCase(), new URL(path, window.location.origin), body));
+  return structuredClone(result);
 }
