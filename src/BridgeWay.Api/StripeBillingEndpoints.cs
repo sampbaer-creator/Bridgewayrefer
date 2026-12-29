@@ -189,7 +189,7 @@ public static class StripeBillingEndpoints
                 if (setupPending && !OnboardingRules.IsPending(business) && !BusinessRules.SignupPending(business))
                 {
                     store.UseBusiness(businessId);
-                    if (WelcomeEmail.Create(store, settings, business) is { } welcome) pending.CreateItem(welcome);
+                    if (WelcomeEmail.Create(store, settings, business) is { } welcome) pending.UpsertItem(welcome);
                 }
                 using var batch = await pending.ExecuteAsync(ct);
                 if (batch.IsSuccessStatusCode) return Results.Ok(new { received = true });

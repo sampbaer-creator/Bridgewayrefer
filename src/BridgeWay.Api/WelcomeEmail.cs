@@ -6,7 +6,7 @@ namespace BridgeWay.Api;
 public static class WelcomeEmail
 {
     public const string Kind = "welcome";
-    /// <summary>One fixed ID per workspace partition, so a workspace can only ever queue one.</summary>
+    /// <summary>One fixed ID per workspace. Save it with an upsert, so a leftover copy can never block activation.</summary>
     public const string Id = "alert-welcome";
     public const string Subject = "Welcome to BridgeWay Refer";
 

@@ -190,7 +190,7 @@ public static class OnboardingEndpoints
         var batch = store.Operations.CreateTransactionalBatch(store.BusinessKey)
             .ReplaceItem("business", business, new TransactionalBatchItemRequestOptions { IfMatchEtag = business.Value<string>("_etag") })
             .UpsertItem(office).CreateItem(store.Audit(oid, "onboarding-free-activated", store.BusinessId));
-        if (WelcomeEmail.Create(store, settings, business) is { } welcome) batch.CreateItem(welcome);
+        if (WelcomeEmail.Create(store, settings, business) is { } welcome) batch.UpsertItem(welcome);
         if (membership is not null) batch.CreateItem(membership);
         SavePartners(batch, store, details, savedPartners);
         using var result = await batch.ExecuteAsync(ct);
