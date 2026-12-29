@@ -60,7 +60,7 @@ export default function Header() {
     observer.observe(action);
     return () => observer.disconnect();
   }, [path]);
-  if (path.startsWith("/p/") || path.startsWith("/r/") || path === "/demo" || path === "/sales") return null;
+  if (path.startsWith("/p/") || path.startsWith("/r/") || path === "/demo" || path.startsWith("/demo/") || path === "/sales") return null;
   const staff = path === "/staff" || path.startsWith("/staff/");
   const admin = path === "/admin";
   async function logout() {

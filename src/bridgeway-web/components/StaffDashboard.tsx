@@ -772,7 +772,7 @@ function StaffDashboard({ signedOut }: { signedOut: boolean }) {
         </div>
       </section> : <>
       {profile && !profile.accepting && <p className="notice">{profile.suspended ? "This workspace is paused by BridgeWay. Referral links show a closed form until it is reactivated." : !profile.acceptReferrals ? "Referral intake is turned off in the business profile in Settings." : "Referral intake opens once the subscription is active. Use Subscribe in the Billing section."}</p>}
-      {(shownSection === "inbox" || shownSection === "overview") && walkthrough.card}
+      {(shownSection === "inbox" || shownSection === "overview") && !inDemo() && walkthrough.card}
       {shownSection === "inbox" && <section className="inbox-section" id="inbox" aria-labelledby="inbox-title">
         <WorkspaceHeading title="Referrals" id="inbox-title" description="Review, assign and follow up on referrals." />
         <div className="v3-screen-panel v3-referral-panel">

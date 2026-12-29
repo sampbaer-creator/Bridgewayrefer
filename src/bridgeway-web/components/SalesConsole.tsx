@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { signOut } from "../lib/account";
 import { api, ApiError } from "../lib/api";
 import AdminOnboarding from "./AdminOnboarding";
-import DemoLink from "./DemoLink";
 import { ProviderButton } from "./GoogleSignIn";
+import SalesDemoPanel from "./SalesDemoPanel";
 
 const KEY = "bridgeway.sales";
 type Session = { email: string };
@@ -42,8 +42,9 @@ export default function SalesConsole() {
   return <main id="main-content" className="dashboard admin-console sales-console">
     <header className="sales-header">
       <img src="/brand-logo.png" alt="BridgeWay Refer" width={150} height={52} />
-      <nav aria-label="Sales"><DemoLink placement="sales">Open demo</DemoLink><span className="muted">{session.email}</span><button type="button" className="secondary" onClick={() => void signOut("/sign-in")}>Sign out</button></nav>
+      <nav aria-label="Sales"><span className="muted">{session.email}</span><button type="button" className="secondary" onClick={() => void signOut("/sign-in")}>Sign out</button></nav>
     </header>
+    <SalesDemoPanel />
     <AdminOnboarding sales />
   </main>;
 }

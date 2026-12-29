@@ -152,7 +152,7 @@ public static class OnboardingEndpoints
     /// <summary>A platform admin manages every customer; a salesperson only the ones they added.</summary>
     static bool CanManage(HttpContext ctx, JObject business) => SalesAccess.Current(ctx) is null || business.Value<string>("createdBy") == Actor(ctx);
 
-    static string PlanLabel(string plan) => plan switch { BillingPlans.ManagedCalling => "Managed Calling", OnboardingRules.Corporate => "Corporate/Custom", _ => "Workspace" };
+    static string PlanLabel(string plan) => plan switch { BillingPlans.ManagedCalling => "Managed Calling", OnboardingRules.Corporate => "Corporate/Custom", _ => "Referral Workspace" };
 
     static async Task RequirePaidPlanReady(string plan, Settings settings, StripeBillingService stripe, CancellationToken ct)
     {
@@ -216,12 +216,16 @@ public static class OnboardingEndpoints
             {
                 Text = string.Join(Environment.NewLine,
                     (string.IsNullOrWhiteSpace(ownerName) ? "Hello," : "Hi " + ownerName + ","), "",
-                    "Your BridgeWay workspace" + (businessName is null ? "" : " for " + businessName) + " is ready to set up. Open this link to finish:", "",
+                    "Welcome to BridgeWay. Use this link to set up" + (businessName is null ? " your business" : " " + businessName) + ":", "",
                     url, "",
-                    "Sign in with any Google or Microsoft account, confirm your details" + (free ? " and pick your NFC cards." : ", pick your NFC cards and pay by card.") + " Have your logo handy if you want it on your cards.", "",
+                    "Here's what you'll do:",
+                    "1. Sign in with Google or Microsoft. Use the same account each time you open your dashboard.",
+                    "2. Check your business details.",
+                    "3. Choose the cards your referral partners will hand out. Have your logo ready if you want it on them.",
+                    free ? "4. Open your dashboard. There's nothing to pay." : "4. Pay by card on Stripe's secure page. Then your dashboard opens.", "",
                     "Plan: " + PlanLabel(plan), "Price: " + price, "",
                     testMode ? "This is a Stripe sandbox invitation. Use a Stripe test card; no real payment will be collected." : "",
-                    "The link works for " + OnboardingRules.LinkDays + " days. Whoever finishes setup becomes the workspace owner, so share it only with that person.")
+                    "This link works for " + OnboardingRules.LinkDays + " days. Whoever uses it becomes the owner of the account, so please don't share it with anyone else.")
             };
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             await emailDelivery.Send(message, timeout.Token);
