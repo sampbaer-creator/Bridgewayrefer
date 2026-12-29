@@ -65,6 +65,9 @@ var wire = System.Text.Encoding.UTF8.GetString(await MicrosoftMailbox.Encode(out
 Equal("every email comes from sales@", "\"BridgeWay Refer\" <sales@bridgewayrefer.com>", outgoing.From.ToString());
 Equal("no line is over the 998-character limit", true, wire.Split('\n').All(line => line.Length <= 998));
 Equal("accents are encoded", true, wire.All(char.IsAscii));
+Equal("every line ends with CRLF, also on Linux", false, wire.Replace("\r\n", "").Contains('\n'));
+var received = MimeKit.MimeMessage.Load(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(wire)));
+Equal("the design arrives unchanged", html.ReplaceLineEndings("\n") + new string('x', 3000), received.HtmlBody!.ReplaceLineEndings("\n").TrimEnd('\n'));
 
 // Welcome email.
 Equal("welcome goes to the owner", "owner@example.test", WelcomeEmail.Recipient(new JObject { ["ownerEmail"] = " owner@example.test ", ["alertEmail"] = "desk@example.test" }));
