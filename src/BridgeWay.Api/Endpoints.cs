@@ -124,8 +124,8 @@ public static class Endpoints
         app.MapPost("/api/referrals", async (Submission data, HttpContext context, CosmosStore store, CancellationToken ct) =>
         {
             data.Validate();
-            if (string.IsNullOrEmpty(data.Code)) throw new ApiError(400, "This referral link is unavailable.");
             var code = data.Code;
+            if (string.IsNullOrEmpty(code)) throw new ApiError(400, "This referral link is unavailable.");
             var id = "ref-" + Guid.Parse(data.SubmissionId);
             var card = await store.Card(code, ct);
             // A retry can arrive after the office, card or workspace is paused. Confirm the existing receipt
