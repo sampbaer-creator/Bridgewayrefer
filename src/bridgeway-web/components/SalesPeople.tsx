@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
+import AdminDropdown from "./AdminDropdown";
 import { CopyButton } from "./CopyButton";
 
 export type Person = { id: string; email: string; state: "Pending" | "Active"; expiresAt: string };
@@ -31,8 +32,7 @@ export default function SalesPeople() {
     finally { setBusy(false); }
   }
 
-  return <section className="admin-onboarding-form" aria-label="Sales access">
-    <h3>Sales access</h3>
+  return <AdminDropdown title="Sales access" note={people ? `${people.length} ${people.length === 1 ? "person" : "people"}` : error ? "Could not load" : undefined}>
     <p className="muted">Salespeople can send setup links at any price, including free, and follow the customers they added. You see each price in the list below. They can&apos;t see referrals, billing or other customers.</p>
     {people?.map(person => <div className="card-row" key={person.id}>
       <div><strong>{person.email}</strong><small>{person.state === "Active" ? "Active" : `Link not used yet, expires ${new Date(person.expiresAt).toLocaleDateString()}`}</small></div>
@@ -52,5 +52,5 @@ export default function SalesPeople() {
       <div className="admin-onboarding-link"><input readOnly value={issued.link} aria-label="Sales link" onFocus={e => e.currentTarget.select()} />
         <CopyButton value={issued.link} label="Copy link" name="Copy sales link" copiedName="Sales link copied" /></div>
     </div>}
-  </section>;
+  </AdminDropdown>;
 }

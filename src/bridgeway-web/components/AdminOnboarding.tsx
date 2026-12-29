@@ -1,4 +1,5 @@
 "use client";
+import AdminDropdown from "./AdminDropdown";
 import MailboxSettings from "./MailboxSettings";
 import SalesPeople from "./SalesPeople";
 import SetupLinkShare from "./SetupLinkShare";
@@ -12,7 +13,7 @@ export default function AdminOnboarding() {
     <SetupNotices config={config} />
     <MailboxSettings />
     <SalesPeople />
-    <SetupLinkForm config={config} busy={busy === "create"} onCreate={create} />
+    <AdminDropdown title="New setup link" defaultOpen><SetupLinkForm config={config} busy={busy === "create"} heading={false} onCreate={create} /></AdminDropdown>
 
     {error && <p className="error-message" role="alert">{error}</p>}
     {issued && <SetupLinkShare key={issued.link} link={issued.link} businessName={issued.businessName} ownerName={issued.ownerName} phone={issued.phone} note={emailLabels[issued.email]} />}

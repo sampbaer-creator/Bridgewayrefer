@@ -85,7 +85,7 @@ export function SetupNotices({ config }: { config: Config | null }) {
   </>;
 }
 
-export function SetupLinkForm({ config, busy, disabled = false, onCreate }: { config: Config | null; busy: boolean; disabled?: boolean; onCreate: (values: NewSetupLink) => Promise<boolean> }) {
+export function SetupLinkForm({ config, busy, disabled = false, heading = true, onCreate }: { config: Config | null; busy: boolean; disabled?: boolean; heading?: boolean; onCreate: (values: NewSetupLink) => Promise<boolean> }) {
   const [plan, setPlan] = useState("workspace"), [sendEmail, setSendEmail] = useState(true);
   const [price, setPrice] = useState(""), [months, setMonths] = useState("");
   const listPrice = (plan === "managed-calling" ? config?.listPrices?.managedCalling : config?.listPrices?.workspace) ?? (plan === "managed-calling" ? 400 : 50);
@@ -105,7 +105,7 @@ export function SetupLinkForm({ config, busy, disabled = false, onCreate }: { co
   }
 
   return <form className="admin-onboarding-form" onSubmit={event => void submit(event)} aria-label="Create setup link"><fieldset className="admin-onboarding-fields" disabled={disabled}>
-      <h3>New setup link</h3>
+      {heading && <h3>New setup link</h3>}
       <p className="muted">Only the email is required. Anything else you add is filled in for them.</p>
       <div className="admin-onboarding-grid">
         <label>Customer’s email<input name="ownerEmail" type="email" required maxLength={254} autoComplete="off" /></label>
