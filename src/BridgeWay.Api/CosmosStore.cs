@@ -42,7 +42,6 @@ public sealed class CosmosStore(CosmosClient client, IConfiguration config, Sett
         {
             var office = await Read(Operations, officeId, new PartitionKey(businessId), ct);
             if (!ValidCardReference(office, "office", legacy) || (requireActiveAssociations && (office?.Value<bool?>("active") != true || office.Value<string>("type") != "office"))) return null;
-            card["resolvedOfficeAlertEmail"] = office?.Value<string>("alertEmail");
             card["resolvedOfficeLogoUrl"] = office?.Value<string>("logoUrl");
             card["resolvedOfficeName"] = office?.Value<string>("name") ?? card.Value<string>("officeName");
         }

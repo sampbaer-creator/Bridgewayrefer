@@ -170,6 +170,7 @@ public static class StripeBillingEndpoints
                 if (OnboardingRules.IsPending(business) && setupInviteId is not null &&
                     setupInviteId != business.Value<string>("onboardingInviteId"))
                     return await Anomaly("superseded-setup-invite");
+                var setupPending = OnboardingRules.IsPending(business) || BusinessRules.SignupPending(business);
                 ApplySubscription(business, subscription, settings, DateTimeOffset.UtcNow);
                 // Admin-led onboarding: grant the bound owner Admin access only now, from the verified webhook.
                 JObject? ownerMembership = null;
@@ -185,6 +186,11 @@ public static class StripeBillingEndpoints
                     .ReplaceItem("business", business, new TransactionalBatchItemRequestOptions { IfMatchEtag = business.Value<string>("_etag") });
                 if (ownerMembership is not null)
                     pending.CreateItem(ownerMembership).CreateItem(store.Audit("stripe-webhook", "onboarding-owner-activated", businessId));
+                if (setupPending && !OnboardingRules.IsPending(business) && !BusinessRules.SignupPending(business))
+                {
+                    store.UseBusiness(businessId);
+                    if (WelcomeEmail.Create(store, settings, business) is { } welcome) pending.CreateItem(welcome);
+                }
                 using var batch = await pending.ExecuteAsync(ct);
                 if (batch.IsSuccessStatusCode) return Results.Ok(new { received = true });
                 if (batch.Any(x => x.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.PreconditionFailed)) continue;

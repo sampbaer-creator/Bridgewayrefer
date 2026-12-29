@@ -20,10 +20,10 @@ const monthLabel = (month: string) => new Intl.DateTimeFormat("en-US", { month: 
 const tag = () => "demo-" + Math.random().toString(36).slice(2, 10);
 
 type Partner = { id: string; name: string; active: boolean; etag: string };
-type Office = { id: string; name: string; active: boolean; etag: string; alertEmail: string };
+type Office = { id: string; name: string; active: boolean; etag: string };
 const partners: Partner[] = ["Canyon Family Dental", "Ridgeview Pediatrics", "Summit Physical Therapy", "Harbor Chiropractic"]
   .map((name, i) => ({ id: `demo-partner-${i + 1}`, name, active: true, etag: tag() }));
-const offices: Office[] = ["Main Office", "Northside Office"].map((name, i) => ({ id: `demo-office-${i + 1}`, name, active: true, etag: tag(), alertEmail: "" }));
+const offices: Office[] = ["Main Office", "Northside Office"].map((name, i) => ({ id: `demo-office-${i + 1}`, name, active: true, etag: tag() }));
 let members = [
   { id: "demo-member-1", name: ME, email: "dana@example.invalid", role: "Admin", etag: tag() },
   { id: "demo-member-2", name: "Luis Reyes", email: "luis@example.invalid", role: "Staff", etag: tag() },
@@ -243,7 +243,6 @@ function route(method: string, url: URL, body: Record<string, unknown>): Result 
       }
       return ok({ invitations });
     case "offices":
-      if (!read) { const office = offices.find(o => o.id === id); if (office) { office.alertEmail = String(body.alertEmail ?? ""); office.etag = tag(); } }
       return ok({ offices: offices.map(office => ({ ...office })) });
     case "business":
       if (!read) {
