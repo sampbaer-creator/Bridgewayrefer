@@ -4,8 +4,12 @@ All BridgeWay email is sent and received by one Exchange Online (Plan 1) mailbox
 
 | Address | Use |
 |---|---|
-| `sales@bridgewayrefer.com` | The mailbox's main address and the From address on every automatic email |
-| `support@`, `hello@`, `demo@bridgewayrefer.com` | Aliases of the same mailbox, for incoming mail |
+| `sales@bridgewayrefer.com` | The From address on referral alerts, team notices and test emails |
+| `hello@bridgewayrefer.com` | Alias. The From address on setup links, workspace invitations and welcome emails |
+| `demo@bridgewayrefer.com` | Alias. The From address on walkthrough replies |
+| `support@bridgewayrefer.com` | Alias for incoming mail |
+
+Turn on "sending from aliases" in the Exchange admin center (Settings > Mail flow). Without it, Exchange replaces `hello@` and `demo@` with the mailbox's primary address.
 
 | Email | Sent to |
 |---|---|
@@ -22,6 +26,8 @@ The API signs in as the BridgeWay Entra app with its existing client ID and secr
 - `Bridgewayrefer__MailTenantId`: the Exchange tenant ID
 - `Bridgewayrefer__MailboxUser`: the mailbox's sign-in name
 - `Bridgewayrefer__MailFromAddress`: `sales@bridgewayrefer.com`
+
+`SetupFromAddress` and `WalkthroughFromAddress` default to `hello@` and `demo@` in `Settings.cs`, so they need no Azure setting.
 
 Access comes from Exchange RBAC for Applications: the `Application Mail.Send` role with a management scope that matches only this mailbox. Do not grant the Graph `Mail.Send` application permission in Entra. It would let the app send as every mailbox in the tenant. Check access with `Test-ServicePrincipalAuthorization`; changes can take up to two hours.
 

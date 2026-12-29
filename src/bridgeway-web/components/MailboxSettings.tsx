@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import AdminDropdown from "./AdminDropdown";
 
-type Mailbox = { configured: boolean; email: string };
+type Mailbox = { configured: boolean; email: string; setupEmail?: string; walkthroughEmail?: string };
 export default function MailboxSettings() {
   const [mailbox, setMailbox] = useState<Mailbox | null>(null);
   const [error, setError] = useState(""), [message, setMessage] = useState(""), [busy, setBusy] = useState(false);
@@ -24,7 +24,7 @@ export default function MailboxSettings() {
   return <AdminDropdown title="Sender email" note={!mailbox ? "Could not check" : mailbox.configured ? mailbox.email : "Not set up"}>
     {mailbox && <>
       <p><strong>{mailbox.email}</strong> - {mailbox.configured ? "Set up in Exchange" : "Not set up"}</p>
-      <p className="muted">Walkthrough replies, setup links, welcome emails and referral alerts come from this address.</p>
+      <p className="muted">Setup links, invitations and welcome emails come from {mailbox.setupEmail || mailbox.email}. Walkthrough replies come from {mailbox.walkthroughEmail || mailbox.email}. Referral alerts come from {mailbox.email}.</p>
       {mailbox.configured && <div className="admin-onboarding-actions">
         <button type="button" className="secondary" disabled={busy} onClick={() => void test()}>{busy ? "Sending test..." : "Send test email"}</button>
       </div>}

@@ -82,6 +82,11 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
         if (failed) throw new InvalidOperationException("One or more referral email queues could not be processed.");
     }
 
+    /// <summary>Welcome emails come from the setup address and walkthrough replies from the demo address. Null means the main address.</summary>
+    public static string? SenderFor(Settings settings, JObject alert) =>
+        alert.Value<string>("kind") == WelcomeEmail.Kind ? settings.SetupFromAddress :
+        alert.Value<string>("id")?.EndsWith("-receipt", StringComparison.Ordinal) == true ? settings.WalkthroughFromAddress : null;
+
     async Task SendPending(string businessId, JObject? business, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
@@ -111,6 +116,7 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
                 message.Body = new TextPart("plain") { Text = "A new referral is waiting in your secure office dashboard.\n\nSign in to review it:\n" + settings.PublicOrigin + "/sign-in\n\nPatient details are available only in the dashboard." };
                 if (custom)
                 {
+                    if (SenderFor(settings, doc) is { Length: > 0 } sender) message.From.Add(MailboxAddress.Parse(sender));
                     message.Subject = doc.Value<string>("subject")!;
                     message.Body = WalkthroughEmails.MessageBody(doc);
                     if (doc.Value<string>("replyTo") is string replyTo) message.ReplyTo.Add(MailboxAddress.Parse(replyTo));

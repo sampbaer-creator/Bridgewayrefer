@@ -38,10 +38,19 @@ public sealed class MicrosoftMailbox(IHttpClientFactory clients, Settings settin
         finally { gate.Release(); }
     }
 
-    /// <summary>Sets the one approved sender and encodes the message for Graph.</summary>
+    /// <summary>Keeps an approved alias chosen by the caller. Anything else is sent from the main address.</summary>
+    static string Sender(MimeMessage message, Settings settings)
+    {
+        var chosen = message.From.Mailboxes.FirstOrDefault()?.Address;
+        return new[] { settings.SetupFromAddress, settings.WalkthroughFromAddress }
+            .FirstOrDefault(alias => alias.Length > 0 && string.Equals(alias, chosen, StringComparison.OrdinalIgnoreCase)) ?? settings.MailFromAddress;
+    }
+
+    /// <summary>Sets an approved sender and encodes the message for Graph.</summary>
     public static async Task<byte[]> Encode(MimeMessage message, Settings settings, CancellationToken ct)
     {
-        message.From.Clear(); message.From.Add(new MailboxAddress("BridgeWay Refer", settings.MailFromAddress));
+        var sender = Sender(message, settings);
+        message.From.Clear(); message.From.Add(new MailboxAddress("BridgeWay Refer", sender));
         // Mail servers may reject lines over 998 characters, and raw accents need an encoding header.
         message.Prepare(EncodingConstraint.SevenBit);
         // Email needs CRLF line endings. MimeKit uses the server's own, and LF from Linux garbles long lines and links.
@@ -78,7 +87,7 @@ public sealed class MicrosoftMailbox(IHttpClientFactory clients, Settings settin
             if (!settings.IsPlatformAdmin(ctx.HttpContext.User)) throw new ApiError(403, "Platform administrator access is required.");
             return await next(ctx);
         });
-        admin.MapGet("", () => Results.Ok(new { configured = settings.EmailDeliveryConfigured, email = settings.MailFromAddress }));
+        admin.MapGet("", () => Results.Ok(new { configured = settings.EmailDeliveryConfigured, email = settings.MailFromAddress, setupEmail = settings.SetupFromAddress, walkthroughEmail = settings.WalkthroughFromAddress }));
         admin.MapPost("/test", async (MicrosoftMailbox mail, CancellationToken ct) =>
         {
             var recipients = TestRecipients(settings);

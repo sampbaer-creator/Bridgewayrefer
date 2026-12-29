@@ -469,6 +469,7 @@ public static class AdminEndpoints
             if (inviteUrl is not null && settings.EmailDeliveryConfigured)
             {
                 var message = new MimeKit.MimeMessage();
+                if (settings.SetupFromAddress.Length > 0) message.From.Add(MimeKit.MailboxAddress.Parse(settings.SetupFromAddress));
                 message.To.Add(MimeKit.MailboxAddress.Parse(invite.Value<string>("email")!));
                 message.Subject = "Your BridgeWay workspace invitation";
                 message.Body = new MimeKit.TextPart("plain") { Text =
