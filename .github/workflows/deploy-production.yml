@@ -105,6 +105,12 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+      # Stops before anything is built or released when live settings already differ from the approved list.
+      # The same check runs again after the rollout.
+      - name: Confirm production settings are approved before releasing
+        shell: bash
+        run: bash scripts/check-infrastructure.sh check config
+
       # Images are built on this GitHub-hosted runner (free for public repositories) with the same `docker build`
       # the PR image scans use, then pushed to ACR. This replaces billed ACR Tasks build time; the digest
       # resolution, scanning and digest-pinned rollout below are unchanged.
@@ -213,7 +219,7 @@ jobs:
 
       # Deployments must never change the approved production configuration (ingress, domains, identities,
       # registries, secret and setting names, SKUs, network exposure); see scripts/check-infrastructure.sh.
-      # A change that is meant to happen updates infra/production-baseline.json in the same pull request.
+      # For an intended change, update Azure first, then merge the matching infra/production-baseline.json.
       - name: Confirm the approved production configuration is unchanged
         if: always() && steps.rollout.outcome == 'success'
         shell: bash

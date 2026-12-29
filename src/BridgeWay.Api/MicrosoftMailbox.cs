@@ -63,6 +63,10 @@ public sealed class MicrosoftMailbox(IHttpClientFactory clients, Settings settin
         throw new IOException("Microsoft did not accept the email (HTTP " + (int)response.StatusCode + ").");
     }
 
+    /// <summary>The sender's own mailbox and the team inboxes. One is outside Microsoft 365, so a block on outside email shows up.</summary>
+    public static string[] TestRecipients(Settings settings) =>
+        [.. new[] { settings.MailFromAddress }.Concat(WalkthroughEmails.NotificationRecipients(settings)).Distinct(StringComparer.OrdinalIgnoreCase)];
+
     public static void MapEndpoints(WebApplication app, Settings settings)
     {
         var admin = app.MapGroup("/api/admin/email");
@@ -75,12 +79,13 @@ public sealed class MicrosoftMailbox(IHttpClientFactory clients, Settings settin
         admin.MapGet("", () => Results.Ok(new { configured = settings.EmailDeliveryConfigured, email = settings.MailFromAddress }));
         admin.MapPost("/test", async (MicrosoftMailbox mail, CancellationToken ct) =>
         {
-            var message = new MimeMessage(); message.To.Add(MailboxAddress.Parse(settings.MailFromAddress));
+            var recipients = TestRecipients(settings);
+            var message = new MimeMessage(); message.To.AddRange(recipients.Select(MailboxAddress.Parse));
             message.Subject = "BridgeWay email test";
             message.Body = new TextPart("plain") { Text = "BridgeWay can send email from this mailbox. Walkthrough replies, setup links, welcome emails and referral alerts all use it." };
             try { await mail.Send(message, ct); }
             catch (IOException e) { throw new ApiError(502, e.Message); }
-            return Results.Ok(new { accepted = true });
+            return Results.Ok(new { accepted = true, recipients });
         });
     }
 }
