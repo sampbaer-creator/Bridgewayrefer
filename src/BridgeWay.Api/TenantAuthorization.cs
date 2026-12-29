@@ -1,3 +1,4 @@
+using System.Globalization;
 using Newtonsoft.Json.Linq;
 
 namespace BridgeWay.Api;
@@ -20,6 +21,19 @@ public static class TenantAuthorization
             !DateTimeOffset.TryParse(invite.Value<string>("expiresAt"), out var expiresAt)) return false;
         return expiresAt > now;
     }
+
+    /// <summary>A removed member can return only with an invitation made after they were removed.</summary>
+    public static bool CanRestore(JObject membership, JObject invite) =>
+        membership.Value<string>("type") == "membership" && membership.Value<bool?>("active") == false &&
+        When(membership["revokedAt"]) is { } revoked && When(invite["createdAt"]) is { } invited && invited > revoked;
+
+    // Stored times can come back from Cosmos as dates or as text.
+    static DateTimeOffset? When(JToken? value) => value?.Type switch
+    {
+        JTokenType.Date => (DateTimeOffset)value,
+        JTokenType.String when DateTimeOffset.TryParse((string?)value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time) => time,
+        _ => null
+    };
 
     public static JObject? SelectActiveMembership(IEnumerable<JObject> memberships, string? requestedBusinessId) =>
         string.IsNullOrWhiteSpace(requestedBusinessId) ? null : memberships.FirstOrDefault(m =>

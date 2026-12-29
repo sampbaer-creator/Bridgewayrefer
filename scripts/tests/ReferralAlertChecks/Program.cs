@@ -1,5 +1,6 @@
 using BridgeWay.Api;
 using Newtonsoft.Json.Linq;
+using static Check;
 
 var settings = new Settings { AlertsEnabled = true };
 var workspace = new JObject { ["alertEmail"] = "workspace@example.test" };
@@ -133,6 +134,15 @@ Equal("an active link cannot be reused", false, SalesAccess.IsRedeemable(seller,
 seller["state"] = "Revoked";
 Equal("removed access grants nothing", false, SalesAccess.Grants(seller, "t", "o"));
 
+Equal("a platform admin manages any customer", true, SalesAccess.CanManage(null, "platform:a", new JObject { ["createdBy"] = "sales:o" }));
+Equal("a salesperson manages their own customer", true, SalesAccess.CanManage(seller, "sales:o", new JObject { ["createdBy"] = "sales:o" }));
+Equal("a salesperson cannot manage someone else's customer", false, SalesAccess.CanManage(seller, "sales:o", new JObject { ["createdBy"] = "sales:x" }));
+Equal("a salesperson cannot manage a customer with no creator", false, SalesAccess.CanManage(seller, "sales:o", new JObject()));
+
+AccessChecks.Rules();
+await AccessChecks.Routes();
+await AccessChecks.Session();
+
 var subscription = JObject.Parse("""{"metadata":{"discountCents":"2000"},"discounts":["di_1"],"items":{"data":[{"quantity":1,"price":{"currency":"usd","unit_amount":5000,"recurring":{"interval":"month"}}}]}}""");
 Equal("discounted recurring amount", 30m, SubscriptionQuantity.FromStripe(subscription)!.MonthlyRecurringUsd);
 subscription["discounts"] = new JArray();
@@ -140,9 +150,3 @@ Equal("full price once the discount ends", 50m, SubscriptionQuantity.FromStripe(
 Equal("saved discount", 30m, SubscriptionQuantity.FromBusiness(new JObject { ["billedLocations"] = 1, ["billingUnitAmountCents"] = 5000, ["billingDiscountCents"] = 2000 })!.MonthlyRecurringUsd);
 
 Console.WriteLine("Referral alert routing, retry and customer discount, setup and sales access checks passed.");
-
-static void Equal<T>(string scenario, T expected, T actual)
-{
-    if (!EqualityComparer<T>.Default.Equals(expected, actual))
-        throw new InvalidOperationException($"Referral alert check failed: {scenario}. Expected {expected}, got {actual}.");
-}

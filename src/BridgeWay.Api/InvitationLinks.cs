@@ -60,7 +60,10 @@ public static class InvitationLinks
         {
             var member = store.Membership(businessId, tenant, oid, email, invite!.Value<string>("role")!, businessName: business.Value<string>("name") ?? businessId);
             if (existing is null) batch.CreateItem(member);
-            else throw new ApiError(403, "This membership was revoked. Contact your workspace administrator.");
+            else if (TenantAuthorization.CanRestore(existing, invite!))
+                batch.ReplaceItem(memberId, member, new TransactionalBatchItemRequestOptions { IfMatchEtag = existing.Value<string>("_etag") })
+                    .CreateItem(store.Audit(oid, "restore-member", memberId));
+            else throw new ApiError(403, "This membership was revoked. Ask your workspace administrator for a new invitation.");
         }
         else
         {
