@@ -237,6 +237,7 @@ function writeReferral(r: Referral, action: string, body: Record<string, unknown
 
 function route(method: string, url: URL, body: Record<string, unknown>): Result {
   if (url.pathname.startsWith("/api/admin/onboarding")) return salesRoute(method, decodeURIComponent(url.pathname.split("/")[4] ?? ""), body);
+  if (url.pathname.startsWith("/api/sales/requests")) return requestsRoute(method, decodeURIComponent(url.pathname.split("/")[4] ?? ""), body);
   if (url.pathname.startsWith("/api/onboarding/")) return setupRoute(url.pathname.split("/")[3], body);
   if (url.pathname === "/api/referrals") return sendRequest(body);
   if (url.pathname === "/api/link-opens") return ok();
@@ -323,6 +324,21 @@ function salesRoute(method: string, id: string, body: Record<string, unknown>): 
   const businessId = tag();
   customers.unshift({ businessId, name: text("businessName") ?? "Setup invitation", ownerName: text("ownerName"), ownerEmail: text("ownerEmail") ?? "", plan, status: "Waiting to start", createdAt: iso(Date.now()), linkExpiresAt: daysAgo(-14), ownerSignedIn: false, canIssueLink: true, discounted, priceLabel: label });
   return ok({ businessId, email: "demo", link: setupLink({ business: text("businessName"), owner: text("ownerName"), industry: text("industry"), plan, price: label }) });
+}
+
+const requests = [
+  { id: "demo-request-1", etag: tag(), contacted: false, name: "Priya Raman", businessName: "Cedar Pediatric Dentistry", email: "priya@example.invalid", phone: "(555) 010-0142", notes: "", createdAt: daysAgo(0) },
+  { id: "demo-request-2", etag: tag(), contacted: false, name: "Owen Brandt", businessName: "Brandt Plumbing", email: "owen@example.invalid", phone: "(555) 010-0177", notes: "Mornings are best.", createdAt: daysAgo(2) },
+  { id: "demo-request-3", etag: tag(), contacted: true, name: "Leah Fontaine", businessName: "Harbor Oral Surgery", email: "leah@example.invalid", phone: "(555) 010-0119", notes: "", createdAt: daysAgo(6) },
+];
+function requestsRoute(method: string, id: string, body: Record<string, unknown>): Result {
+  if (method === "GET") return ok({ requests });
+  const request = requests.find(r => r.id === id);
+  if (!request) return fail("This request is no longer here. Refresh the list.", 404);
+  if (typeof body.contacted === "boolean") request.contacted = body.contacted;
+  for (const key of ["name", "businessName", "email", "phone", "notes"] as const) if (typeof body[key] === "string") request[key] = body[key].trim();
+  request.etag = tag();
+  return ok({ ...request });
 }
 
 let setupSignedIn = false, setupDone = false;

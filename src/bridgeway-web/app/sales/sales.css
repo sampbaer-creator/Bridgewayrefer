@@ -15,9 +15,10 @@
 #main-content .sales-badge[data-column="progress"] { background: #e6eff4; color: #406576; }
 #main-content .sales-badge[data-column="completed"] { background: #e9f2ec; color: #436957; }
 .sales-shell .bw-board-list { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1051px) { #main-content.sales-shell #inbox .bw-board[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .sales-shell .bw-board-card { cursor: pointer; }
 .sales-shell :is(.bw-board-card-name, .bw-board-card-source) { min-width: 0; overflow-wrap: anywhere; }
-.sales-table td[data-label="Added"] { white-space: nowrap; }
+.sales-table td:is([data-label="Added"], [data-label="Received"], [data-label="Phone"]) { white-space: nowrap; }
 .sales-shell #inbox .staff-referral-table-wrap { margin-top: 12px; }
 .sales-table small { color: var(--cl-muted); font-size: var(--text-12); overflow-wrap: anywhere; }
 
@@ -46,24 +47,29 @@
 .sales-demo-card-link { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .sales-demo-card-link input { flex: 1; min-width: 0; }
 
-/* Customer details */
-.sales-customer-panel .referral-panel-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
-.sales-customer-panel .referral-panel-heading > div { min-width: 0; overflow-wrap: anywhere; }
-.sales-customer-panel .referral-panel-heading > button { flex: none; }
-.sales-customer-panel .workbench-referral-source { margin: 0; }
-.sales-customer-panel .sales-next-step { margin: 0 0 16px; }
-.sales-customer-panel .setup-share { grid-template-columns: minmax(0, 1fr); }
-.sales-customer-panel .setup-share figure { margin: 0 auto; }
+/* Customer and request details */
+.sales-panel .referral-panel-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.sales-panel .referral-panel-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.sales-panel .referral-panel-heading > button { flex: none; }
+.sales-panel .workbench-referral-source { margin: 0; }
+.sales-panel .sales-next-step { margin: 0 0 16px; }
+.sales-panel .setup-share { grid-template-columns: minmax(0, 1fr); }
+.sales-panel .setup-share figure { margin: 0 auto; }
 .sales-facts { display: grid; margin: 0; }
 .sales-facts > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid var(--cl-line-soft); }
 .sales-facts dt { color: var(--cl-muted); }
 .sales-facts dd { margin: 0; overflow-wrap: anywhere; }
 .sales-facts small { display: block; color: var(--cl-muted); font-size: var(--text-12); }
+.sales-notes { white-space: pre-line; }
+.sales-request-actions { margin-top: 16px; }
+.sales-edit { display: grid; gap: 16px; }
+.sales-edit label { display: grid; gap: 8px; margin: 0; font-size: var(--text-14); font-weight: 600; }
+.sales-edit :is(input, textarea) { width: 100%; margin: 0; }
 .sales-new-link { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--cl-line-soft); }
 .sales-new-link p { margin: 0 0 12px; }
 
 @media (max-width: 860px) {
-  #main-content.sales-shell .staff-mobile-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #main-content.sales-shell .staff-mobile-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .sales-shell #inbox .sales-table tr > * { border: 0; }
@@ -71,5 +77,5 @@
   .sales-shell #inbox .sales-table [data-label="Contact"] small { text-align: left; }
   .sales-shell #inbox .sales-table [data-label="Status"] { justify-self: end; }
   .sales-shell #inbox .sales-table .staff-badge { display: inline-block; }
-  .sales-shell #inbox .sales-table :is([data-label="Plan"], [data-label="Next step"], [data-label="Added"]) { display: none; }
+  .sales-shell #inbox .sales-table :is([data-label="Plan"], [data-label="Phone"], [data-label="Received"], [data-label="Next step"], [data-label="Added"]) { display: none; }
 }

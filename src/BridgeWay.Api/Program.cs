@@ -290,6 +290,7 @@ app.MapPlatformAdmin(settings);
 app.MapCustomerOnboarding(settings);
 app.MapSelfSetup(settings);
 app.MapSalesAccess(settings);
+app.MapWalkthroughRequests(settings);
 app.MapStripeWebhook();
 MicrosoftMailbox.MapEndpoints(app, settings);
 app.Run();
