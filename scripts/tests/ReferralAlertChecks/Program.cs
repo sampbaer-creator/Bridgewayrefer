@@ -139,6 +139,22 @@ Equal("a salesperson manages their own customer", true, SalesAccess.CanManage(se
 Equal("a salesperson cannot manage someone else's customer", false, SalesAccess.CanManage(seller, "sales:o", new JObject { ["createdBy"] = "sales:x" }));
 Equal("a salesperson cannot manage a customer with no creator", false, SalesAccess.CanManage(seller, "sales:o", new JObject()));
 
+// Changes to walkthrough requests.
+var sent = DateTimeOffset.UtcNow.AddDays(-30);
+JObject Lead() => new() { ["createdAt"] = sent.ToString("O"), ["name"] = "Ana", ["businessName"] = "Oak", ["email"] = "ana@example.com", ["phone"] = "555", ["ttl"] = WalkthroughRequests.KeepSeconds };
+var lead = Lead();
+WalkthroughRequests.Apply(lead, new WalkthroughRequestUpdate("e", Contacted: true), sent.AddDays(30));
+Equal("marking contacted keeps the details", "Ana|Oak|ana@example.com|555|True", string.Join("|", lead["name"], lead["businessName"], lead["email"], lead["phone"], lead["contacted"]));
+Equal("a change does not keep a request longer", 60 * 86400, lead.Value<int>("ttl"));
+WalkthroughRequests.Apply(lead, new WalkthroughRequestUpdate("e", Name: " Ana Li ", Email: "Ana@Example.com", Phone: "", Notes: "Call\nTuesday", Contacted: false), sent.AddDays(30));
+Equal("details are corrected", "Ana Li|ana@example.com||Call\nTuesday|False", string.Join("|", lead["name"], lead["email"], lead["phone"], lead["notes"], lead["contacted"]));
+foreach (var bad in new WalkthroughRequestUpdate[] { new("e", Name: " "), new("e", BusinessName: new string('x', 121)), new("e", Email: "nope"), new("e", Phone: "1\n2"), new("e", Notes: new string('x', 1001)) })
+{
+    var refused = false;
+    try { WalkthroughRequests.Apply(Lead(), bad, sent); } catch (ApiError) { refused = true; }
+    Equal("a bad change is refused", true, refused);
+}
+
 AccessChecks.Rules();
 await AccessChecks.Routes();
 await AccessChecks.Session();

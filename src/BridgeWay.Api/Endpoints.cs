@@ -80,7 +80,7 @@ public static class Endpoints
                 !await store.Allow("demo-recipient-" + recipientKey, 2, ct) ||
                 !await store.Allow("demo-request-global", 60, ct))
                 throw new ApiError(429, "Please wait before trying again.");
-            var doc = store.Document("demo-request", id); doc["name"] = name; doc["email"] = email.ToLowerInvariant(); doc["businessName"] = businessName; doc["interest"] = data.Interest is "workspace" or "managed-calling" or "custom" ? data.Interest : "demo"; doc["consentVersion"] = "demo-contact-v1"; doc["consentAt"] = doc["createdAt"]!.DeepClone(); doc["ttl"] = 7776000;
+            var doc = store.Document("demo-request", id); doc["name"] = name; doc["email"] = email.ToLowerInvariant(); doc["businessName"] = businessName; doc["interest"] = data.Interest is "workspace" or "managed-calling" or "custom" ? data.Interest : "demo"; doc["consentVersion"] = "demo-contact-v1"; doc["consentAt"] = doc["createdAt"]!.DeepClone(); doc["ttl"] = WalkthroughRequests.KeepSeconds;
             if (data.NfcCardQuantity is int quantity) doc["nfcCardQuantity"] = quantity;
             if (!string.IsNullOrEmpty(notes)) doc["notes"] = notes;
             if (!string.IsNullOrEmpty(phone)) doc["phone"] = phone;

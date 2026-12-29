@@ -1,21 +1,22 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Check, Clock3, CreditCard, Ellipsis, GraduationCap, MailPlus, MonitorPlay, PlayCircle, Shield, Smartphone, Users, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, Clock3, CreditCard, Ellipsis, GraduationCap, Inbox, MailPlus, MonitorPlay, PlayCircle, Shield, Smartphone, Users, type LucideIcon } from "lucide-react";
 import AccountMenu from "./AccountMenu";
 import { DashboardIndicator } from "./DashboardMotion";
 import SalesDemoPanel from "./SalesDemoPanel";
+import SalesInbox, { day, SalesBadge, SalesHeading, SalesPanel } from "./SalesInbox";
 import type { Person } from "./SalesPeople";
+import SalesRequests from "./SalesRequests";
 import SetupLinkShare from "./SetupLinkShare";
 import { emailLabels, nextSteps, planLabels, SetupLinkForm, SetupNotices, statusLabels, useSetupLinks, type Customer } from "./SetupLinks";
 import { useStaffWalkthrough } from "./StaffWalkthrough";
 import { SALES_PRACTICE_PATH } from "../lib/demo";
-import { useReducedMotionPreference } from "../lib/reduced-motion";
 import { useSectionExit } from "../lib/section-exit";
-import { closeSidePanel, outsideSidePanel } from "../lib/side-panel";
 import { walkthroughVideo } from "../lib/walkthrough-video";
 
 const sections = [
   { id: "customers", label: "Customers", tab: "Customers", icon: Users },
+  { id: "requests", label: "Requests", tab: "Requests", icon: Inbox },
   { id: "new", label: "New customer", tab: "New", icon: MailPlus },
   { id: "demo", label: "Show a demo", tab: "Demo", icon: MonitorPlay },
 ] as const;
@@ -33,30 +34,16 @@ const label = (status: string) => statusLabels[status] ?? status;
 const plan = (c: Customer) => planLabels[c.plan] ?? c.plan;
 /** Until the customer fills in a business name, the API calls them "Setup invitation". */
 const title = (c: Customer) => c.name === "Setup invitation" ? c.ownerName || c.ownerEmail : c.name;
-const day = (value: string) => new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
   return <Icon className="staff-nav-icon" size={20} strokeWidth={1.65} aria-hidden="true" />;
 }
 function StatusBadge({ status }: { status: string }) {
-  return <span className="staff-badge sales-badge" data-column={columnOf(status)}>{label(status)}</span>;
-}
-function Heading({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
-  return <header className="v3-section-heading sales-heading"><div><h1 id="sales-section-title" tabIndex={-1}>{title}</h1><p>{description}</p></div>{action}</header>;
+  return <SalesBadge column={columnOf(status)}>{label(status)}</SalesBadge>;
 }
 
 function CustomerPanel({ customer: c, busy, error, viewOnly, onNewLink, onClose, children }: { customer: Customer; busy: boolean; error: string; viewOnly: boolean; onNewLink: (sendEmail: boolean) => void; onClose: () => void; children?: ReactNode }) {
-  const reducedMotion = useReducedMotionPreference(), pressedOutside = useRef(false);
-  return <dialog className="card referral-detail-panel sales-customer-panel" aria-labelledby="sales-customer-title"
-    ref={node => { if (node && !node.open) node.showModal(); }} onClose={onClose}
-    onCancel={event => { event.preventDefault(); closeSidePanel(event.currentTarget, reducedMotion); }}
-    // The press must also start outside, so dragging to select text in the panel does not close it.
-    onMouseDown={event => { pressedOutside.current = outsideSidePanel(event); }}
-    onClick={event => { if (pressedOutside.current && outsideSidePanel(event)) closeSidePanel(event.currentTarget, reducedMotion); }}>
-    <header className="referral-panel-heading">
-      <div><h2 id="sales-customer-title">{title(c)}</h2><p className="workbench-referral-source">{plan(c)}{c.priceLabel && ` · ${c.priceLabel}`}</p></div>
-      <button autoFocus className="secondary" type="button" onClick={event => closeSidePanel(event.currentTarget.closest("dialog"), reducedMotion)}>Close details</button>
-    </header>
+  return <SalesPanel title={title(c)} subtitle={<>{plan(c)}{c.priceLabel && ` · ${c.priceLabel}`}</>} onClose={onClose}>
     <p className="sales-next-step"><StatusBadge status={c.status} /> {nextSteps[c.status]}</p>
     {error && <p className="error-message" role="alert">{error}</p>}
     {children}
@@ -79,82 +66,33 @@ function CustomerPanel({ customer: c, busy, error, viewOnly, onNewLink, onClose,
           <button type="button" className="secondary" disabled={viewOnly || busy} onClick={() => onNewLink(false)}>Copy or text it</button>
         </div>
       </section>}
-  </dialog>;
+  </SalesPanel>;
 }
-
-const viewKey = "bridgeway:sales-view";
 
 function SalesSections({ section, practice, viewing, walkthrough }: { section: Section; practice: boolean; viewing?: string; walkthrough: () => void }) {
   const { customers, config, error, busy, issued, load, create, newLink } = useSetupLinks(viewing);
-  const [view, setView] = useState<"board" | "list">("board"), [query, setQuery] = useState(""), [status, setStatus] = useState("");
-  const [openId, setOpenId] = useState(""), [origin, setOrigin] = useState("50%"), [refreshing, setRefreshing] = useState(false);
-  const trigger = useRef<HTMLElement | null>(null);
-  useEffect(() => { try { if (localStorage.getItem(viewKey) === "list") setView("list"); } catch { /* Storage is optional. */ } }, []);
-  function chooseView(next: "board" | "list") { setView(next); try { localStorage.setItem(viewKey, next); } catch { /* Storage is optional. */ } }
-  function open(c: Customer, element: HTMLElement) {
-    const box = element.getBoundingClientRect();
-    trigger.current = element; setOrigin(`${box.top + box.height / 2}px`); setOpenId(c.businessId);
-  }
-
-  const search = query.trim().toLowerCase();
-  const shown = (customers ?? []).filter(c => (!status || c.status === status)
-    && (!search || [c.name, c.ownerName, c.ownerEmail].some(value => value?.toLowerCase().includes(search))));
-  const statuses = [...new Set((customers ?? []).map(c => c.status))];
-  const active = customers?.find(c => c.businessId === openId);
   const share = issued && <SetupLinkShare key={issued.link} link={issued.link} businessName={issued.businessName} ownerName={issued.ownerName} phone={issued.phone} note={emailLabels[issued.email]} />;
 
   return <>
-    {section !== "demo" && <SetupNotices config={config} practice={practice} />}
-    {section !== "demo" && !active && error && <p className="error-message" role="alert">{error}</p>}
+    {(section === "customers" || section === "new") && <SetupNotices config={config} practice={practice} />}
+    {section === "new" && error && <p className="error-message" role="alert">{error}</p>}
 
-    {/* The board and filters take their styles from the staff referral inbox, which are scoped to this id. */}
-    {section === "customers" && <section className="inbox-section" id="inbox" aria-labelledby="sales-section-title">
-      <Heading title="Customers" description={viewing ? "The customers this salesperson added, and where each one is in setup." : "Everyone you’ve added, and where each one is in setup."}
-        action={!viewing && <a className="primary sales-heading-action" href="#new"><MailPlus size={17} aria-hidden="true" />New customer</a>} />
-      <div className="v3-screen-panel v3-referral-panel">
-        <div className="staff-inbox-controls">
-          <label className="staff-inbox-search"><span className="sr-only">Search customers</span>
-            <input type="search" value={query} onChange={event => setQuery(event.target.value)} maxLength={120} placeholder="Search customers" /></label>
-          <select aria-label="Filter by status" value={status} onChange={event => setStatus(event.target.value)}>
-            <option value="">All statuses</option>{statuses.map(value => <option key={value} value={value}>{label(value)}</option>)}
-          </select>
-        </div>
-        <div className="v3-inbox-secondary">
-          <div className="staff-inbox-views bw-view-toggle" role="group" aria-label="Customer view">
-            {([["board", "Board"], ["list", "List"]] as const).map(([value, text]) => <button key={value} type="button" className="staff-inbox-text-button" aria-pressed={view === value} onClick={() => chooseView(value)}>{text}</button>)}
-          </div>
-          <button className="secondary v3-inbox-refresh" type="button" disabled={refreshing} onClick={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }}>{refreshing ? "Refreshing…" : "Refresh"}</button>
-        </div>
-        {!customers ? !error && <p className="empty" role="status">Loading customers…</p>
-          : !shown.length ? <p className="empty" role="status">{customers.length ? "No customers match." : viewing ? "They haven’t added any customers yet." : "No customers yet. Choose New customer to send your first setup link."}</p>
-          : view === "board" ? <div className="bw-board" role="group" aria-label="Customer board">{columns.map(column => {
-            const cards = shown.filter(c => columnOf(c.status) === column.id);
-            return <section key={column.id} className="bw-board-column" data-column={column.id} aria-labelledby={`sales-${column.id}`}>
-              <header className="bw-board-column-head"><h2 id={`sales-${column.id}`}><span className="bw-board-dot" aria-hidden="true" />{column.title}</h2>
-                <span className="bw-board-count"><span className="sr-only">Customers: </span>{cards.length}</span></header>
-              {cards.length ? <ul className="bw-board-list">{cards.map(c => <li key={c.businessId} className="bw-board-item">
-                <button type="button" className="bw-board-card" aria-haspopup="dialog" onClick={event => open(c, event.currentTarget)}>
-                  <span className="bw-board-card-top"><span className="bw-board-card-name">{title(c)}</span><StatusBadge status={c.status} /></span>
-                  <small className="bw-board-card-source">{[c.name === "Setup invitation" ? "" : c.ownerName || c.ownerEmail, plan(c)].filter(Boolean).join(" · ")}</small>
-                  <span className="bw-board-card-foot"><span className="bw-board-card-outreach">{column.id === "completed" ? <Check size={14} aria-hidden="true" /> : <Clock3 size={14} aria-hidden="true" />}{nextSteps[c.status] ?? `Added ${day(c.createdAt)}`}</span></span>
-                </button></li>)}</ul> : <p className="bw-board-empty">{column.empty}</p>}
-            </section>;
-          })}</div>
-          : <div className="staff-referral-table-wrap"><table className="staff-referral-table sales-table"><thead><tr><th scope="col">Customer</th><th scope="col">Contact</th><th scope="col">Plan</th><th scope="col">Status</th><th scope="col">Next step</th><th scope="col">Added</th></tr></thead><tbody>
-            {shown.map(c => <tr key={c.businessId} className="staff-referral-primary-row">
-              <th scope="row"><span className="staff-referral-name"><button type="button" className="staff-inline-detail-toggle" aria-haspopup="dialog" onClick={event => open(c, event.currentTarget)}>{title(c)}</button></span></th>
-              <td data-label="Contact">{c.ownerName && <>{c.ownerName}<br /></>}<small>{c.ownerEmail}</small></td>
-              <td data-label="Plan">{plan(c)}{c.discounted && c.priceLabel && <><br /><small>{c.priceLabel}</small></>}</td>
-              <td data-label="Status"><StatusBadge status={c.status} /></td>
-              <td data-label="Next step">{nextSteps[c.status]}</td>
-              <td data-label="Added">{day(c.createdAt)}</td>
-            </tr>)}
-          </tbody></table></div>}
-      </div>
-    </section>}
+    {section === "customers" && <SalesInbox title="Customers" description={viewing ? "The customers this salesperson added, and where each one is in setup." : "Everyone you’ve added, and where each one is in setup."}
+      action={!viewing && <a className="primary sales-heading-action" href="#new"><MailPlus size={17} aria-hidden="true" />New customer</a>}
+      noun="customers" items={customers} error={error} onLoad={load} id={c => c.businessId} status={c => c.status} statusLabel={label} text={c => [c.name, c.ownerName, c.ownerEmail]}
+      columns={columns} columnOf={c => columnOf(c.status)} empty={viewing ? "They haven’t added any customers yet." : "No customers yet. Choose New customer to send your first setup link."}
+      card={c => ({ name: title(c), badge: <StatusBadge status={c.status} />, source: [c.name === "Setup invitation" ? "" : c.ownerName || c.ownerEmail, plan(c)].filter(Boolean).join(" · "),
+        foot: <>{columnOf(c.status) === "completed" ? <Check size={14} aria-hidden="true" /> : <Clock3 size={14} aria-hidden="true" />}{nextSteps[c.status] ?? `Added ${day(c.createdAt)}`}</> })}
+      headers={["Customer", "Contact", "Plan", "Status", "Next step", "Added"]}
+      cells={c => [<>{c.ownerName && <>{c.ownerName}<br /></>}<small>{c.ownerEmail}</small></>, <>{plan(c)}{c.discounted && c.priceLabel && <><br /><small>{c.priceLabel}</small></>}</>, <StatusBadge key="s" status={c.status} />, nextSteps[c.status], day(c.createdAt)]}
+      panel={(c, onClose) => <CustomerPanel customer={c} busy={busy === c.businessId} error={error} viewOnly={Boolean(viewing)} onNewLink={sendEmail => void newLink(c, sendEmail)} onClose={onClose}>
+        {issued?.businessId === c.businessId && share}
+      </CustomerPanel>} />}
+
+    {section === "requests" && <SalesRequests viewOnly={Boolean(viewing)} />}
 
     {section === "new" && <section className="sales-new" aria-labelledby="sales-section-title">
-      <Heading title="New customer" description="Send a new customer their own setup link." />
+      <SalesHeading title="New customer" description="Send a new customer their own setup link." />
       {issued?.added && share}
       <div className="v3-screen-pair">
         <div className="v3-screen-panel"><SetupLinkForm config={config} busy={busy === "create"} disabled={Boolean(viewing)} onCreate={create} /></div>
@@ -171,7 +109,7 @@ function SalesSections({ section, practice, viewing, walkthrough }: { section: S
     </section>}
 
     {section === "demo" && <section aria-labelledby="sales-section-title">
-      <Heading title="Show a demo" description="Sample data only. You can click anything without breaking it." />
+      <SalesHeading title="Show a demo" description="Sample data only. You can click anything without breaking it." />
       <SalesDemoPanel />
       <div className="v3-walkthrough sales-video">
         <img src={walkthroughVideo.poster} alt="" width={1280} height={720} />
@@ -179,13 +117,6 @@ function SalesSections({ section, practice, viewing, walkthrough }: { section: S
         <div className="v3-walkthrough-actions"><button type="button" className="secondary" aria-haspopup="dialog" onClick={walkthrough}>Watch the video</button></div>
       </div>
     </section>}
-
-    {active && <div style={{ display: "contents", "--bw-detail-origin": origin } as CSSProperties}>
-      <CustomerPanel key={active.businessId} customer={active} busy={busy === active.businessId} error={error} viewOnly={Boolean(viewing)} onNewLink={sendEmail => void newLink(active, sendEmail)}
-        onClose={() => { setOpenId(""); trigger.current?.focus({ preventScroll: true }); trigger.current = null; }}>
-        {issued?.businessId === active.businessId && share}
-      </CustomerPanel>
-    </div>}
   </>;
 }
 

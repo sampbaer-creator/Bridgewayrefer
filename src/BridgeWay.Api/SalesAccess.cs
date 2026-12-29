@@ -12,8 +12,8 @@ public sealed record SalesAccessCreate(string? Email);
 public sealed record SalesAccessRedeem(string? Token);
 
 /// <summary>
-/// Limited access for people who sell BridgeWay. A salesperson can issue setup links and see the customers they
-/// added, and nothing else: no referrals, billing, cards or other workspaces. A platform admin grants access with a
+/// Limited access for people who sell BridgeWay. A salesperson can issue setup links, see the customers they
+/// added and work the website's walkthrough requests, and nothing else: no referrals, billing, cards or other workspaces. A platform admin grants access with a
 /// single-use link that binds the first matching sign-in, and can remove it at any time. They may offer any price an
 /// admin can; each customer keeps the salesperson and price, so a limit can be set from real numbers later.
 /// </summary>
