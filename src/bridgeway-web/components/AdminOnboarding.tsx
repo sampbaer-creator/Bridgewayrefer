@@ -34,17 +34,18 @@ const emailLabels: Record<string, string> = {
   skipped: "We didn’t email it. Copy the link and send it yourself.",
 };
 
-/** Setup links, for a platform admin or (with `sales`) a salesperson, who sees only the customers they added. */
-export default function AdminOnboarding({ sales = false, practice = false }: { sales?: boolean; practice?: boolean } = {}) {
+/** Setup links, for a platform admin or (with `sales`) a salesperson, who sees only the customers they added.
+ * With `viewing` (a sales access ID), a platform admin sees that salesperson's list and can't change anything. */
+export default function AdminOnboarding({ sales = false, practice = false, viewing }: { sales?: boolean; practice?: boolean; viewing?: string } = {}) {
   const [customers, setCustomers] = useState<Customer[] | null>(null), [config, setConfig] = useState<Config | null>(null);
   const [error, setError] = useState(""), [busy, setBusy] = useState(""), [issued, setIssued] = useState<Issued | null>(null)
   const [plan, setPlan] = useState("workspace"), [sendEmail, setSendEmail] = useState(true);
   const [price, setPrice] = useState(""), [months, setMonths] = useState("");
 
   const load = useCallback(async () => {
-    try { const result = await api<{ customers: Customer[]; config: Config }>("/api/admin/onboarding"); setCustomers(result.customers); setConfig(result.config); }
+    try { const result = await api<{ customers: Customer[]; config: Config }>("/api/admin/onboarding" + (viewing ? `?salesperson=${encodeURIComponent(viewing)}` : "")); setCustomers(result.customers); setConfig(result.config); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not load customers."); }
-  }, []);
+  }, [viewing]);
   useEffect(() => { void load(); }, [load]);
 
   async function create(event: FormEvent<HTMLFormElement>) {
@@ -89,7 +90,7 @@ export default function AdminOnboarding({ sales = false, practice = false }: { s
     {!practice && config?.testMode && <p className="notice" role="status"><strong>Stripe sandbox is enabled.</strong> Invitations and Checkout use test payments. No real money is collected. Use Stripe test card 4242 4242 4242 4242 with a future expiry and any three-digit CVC.</p>}
     {!sales && <MailboxSettings />}
     {!sales && <SalesPeople />}
-    <form className="admin-onboarding-form" onSubmit={create} aria-label="Create setup link">
+    <form className="admin-onboarding-form" onSubmit={create} aria-label="Create setup link"><fieldset className="admin-onboarding-fields" disabled={Boolean(viewing)}>
       <h3>New setup link</h3>
       <p className="muted">Only the email is required. Anything else you add is filled in for them.</p>
       <div className="admin-onboarding-grid">
@@ -111,7 +112,7 @@ export default function AdminOnboarding({ sales = false, practice = false }: { s
         <label className="admin-onboarding-check"><input name="sendEmail" type="checkbox" checked={sendEmail} onChange={e => setSendEmail(e.target.checked)} /> Email the link to them</label>
         <button className="admin-primary-action" disabled={busy === "create" || !ready}>{busy === "create" ? "Creating…" : sendEmail ? "Email setup link" : "Create setup link"}</button>
       </div>
-    </form>
+    </fieldset></form>
 
     {error && <p className="error-message" role="alert">{error}</p>}
     {issued && <SetupLinkShare key={issued.link} link={issued.link} businessName={issued.businessName} ownerName={issued.ownerName} phone={issued.phone} note={emailLabels[issued.email]} />}
@@ -132,11 +133,11 @@ export default function AdminOnboarding({ sales = false, practice = false }: { s
         <td data-label="New link">{c.plan === "corporate"
           ? <a className="secondary" href={`mailto:${c.ownerEmail}?subject=${encodeURIComponent("BridgeWay setup for " + c.name)}`}>Contact owner</a>
           : c.canIssueLink ? <span className="admin-onboarding-actions">
-            <button type="button" className="secondary" disabled={busy === c.businessId} onClick={() => void newLink(c, true)}>Email it</button>
-            <button type="button" className="secondary" disabled={busy === c.businessId} onClick={() => void newLink(c, false)}>Copy or text it</button>
+            <button type="button" className="secondary" disabled={Boolean(viewing) || busy === c.businessId} onClick={() => void newLink(c, true)}>Email it</button>
+            <button type="button" className="secondary" disabled={Boolean(viewing) || busy === c.businessId} onClick={() => void newLink(c, false)}>Copy or text it</button>
           </span> : <span className="muted">—</span>}</td>
       </tr>)}
-      {customers && !customers.length && <tr><td colSpan={7}>No customers yet. Send your first setup link above.</td></tr>}
+      {customers && !customers.length && <tr><td colSpan={7}>{viewing ? "They haven’t added any customers yet." : "No customers yet. Send your first setup link above."}</td></tr>}
       {!customers && !error && <tr><td colSpan={7}>Loading customers…</td></tr>}
     </tbody></table></div>
     {!!customers?.some(c => c.canIssueLink) && <p className="hint">A new link replaces the old one, so the old link stops working.</p>}

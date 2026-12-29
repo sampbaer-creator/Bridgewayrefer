@@ -91,6 +91,7 @@ export default function AccountMenu({ account, area, platformAdmin, role, worksp
         <p className="account-menu-heading">Switch to</p>
         {area === "staff" && platformAdmin && <a className="account-menu-item" href="/admin">Platform admin</a>}
         {area === "admin" && <a className="account-menu-item" href="/staff">Business dashboard</a>}
+        {area === "admin" && <a className="account-menu-item" href="/sales">Sales page</a>}
         {area === "staff" && others.map(w => <button key={w.businessId} type="button" className="account-menu-item" onClick={() => { setOpen(false); onSwitchWorkspace?.(w.businessId); }}>
           <span>{w.name}</span><small>{w.signupPending ? "Setup pending" : w.role}</small>
         </button>)}

@@ -283,10 +283,13 @@ public static class OnboardingEndpoints
         var admin = app.MapGroup("/api/admin/onboarding");
         admin.AddEndpointFilter((context, next) => SalesAccess.AllowSales(context, next, settings));
 
-        admin.MapGet("", async (HttpContext ctx, CosmosStore store, StripeBillingService stripe, CancellationToken ct) =>
+        // `salesperson` narrows the list to one salesperson's customers. Only a platform admin can use it.
+        admin.MapGet("", async (string? salesperson, HttpContext ctx, CosmosStore store, StripeBillingService stripe, CancellationToken ct) =>
         {
+            if (salesperson is not null && SalesAccess.Current(ctx) is not null) throw new ApiError(403, "Platform administrator access is required.");
+            var creator = salesperson is null ? null : await SalesAccess.CreatorOf(salesperson, store, ct);
             var now = DateTimeOffset.UtcNow;
-            var rows = (await store.AllBusinesses(ct)).Where(b => b.Value<bool?>("adminOnboarding") == true && b.Value<string>("deletedAt") is null && CanManage(ctx, b))
+            var rows = (await store.AllBusinesses(ct)).Where(b => b.Value<bool?>("adminOnboarding") == true && b.Value<string>("deletedAt") is null && CanManage(ctx, b) && (creator is null || b.Value<string>("createdBy") == creator))
                 .OrderByDescending(b => b.Value<string>("createdAt"), StringComparer.Ordinal).Select(b => Row(b, now, settings));
             return Results.Ok(new
             {

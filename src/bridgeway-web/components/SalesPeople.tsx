@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { CopyButton } from "./CopyButton";
 
-type Person = { id: string; email: string; state: "Pending" | "Active"; expiresAt: string };
+export type Person = { id: string; email: string; state: "Pending" | "Active"; expiresAt: string };
 
 /** Platform admin: who can send setup links without full admin access. */
 export default function SalesPeople() {
@@ -38,7 +38,7 @@ export default function SalesPeople() {
       <div><strong>{person.email}</strong><small>{person.state === "Active" ? "Active" : `Link not used yet, expires ${new Date(person.expiresAt).toLocaleDateString()}`}</small></div>
       <div className="admin-onboarding-actions">{removing === person.id
         ? <><button type="button" className="secondary" disabled={busy} onClick={() => void remove(person.id)}>Confirm remove</button><button type="button" className="secondary" onClick={() => setRemoving("")}>Cancel</button></>
-        : <button type="button" className="secondary" onClick={() => setRemoving(person.id)}>Remove</button>}</div>
+        : <>{person.state === "Active" && <a className="secondary" href={`/sales?view=${encodeURIComponent(person.id)}`}>View sales page</a>}<button type="button" className="secondary" onClick={() => setRemoving(person.id)}>Remove</button></>}</div>
     </div>)}
     <form onSubmit={invite} aria-label="Add a salesperson">
       <div className="admin-onboarding-grid">

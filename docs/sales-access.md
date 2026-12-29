@@ -8,3 +8,4 @@ Admin > Setup links > **Sales access** lets a salesperson send setup links witho
 - **Not included:** referrals, billing, cards, other customers, and the rest of `/api/admin`.
 - **Price:** any price from $0 up to the normal price, on either plan. There is no lower limit yet. Each customer records the salesperson and price, so a limit can be chosen from real numbers later.
 - **Remove:** choose **Remove**. Their next request is refused. Links they already sent keep working.
+- **Look as an admin:** choose **View sales page** beside an active salesperson, or **Sales page** in the admin account menu. It shows that salesperson's page and customers, view only.

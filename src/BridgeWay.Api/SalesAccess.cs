@@ -41,6 +41,16 @@ public static class SalesAccess
     /// <summary>The signed-in salesperson's access for this request, or null for a platform admin.</summary>
     public static JObject? Current(HttpContext ctx) => ctx.Items[ItemKey] as JObject;
 
+    /// <summary>What a salesperson's customers record as <c>createdBy</c>, for a platform admin viewing that salesperson's page.</summary>
+    public static async Task<string> CreatorOf(string id, CosmosStore store, CancellationToken ct)
+    {
+        if (!Regex.IsMatch(id, @"\Asales-access-[0-9a-f]{64}\z")) throw new ApiError(404, "Sales access not found.");
+        store.UseBusiness(CosmosStore.PlatformPartition);
+        var access = await store.Read(id, ct);
+        if (access?.Value<string>("type") != "sales-access" || access.Value<string>("state") != "Active") throw new ApiError(404, "Sales access not found.");
+        return "sales:" + access.Value<string>("oid");
+    }
+
     static async Task<JObject?> Find(ClaimsPrincipal user, CosmosStore store, Settings settings, CancellationToken ct)
     {
         var tenant = user.FindFirstValue("tid"); var oid = user.FindFirstValue("oid");
@@ -124,8 +134,10 @@ public static class SalesAccess
         app.MapGet("/api/sales/session", async (HttpContext ctx, CosmosStore store, CancellationToken ct) =>
         {
             if (ctx.User.Identity?.IsAuthenticated != true) throw new ApiError(401, "Please sign in.");
-            var access = await Find(ctx.User, store, settings, ct) ?? throw new ApiError(403, "This account does not have sales access. Ask BridgeWay for a link.");
-            return Results.Ok(new { email = access.Value<string>("email") });
+            var access = await Find(ctx.User, store, settings, ct); var admin = settings.IsPlatformAdmin(ctx.User);
+            if (access is null && !admin) throw new ApiError(403, "This account does not have sales access. Ask BridgeWay for a link.");
+            // A platform admin may look at a salesperson's page without being one.
+            return Results.Ok(new { email = access?.Value<string>("email") ?? ctx.User.FindFirstValue("email") ?? ctx.User.FindFirstValue("preferred_username") ?? "", salesperson = access is not null, admin });
         });
 
         app.MapPost("/api/sales/accept", async (SalesAccessRedeem data, HttpContext ctx, CosmosStore store, CancellationToken ct) =>
