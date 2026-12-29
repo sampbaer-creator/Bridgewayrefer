@@ -165,7 +165,7 @@ public static class OnboardingEndpoints
     static string Actor(HttpContext ctx) => (SalesAccess.Current(ctx) is null ? "platform:" : "sales:") + (ctx.User.FindFirstValue("oid") ?? "unknown");
 
     /// <summary>A platform admin manages every customer; a salesperson only the ones they added.</summary>
-    static bool CanManage(HttpContext ctx, JObject business) => SalesAccess.Current(ctx) is null || business.Value<string>("createdBy") == Actor(ctx);
+    static bool CanManage(HttpContext ctx, JObject business) => SalesAccess.CanManage(SalesAccess.Current(ctx), Actor(ctx), business);
 
     static string PlanLabel(string plan) => plan switch { BillingPlans.ManagedCalling => "Managed Calling", OnboardingRules.Corporate => "Corporate/Custom", _ => "Referral Workspace" };
 
@@ -287,9 +287,9 @@ public static class OnboardingEndpoints
         admin.MapGet("", async (string? salesperson, HttpContext ctx, CosmosStore store, StripeBillingService stripe, CancellationToken ct) =>
         {
             if (salesperson is not null && SalesAccess.Current(ctx) is not null) throw new ApiError(403, "Platform administrator access is required.");
-            var creator = salesperson is null ? null : await SalesAccess.CreatorOf(salesperson, store, ct);
+            var creator = SalesAccess.Current(ctx) is not null ? Actor(ctx) : salesperson is null ? null : await SalesAccess.CreatorOf(salesperson, store, ct);
             var now = DateTimeOffset.UtcNow;
-            var rows = (await store.AllBusinesses(ct)).Where(b => b.Value<bool?>("adminOnboarding") == true && b.Value<string>("deletedAt") is null && CanManage(ctx, b) && (creator is null || b.Value<string>("createdBy") == creator))
+            var rows = (creator is null ? await store.AllBusinesses(ct) : await store.BusinessesCreatedBy(creator, ct)).Where(b => b.Value<bool?>("adminOnboarding") == true && b.Value<string>("deletedAt") is null && CanManage(ctx, b))
                 .OrderByDescending(b => b.Value<string>("createdAt"), StringComparer.Ordinal).Select(b => Row(b, now, settings));
             return Results.Ok(new
             {

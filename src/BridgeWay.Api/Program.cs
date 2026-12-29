@@ -101,9 +101,10 @@ var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.Authe
     options.Cookie.SameSite = SameSiteMode.Lax; options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     // Idle timeout of one hour that renews while staff are active, capped at 12 hours from sign-in.
     options.ExpireTimeSpan = TimeSpan.FromHours(1); options.SlidingExpiration = true;
+    options.Events.OnSigningIn = ctx => { SessionLimit.Start(ctx.Properties, ctx.Options.TimeProvider!.GetUtcNow()); return Task.CompletedTask; };
     options.Events.OnValidatePrincipal = ctx =>
     {
-        if (ctx.Properties.IssuedUtc is { } issued && DateTimeOffset.UtcNow - issued > TimeSpan.FromHours(12)) ctx.RejectPrincipal();
+        if (SessionLimit.IsOver(ctx.Properties, ctx.Options.TimeProvider!.GetUtcNow())) ctx.RejectPrincipal();
         return Task.CompletedTask;
     };
     options.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };

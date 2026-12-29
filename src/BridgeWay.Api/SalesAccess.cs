@@ -41,6 +41,10 @@ public static class SalesAccess
     /// <summary>The signed-in salesperson's access for this request, or null for a platform admin.</summary>
     public static JObject? Current(HttpContext ctx) => ctx.Items[ItemKey] as JObject;
 
+    /// <summary>A platform admin (no sales access) manages every customer; a salesperson only the ones they added.</summary>
+    public static bool CanManage(JObject? access, string actor, JObject business) =>
+        access is null || business.Value<string>("createdBy") == actor;
+
     /// <summary>What a salesperson's customers record as <c>createdBy</c>, for a platform admin viewing that salesperson's page.</summary>
     public static async Task<string> CreatorOf(string id, CosmosStore store, CancellationToken ct)
     {

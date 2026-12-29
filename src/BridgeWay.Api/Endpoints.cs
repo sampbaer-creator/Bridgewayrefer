@@ -33,7 +33,6 @@ public static class Endpoints
         referral.Value<string>("type") == "referral" && referral.Value<bool?>("isTest") != true &&
         (referral.Value<string>("cardId") ?? referral.Value<string>("doctorCode")) == code;
 
-    static string Address(HttpContext context) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(context.Connection.RemoteIpAddress?.ToString() ?? "unknown")));
     static void RequireAdmin(HttpContext ctx)
     {
         if (ctx.RequestServices.GetRequiredService<BusinessContext>().Role != "Admin") throw new ApiError(403, "Administrator access is required.");
@@ -77,7 +76,7 @@ public static class Endpoints
             if (await store.Read(id, ct) is not null) return Results.Accepted(value: new { ok = true });
             // Fail closed on storage errors for this public email endpoint: limits survive replica restarts.
             var recipientKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(email.ToLowerInvariant())));
-            if (!await store.Allow("demo-request-" + Address(ctx), 5, ct) ||
+            if (!await store.Allow("demo-request-" + VisitorAddress.Key(ctx), 5, ct) ||
                 !await store.Allow("demo-recipient-" + recipientKey, 2, ct) ||
                 !await store.Allow("demo-request-global", 60, ct))
                 throw new ApiError(429, "Please wait before trying again.");
@@ -144,7 +143,7 @@ public static class Endpoints
             if (card?.Value<bool>("active") != true) throw new ApiError(400, "This referral link is unavailable.");
             var business = await store.Business(store.BusinessId, ct);
             if (!BusinessRules.AcceptsReferrals(settings, business)) throw new ApiError(503, "Online requests are not open yet.");
-            if (!await context.RequestServices.GetRequiredService<PublicRateLimiter>().Allow(store, "submit-" + Address(context) + "-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code ?? ""))), 30, ct))
+            if (!await context.RequestServices.GetRequiredService<PublicRateLimiter>().Allow(store, "submit-" + VisitorAddress.Key(context) + "-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code ?? ""))), 30, ct))
             {
                 var retrySeconds = 3600 - DateTimeOffset.UtcNow.ToUnixTimeSeconds() % 3600;
                 context.Response.Headers.RetryAfter = retrySeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -180,7 +179,7 @@ public static class Endpoints
             if (business?.Value<string>("deletedAt") is not null) throw new ApiError(404, "Not found.");
             var id = "open-" + eventId;
             if (await store.Read(id, ct) is not null) return Results.Ok(new { ok = true });
-            if (!await context.RequestServices.GetRequiredService<PublicRateLimiter>().Allow(store, "opens-" + Address(context), 300, ct)) throw new ApiError(429, "Please wait before trying again.");
+            if (!await context.RequestServices.GetRequiredService<PublicRateLimiter>().Allow(store, "opens-" + VisitorAddress.Key(context), 300, ct)) throw new ApiError(429, "Please wait before trying again.");
             var doc = store.Document("link-open", id); doc["doctorCode"] = data.Code; doc["doctorName"] = card.Value<string>("resolvedPartnerName") ?? card.Value<string>("partnerName") ?? card.Value<string>("officeName"); doc["partnerId"] = card.Value<string>("partnerId"); doc["partnerName"] = card.Value<string>("resolvedPartnerName") ?? card.Value<string>("partnerName") ?? card.Value<string>("officeName"); doc["officeId"] = card.Value<string>("officeId");
             try { await store.Create(doc, ct); } catch (CosmosException e) when (e.StatusCode == HttpStatusCode.Conflict) { }
             return Results.Json(new { ok = true }, statusCode: 201);

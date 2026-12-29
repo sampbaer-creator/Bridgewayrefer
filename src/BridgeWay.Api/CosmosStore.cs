@@ -133,6 +133,9 @@ public sealed class CosmosStore(CosmosClient client, IConfiguration config, Sett
     }
     public Task<List<JObject>> AllBusinesses(CancellationToken ct = default) => Collect(Operations,
         new QueryDefinition("SELECT * FROM c WHERE c.type = 'business' AND c.id = 'business' AND NOT IS_DEFINED(c.deletedAt)"), null, 5000, ct);
+    /// <summary>The customers one salesperson added, without loading anyone else's.</summary>
+    public Task<List<JObject>> BusinessesCreatedBy(string creator, CancellationToken ct = default) => Collect(Operations,
+        new QueryDefinition("SELECT * FROM c WHERE c.type = 'business' AND c.id = 'business' AND NOT IS_DEFINED(c.deletedAt) AND c.createdBy = @creator").WithParameter("@creator", creator), null, 5000, ct);
     public async Task<Dictionary<(string Business, string Type), long>> CountsByBusiness(CancellationToken ct = default)
     {
         var rows = await Collect(Operations, new QueryDefinition("SELECT c.businessId, c.type, COUNT(1) AS n FROM c WHERE (c.type = 'referral' AND (NOT IS_DEFINED(c.isTest) OR c.isTest = false)) OR c.type = 'link-open' GROUP BY c.businessId, c.type"), null, null, ct);

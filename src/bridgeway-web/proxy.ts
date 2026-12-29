@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { apiOrigin } from "./lib/api-origin";
+import { VISITOR_HEADER, visitorAddress } from "./lib/visitor-address";
 import { getLocalPreviewResponse, handleLocalPreviewWrite, type LocalPreviewRole } from "./lib/local-preview";
 
 const LOCAL_PREVIEW_COOKIE = "bridgeway_local_preview";
@@ -74,7 +75,11 @@ export async function proxy(request: NextRequest) {
   const upstream = new URL(apiOrigin());
   upstream.pathname = pathname;
   upstream.search = request.nextUrl.search;
-  return NextResponse.rewrite(upstream);
+  // The API trusts this header, so always replace whatever the browser sent.
+  const headers = new Headers(request.headers), visitor = visitorAddress(request.headers);
+  headers.delete(VISITOR_HEADER);
+  if (visitor) headers.set(VISITOR_HEADER, visitor);
+  return NextResponse.rewrite(upstream, { request: { headers } });
 }
 
 export const config = {
