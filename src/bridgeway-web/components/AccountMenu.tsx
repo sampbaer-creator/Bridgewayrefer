@@ -8,8 +8,9 @@ import type { Business } from "../lib/api";
 import { motionPreset } from "../lib/motion";
 
 type Props = {
-  account: Account | null;
-  area: "admin" | "staff";
+  /** The sales page only knows the email. */
+  account: Pick<Account, "email"> & Partial<Account> | null;
+  area: "admin" | "staff" | "sales";
   platformAdmin: boolean;
   role?: string;
   workspaces?: Business[];
@@ -72,7 +73,7 @@ export default function AccountMenu({ account, area, platformAdmin, role, worksp
       <span className="account-avatar" aria-hidden="true">{initials(account)}</span>
       <span className="account-menu-text">
         <strong>{label}</strong>
-        <small>{area === "admin" ? "Platform admin" : role || "Signed in"}</small>
+        <small>{area === "admin" ? "Platform admin" : area === "sales" ? "Sales" : role || "Signed in"}</small>
       </span>
       <span className="sr-only">, account menu</span>
       <svg className="account-menu-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
@@ -83,13 +84,13 @@ export default function AccountMenu({ account, area, platformAdmin, role, worksp
         <div>
           {account.name && <strong>{account.name}</strong>}
           <span>{account.email || "Email not shared by sign-in"}</span>
-          <span className="account-provider">Signed in with {account.provider}</span>
+          {account.provider && <span className="account-provider">Signed in with {account.provider}</span>}
         </div>
       </div>
       {(area === "staff" && role) && <p className="account-menu-role">Workspace role: <strong>{role}</strong></p>}
       {(others.length > 0 || platformAdmin || area === "admin") && <div className="account-menu-section" role="group" aria-label="Switch to">
         <p className="account-menu-heading">Switch to</p>
-        {area === "staff" && platformAdmin && <a className="account-menu-item" href="/admin">Platform admin</a>}
+        {area !== "admin" && platformAdmin && <a className="account-menu-item" href="/admin">Platform admin</a>}
         {area === "admin" && <a className="account-menu-item" href="/staff">Business dashboard</a>}
         {area === "admin" && <a className="account-menu-item" href="/sales">Sales page</a>}
         {area === "staff" && others.map(w => <button key={w.businessId} type="button" className="account-menu-item" onClick={() => { setOpen(false); onSwitchWorkspace?.(w.businessId); }}>
@@ -100,9 +101,6 @@ export default function AccountMenu({ account, area, platformAdmin, role, worksp
         {actions.map(action => <button key={action.label} type="button" className="account-menu-item"
           onClick={() => { setOpen(false); action.onSelect(); button.current?.focus(); }}>{action.label}</button>)}
       </div>}
-      <div className="account-menu-section" role="group" aria-label="Display">
-        <p className="account-menu-heading">Display</p>
-      </div>
       <div className="account-menu-section">
         <a className="account-menu-item" href="/contact">Help and support</a>
         <motion.button
