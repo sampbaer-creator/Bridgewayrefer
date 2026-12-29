@@ -1,7 +1,7 @@
 import { inDemo } from "./demo";
 
 /** The visitor's NFC card design, kept in this tab only (sessionStorage) so the demo dashboard can show it. */
-export const DEMO_CARD_KEY = "bridgeway.demo-card";
+const DEMO_CARD_KEY = "bridgeway.demo-card";
 export type DemoCard = { name: string; material: string; logo: string | null };
 export const DEFAULT_DEMO_CARD: DemoCard = { name: "Juniper Dental Studio", material: "wood", logo: null };
 

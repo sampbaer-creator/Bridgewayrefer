@@ -1,11 +1,12 @@
 # BridgeWay release instructions
 
-Treat "deploy", "publish", "make it live", and "push to production" as requests to execute the existing production release workflow. Use [the release runbook](docs/runbooks/release.md) and [the staging runbook](docs/runbooks/staging.md).
+Merging to `main` deploys to production automatically. There is no staging site and no approval step, so treat every merge as a release. See [the release runbook](docs/runbooks/release.md).
 
-1. Commit the approved changes, push the release branch, and run the required GitHub verification on its pull request.
-2. Merge through the protected pull request once the required checks succeed. Verify the merged commit and resolve the immutable API and web image digests for that commit.
-3. Run `deploy-staging.yml` on `main` for those digests. Complete the required sandbox checks and record the successful run ID, commit, and digest pair.
-4. Run `deploy-production.yml` on `main` with that staging run and digest pair. The repository owner manually approves the production environment job.
-5. Verify the live website and API health. Use the runbook rollback procedure on a failed promotion. Report the deployed commit and production status.
+1. Push a branch and open a pull request. Wait for the required **Verification gate**.
+2. Before merging, check that no other production deploy is running. Merge one pull request at a time and let its deploy finish before the next: a newer commit on `main` stops an older deploy that has not started its rollout.
+3. Watch the **Deploy production** run. Then check the live site, `/health/cosmos`, and that each app has one active revision with 100% of traffic.
+4. If the live site is unhealthy, use the rollback steps in the runbook. Report the deployed commit and result.
 
-Reuse the separate GitHub environment OIDC identities, Azure resources, and secure provider configuration. Resolve ordinary failures within the authorized release scope. Ask for intervention only when authentication, consent, credentials, additional spending, or a mandatory approval actually blocks progress. Use test-only integrations and synthetic data in staging. Keep security gates, production data, existing NFC links, and rollback capability in place.
+- Do not change production settings in the Azure portal without updating `infra/production-baseline.json` in a pull request. The deploy and the infrastructure watch fail when they differ.
+- Keep the security checks, production data, existing NFC links and rollback ability in place.
+- Ask before spending more, changing access, or deleting data or secrets.

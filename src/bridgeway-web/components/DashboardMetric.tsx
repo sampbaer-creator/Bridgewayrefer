@@ -29,7 +29,7 @@ export function DashboardMetric({ label, value, primary, icon: Icon, tone = "blu
 }
 
 /** A small trend line. Decorative: the number and the change beside it carry the meaning. */
-export function Sparkline({ values }: { values: number[] }) {
+function Sparkline({ values }: { values: number[] }) {
   const max = Math.max(...values, 1);
   const points = values.map((value, index) => [index / (values.length - 1) * 240, 38 - value / max * 34] as const);
   const line = points.map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`).join(" ");

@@ -29,12 +29,12 @@ export const crmSourceLabels: Record<string, string> = { manual: "Added by hand"
 export const COOL_DOWN_DAYS = 14;
 
 const freeMail = new Set(["gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com", "live.com", "msn.com", "icloud.com", "me.com", "mac.com", "aol.com", "proton.me", "protonmail.com", "gmx.com", "mail.com", "comcast.net", "att.net", "verizon.net"]);
-export function phoneKey(phone?: string) {
+function phoneKey(phone?: string) {
   let digits = (phone ?? "").replace(/\D/g, "");
   if (digits.length === 11 && digits.startsWith("1")) digits = digits.slice(1);
   return digits.length >= 7 ? digits : "";
 }
-export function domainKey(website?: string, email?: string) {
+function domainKey(website?: string, email?: string) {
   let host = "";
   if (website?.trim()) { try { host = new URL(website.includes("://") ? website.trim() : "https://" + website.trim()).hostname.toLowerCase(); } catch { host = ""; } }
   else if (email?.includes("@")) host = email.trim().toLowerCase().split("@")[1];

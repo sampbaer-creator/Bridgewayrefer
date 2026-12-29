@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useReducedMotionPreference } from "./reduced-motion";
 
-export const sectionExitMs = 150;
+const sectionExitMs = 150;
 
 /**
  * Lets the section on screen blur out before the next one mounts.

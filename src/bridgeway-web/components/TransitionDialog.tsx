@@ -4,7 +4,7 @@ import { captureReturnFocus, returnFocus } from "../lib/navigation";
 import type { ContactKind, ContactOutcome } from "../lib/api";
 
 /** What a board move or a detail-panel action asks for before it saves, like a Jira transition screen. */
-export type TransitionRequest =
+type TransitionRequest =
   | { mode: "outreach"; name: string; moving?: boolean }
   | { mode: "note"; name: string }
   | { mode: "resolve"; name: string }

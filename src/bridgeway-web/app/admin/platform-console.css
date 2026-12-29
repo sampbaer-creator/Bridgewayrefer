@@ -424,7 +424,7 @@ main.admin-console.phase-one.platform-rail-collapsed { --platform-rail: 76px; }
 @media (prefers-reduced-motion: no-preference) {
   .platform-v3 .admin-workspace-detail > section,
   .platform-v3 .admin-workspace-detail .admin-settings-grid,
-  .platform-v3 :is(#admin-requests, .admin-signup-links) { animation: platform-arrive var(--phase-fade) var(--phase-ease-out); }
+  .platform-v3 #admin-requests { animation: platform-arrive var(--phase-fade) var(--phase-ease-out); }
 }
 
 .platform-v3 .admin-workspace-content :is(button.primary, button.admin-primary-action):not(:disabled) {
