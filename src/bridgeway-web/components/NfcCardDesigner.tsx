@@ -16,7 +16,7 @@ const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
  * in sessionStorage so the product tour and demo dashboard can show it. Nothing is uploaded,
  * and only the material choice (never the name or the logo) is counted in analytics.
  */
-export default function NfcCardDesigner() {
+export default function NfcCardDesigner({ onChange }: { onChange?: (card: DemoCard) => void } = {}) {
   const [card, setCard] = useState<DemoCard>(DEFAULT_DEMO_CARD);
   const [side, setSide] = useState<"front" | "back">("front");
   const [error, setError] = useState("");
@@ -25,7 +25,7 @@ export default function NfcCardDesigner() {
   const material = materialById(card.material);
 
   useEffect(() => { setCard(readDemoCard()); setLoaded(true); }, []);
-  useEffect(() => { if (loaded) writeDemoCard(card); }, [card, loaded]);
+  useEffect(() => { if (loaded) { writeDemoCard(card); onChange?.(card); } }, [card, loaded, onChange]);
 
   const chooseMaterial = (id: CardMaterial["id"]) => {
     setCard(value => ({ ...value, material: id }));

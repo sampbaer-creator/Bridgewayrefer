@@ -1,11 +1,13 @@
 import type { Referral, ReferralActivity, ReferralHistory, Report } from "./api";
-import { readDemoCard } from "./demo-card";
-import { DEMO_PATH } from "./demo";
+import { addDemoSubmission, readDemoCard, readDemoSubmissions, writeDemoCard, type DemoSubmission } from "./demo-card";
+import { DEMO_CARD_PATH, DEMO_PATH, DEMO_REQUEST_SENT, DEMO_SETUP_PATH } from "./demo";
 import { isOverdue } from "./follow-up";
 
 /**
- * Answers the staff dashboard's API calls from memory on /demo, so visitors use the real dashboard with
- * sample data. Nothing is sent to the server, and a refresh starts over. Every name here is fictional.
+ * Answers API calls from memory on every /demo page, so visitors use the real dashboard, referral form, sales page and
+ * setup page with sample data. Nothing is sent to the server, and a refresh starts over. Requests sent from a sample
+ * card are the exception: lib/demo-card.ts keeps them on this device so the dashboard can show them. Every name here
+ * is fictional.
  */
 
 const DAY = 86400000, HOUR = 3600000;
@@ -99,6 +101,22 @@ for (let received = 9.5; received < 185; received += 1.2 + random() * (1 + recei
     outreach: [pick(["call", "text", "email"]), closed ? "no_answer" : "reached", resolved + taken * .6, closed ? "No reply after three tries." : "Picked a visit time."],
     reason: closed ? pick(["No response", "Chose another provider"]) : undefined,
   });
+}
+
+/** Requests sent from a sample card, including ones sent from another tab since the last call. */
+function addSubmissions() {
+  for (const s of readDemoSubmissions()) {
+    const id = "ref-" + s.id;
+    if (referrals.some(r => r.id === id)) continue;
+    const card = cards.find(c => c.id === s.cardId) ?? cards[0];
+    activity[id] = []; history[id] = [];
+    referrals.unshift({
+      id, name: `${s.firstName} ${s.lastName}`, firstName: s.firstName, lastName: s.lastName, email: s.email, phone: s.phone, notes: s.notes, serviceType: s.serviceType,
+      doctorCode: card.id, doctorName: card.officeName, cardId: card.id, partnerId: card.partnerId, partnerName: card.partnerName, officeId: card.officeId,
+      status: "New", createdAt: s.createdAt, updatedAt: s.createdAt, nextAction: "", nextActionAt: null, resolvedAt: null, closeReason: null,
+      lastOutreachAt: null, lastOutreachKind: null, lastOutreachOutcome: null, lastReachedAt: null, etag: tag(),
+    });
+  }
 }
 
 const done = (status: string) => ["Completed", "Won", "Closed"].includes(status);
@@ -210,6 +228,10 @@ function writeReferral(r: Referral, action: string, body: Record<string, unknown
 }
 
 function route(method: string, url: URL, body: Record<string, unknown>): Result {
+  if (url.pathname.startsWith("/api/admin/onboarding")) return salesRoute(method, decodeURIComponent(url.pathname.split("/")[4] ?? ""), body);
+  if (url.pathname.startsWith("/api/onboarding/")) return setupRoute(url.pathname.split("/")[3], body);
+  if (url.pathname === "/api/referrals") return sendRequest(body);
+  if (url.pathname === "/api/link-opens") return ok();
   const path = url.pathname.replace(/^\/api\/staff\//, ""), [area, rawId = "", action = ""] = path.split("/"), id = decodeURIComponent(rawId);
   const read = method === "GET";
   switch (area) {
@@ -227,10 +249,10 @@ function route(method: string, url: URL, body: Record<string, unknown>): Result 
       return ok({ partners });
     case "cards": {
       if (action === "preview") {
-        const card = cards.find(c => c.id === id);
-        return ok({ officeName: card?.officeName, partnerName: card?.partnerName, businessName: profile.name, welcomeText: profile.welcomeText, phone: profile.phone, logoUrl: profile.logoUrl, accepting: true });
+        const card = cards.find(c => c.id === id) ?? cards[0];
+        return ok({ officeName: card.officeName, partnerName: card.partnerName, businessName: profile.name, welcomeText: profile.welcomeText, phone: profile.phone, logoUrl: profile.logoUrl, accepting: true });
       }
-      return ok({ cards: cards.map(card => ({ ...card, url: `${window.location.origin}${DEMO_PATH}?card=${card.id}` })) });
+      return ok({ cards: cards.map(card => ({ ...card, url: `${window.location.origin}${DEMO_CARD_PATH}?card=${card.id}` })) });
     }
     case "members":
       if (!read) members = members.filter(m => m.id !== id);
@@ -261,9 +283,72 @@ function route(method: string, url: URL, body: Record<string, unknown>): Result 
   }
 }
 
+/** The sales page and the customer setup page. */
+type Customer = { businessId: string; name: string; ownerName?: string; ownerEmail: string; plan: string; status: string; createdAt: string; linkExpiresAt?: string; ownerSignedIn: boolean; canIssueLink: boolean; discounted?: boolean; priceLabel?: string; readyToEngrave?: boolean; cardRequest?: { material: string; quantity: number; partners?: string[] } };
+const LIST_PRICES: Record<string, number> = { workspace: 50, "managed-calling": 400 };
+function priceLabel(plan: string, price: number, months: number | null) {
+  const list = LIST_PRICES[plan] ?? LIST_PRICES.workspace, amount = price === 0 ? "Free" : `$${price}/month`;
+  if (price === list) return amount;
+  return months ? `${amount} for the first ${months} months, then $${list}/month` : amount;
+}
+const customers: Customer[] = [
+  { businessId: "demo-customer-1", name: "Lakeside Orthodontics", ownerName: "Hannah Osei", ownerEmail: "hannah@example.invalid", plan: "workspace", status: "Link opened", createdAt: daysAgo(1), linkExpiresAt: daysAgo(-13), ownerSignedIn: false, canIssueLink: true },
+  { businessId: "demo-customer-2", name: "Pine Street Dental", ownerName: "Marco Silva", ownerEmail: "marco@example.invalid", plan: "workspace", status: "Awaiting payment", createdAt: daysAgo(3), linkExpiresAt: daysAgo(-11), ownerSignedIn: true, canIssueLink: true, cardRequest: { material: "wood", quantity: 6, partners: ["Canyon Family Dental", "Ridgeview Pediatrics"] } },
+  { businessId: "demo-customer-3", name: "Summit Heating & Air", ownerName: "Grace Liu", ownerEmail: "grace@example.invalid", plan: "managed-calling", status: "Link expired", createdAt: daysAgo(18), linkExpiresAt: daysAgo(4), ownerSignedIn: false, canIssueLink: true },
+  { businessId: "demo-customer-4", name: "Willow Family Clinic", ownerName: "Ben Adeyemi", ownerEmail: "ben@example.invalid", plan: "workspace", status: "Owner account connected", createdAt: daysAgo(26), ownerSignedIn: true, canIssueLink: false, readyToEngrave: true, cardRequest: { material: "metal", quantity: 10, partners: ["Harbor Chiropractic"] } },
+];
+/** The sample link carries what the salesperson typed after the #, which browsers do not send to the server. */
+function setupLink(details: Record<string, string | undefined>) {
+  const known = Object.entries(details).filter((entry): entry is [string, string] => !!entry[1]);
+  return `${window.location.origin}${DEMO_SETUP_PATH}#${new URLSearchParams(known)}`;
+}
+function salesRoute(method: string, id: string, body: Record<string, unknown>): Result {
+  if (method === "GET") return ok({ customers, config: { listPrices: { workspace: LIST_PRICES.workspace, managedCalling: LIST_PRICES["managed-calling"] }, stripe: true, managedCalling: true, email: true, identity: true } });
+  if (id) {
+    const customer = customers.find(c => c.businessId === id);
+    if (!customer) return fail("Customer not found.", 404);
+    customer.status = "Waiting to start"; customer.linkExpiresAt = daysAgo(-14);
+    return ok({ businessId: id, email: "demo", link: setupLink({ business: customer.name, owner: customer.ownerName, plan: customer.plan, price: customer.priceLabel }) });
+  }
+  const text = (key: string) => String(body[key] ?? "").trim() || undefined;
+  const plan = text("plan") ?? "workspace", discounted = typeof body.monthlyPriceUsd === "number";
+  const label = priceLabel(plan, discounted ? body.monthlyPriceUsd as number : LIST_PRICES[plan], typeof body.discountMonths === "number" ? body.discountMonths : null);
+  const businessId = tag();
+  customers.unshift({ businessId, name: text("businessName") ?? "Setup invitation", ownerName: text("ownerName"), ownerEmail: text("ownerEmail") ?? "", plan, status: "Waiting to start", createdAt: iso(Date.now()), linkExpiresAt: daysAgo(-14), ownerSignedIn: false, canIssueLink: true, discounted, priceLabel: label });
+  return ok({ businessId, email: "demo", link: setupLink({ business: text("businessName"), owner: text("ownerName"), industry: text("industry"), plan, price: label }) });
+}
+
+let setupSignedIn = false, setupDone = false;
+function setupRoute(action: string, body: Record<string, unknown>): Result {
+  const shared = new URLSearchParams(window.location.hash.slice(1)), get = (key: string) => shared.get(key)?.slice(0, 120) || undefined;
+  const plan = get("plan") === "managed-calling" ? "managed-calling" : "workspace";
+  const label = get("price") ?? priceLabel(plan, LIST_PRICES[plan], null), free = label === "Free", businessName = get("business") ?? readDemoCard().name;
+  if (action === "invite") return ok({ state: "ready", businessName, plan, priceLabel: label, free });
+  if (action === "demo-sign-in") { setupSignedIn = true; return ok(); }
+  if (action === "demo-sign-out") { setupSignedIn = false; return ok(); }
+  if (!setupSignedIn) return fail("Please sign in.", 401);
+  if (action === "checkout") {
+    const details = body.details as { businessName?: string; material?: string } | undefined;
+    if (details?.businessName) writeDemoCard({ ...readDemoCard(), name: details.businessName.slice(0, 40), material: details.material ?? "wood" });
+    setupDone = true;
+    return ok({ active: true });
+  }
+  return ok({ businessName, ownerName: get("owner") ?? ME, industry: get("industry") ?? "healthcare", signedInAs: "you@example.invalid", plan, priceLabel: label, free, status: setupDone ? "active" : "awaiting_payment", paymentConfirmed: false });
+}
+
+/** The referral form a sample card opens. The event tells the page to show the next step. */
+function sendRequest(body: Record<string, unknown>): Result {
+  const text = (key: string) => String(body[key] ?? "").trim();
+  const submission: DemoSubmission = { id: text("submissionId"), cardId: text("code"), createdAt: iso(Date.now()), firstName: text("firstName"), lastName: text("lastName"), email: text("email"), phone: text("phone"), serviceType: text("serviceType"), notes: text("notes") };
+  addDemoSubmission(submission);
+  window.dispatchEvent(new Event(DEMO_REQUEST_SENT));
+  return ok();
+}
+
 try { localStorage.removeItem(`bridgeway:referral-read:${WORKSPACE}`); } catch { /* Storage is optional. */ }
 
 export function demoResponse(path: string, options: RequestInit): Result {
+  addSubmissions();
   const body = typeof options.body === "string" ? JSON.parse(options.body) as Record<string, unknown> : {};
   // A copy, as a network response would be, so React sees every change.
   return structuredClone(route((options.method ?? "GET").toUpperCase(), new URL(path, window.location.origin), body));

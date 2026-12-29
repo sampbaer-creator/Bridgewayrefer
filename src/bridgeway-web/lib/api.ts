@@ -5,7 +5,7 @@ export const WORKSPACE_KEY = "bridgeway.workspace";
 export const workspaceKey = () => inDemo() ? "bridgeway.demo-workspace" : WORKSPACE_KEY;
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (inDemo()) {
-    // Loaded only on /demo. Nothing in the demo reaches the server.
+    // Loaded only on the /demo pages. Nothing in the demo reaches the server.
     const { demoResponse } = await import("./demo-api");
     const { status, body } = demoResponse(path, options);
     if (status >= 400) throw new ApiError((body as { error: string }).error, status);
