@@ -32,23 +32,12 @@ public sealed class Settings
     /// </summary>
     public bool AlertWorkerEnabled { get; set; } = true;
     public bool ReferralAlertsExternalWorker { get; set; }
-    public string SmtpHost { get; set; } = "smtp.gmail.com";
-    public int SmtpPort { get; set; } = 465;
-    public string SmtpUsername { get; set; } = "";
-    public string SmtpPassword { get; set; } = "";
-    /// <summary>Cloudflare Email Sending API account ID and scoped API token for custom-domain transactional mail.</summary>
-    public string CloudflareEmailSendingAccountId { get; set; } = "";
-    public string CloudflareEmailSendingApiToken { get; set; } = "";
-    public string WalkthroughFromAddress { get; set; } = "demo@bridgewayrefer.com";
-    public string OnboardingFromAddress { get; set; } = "hello@bridgewayrefer.com";
-    public string SupportFromAddress { get; set; } = "support@bridgewayrefer.com";
-    public bool CloudflareEmailSendingConfigured => CloudflareEmailSendingAccountId.Length > 0 && CloudflareEmailSendingApiToken.Length > 0;
-    public bool IsCloudflareSender(string? address) =>
-        string.Equals(address, WalkthroughFromAddress, StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(address, OnboardingFromAddress, StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(address, SupportFromAddress, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Exchange Online mailbox that sends all email: its Microsoft tenant, sign-in name and visible From address.</summary>
+    public string MailTenantId { get; set; } = "";
+    public string MailboxUser { get; set; } = "";
+    public string MailFromAddress { get; set; } = "sales@bridgewayrefer.com";
     /// <summary>Addresses notified when someone submits the public Request a walkthrough form.</summary>
-    public string[] WalkthroughNotifyEmails { get; set; } = ["Bridgewayrefer@outlook.com"];
+    public string[] WalkthroughNotifyEmails { get; set; } = ["sales@bridgewayrefer.com", "bridgewayrefer@outlook.com"];
     public string StripeSecretKey { get; set; } = "";
     public string StripePriceId { get; set; } = "";
     /// <summary>Optional second recurring Stripe Price for the $400/month Managed Calling plan.</summary>
@@ -82,14 +71,9 @@ public sealed class Settings
         priceId == StripePriceId ? BillingPlans.Workspace :
         ManagedCallingConfigured && priceId == ManagedCallingStripePriceId ? BillingPlans.ManagedCalling : null;
     public bool IdentityConfigured => TenantId.Length > 0 && ClientId.Length > 0 && ClientSecret.Length > 0;
-    public bool SmtpConfigured => AlertsEnabled && SmtpUsername.Length > 0 && (SmtpPassword.Length > 0 || (IdentityConfigured && MicrosoftMailbox.RequiresOAuth(SmtpUsername)));
-    public bool EmailDeliveryConfigured => SmtpConfigured || CloudflareEmailSendingConfigured;
-    // Referral notifications honor the global alert switch regardless of provider.
-    // Reuse the existing approved branded sender; no new DNS or mailbox is required.
-    // Cloudflare can carry referral notices only when the approved branded sender is actually set.
-    public bool ReferralCloudflareConfigured => CloudflareEmailSendingConfigured && !string.IsNullOrWhiteSpace(OnboardingFromAddress);
-    public bool ReferralEmailConfigured => AlertsEnabled && (ReferralCloudflareConfigured || SmtpConfigured);
-    public string ReferralFromAddress => ReferralCloudflareConfigured ? OnboardingFromAddress : SmtpUsername;
+    public bool EmailDeliveryConfigured => ClientId.Length > 0 && ClientSecret.Length > 0 && MailTenantId.Length > 0 && MailboxUser.Length > 0 && MailFromAddress.Length > 0;
+    /// <summary>Referral notifications also honor the global alert switch.</summary>
+    public bool ReferralEmailConfigured => AlertsEnabled && EmailDeliveryConfigured;
     public bool IsPlatformAdmin(string? tenantId, string? oid) =>
         !string.IsNullOrWhiteSpace(oid) && string.Equals(tenantId, TenantId, StringComparison.OrdinalIgnoreCase) &&
         PlatformAdminObjectIds.Contains(oid, StringComparer.OrdinalIgnoreCase);
@@ -162,13 +146,9 @@ public static class BusinessRules
 
     // Queue a notification even if the transport is temporarily unconfigured.
     // An empty recipient or the global alert switch still disables notifications.
-    public static string ReferralAlertRecipient(Settings settings, Newtonsoft.Json.Linq.JObject? business,
-        Newtonsoft.Json.Linq.JObject? office = null)
-    {
-        if (!settings.AlertsEnabled) return "";
-        var officeEmail = office?.Value<string>("type") == "office" ? office.Value<string>("alertEmail")?.Trim() : null;
-        return !string.IsNullOrEmpty(officeEmail) ? officeEmail : business?.Value<string>("alertEmail")?.Trim() ?? "";
-    }
+    // Referral alerts always go to the workspace's main alert email.
+    public static string ReferralAlertRecipient(Settings settings, Newtonsoft.Json.Linq.JObject? business) =>
+        settings.AlertsEnabled ? business?.Value<string>("alertEmail")?.Trim() ?? "" : "";
 
     public static string AlertEmail(Settings settings, Newtonsoft.Json.Linq.JObject? business) =>
         settings.ReferralEmailConfigured ? ReferralAlertRecipient(settings, business) : "";

@@ -91,11 +91,6 @@ public static class WalkthroughEmails
     {
         var receipt = AlertWorker.NewAlert(store, id + "-receipt");
         receipt["recipient"] = email.ToLowerInvariant();
-        if (settings.CloudflareEmailSendingConfigured)
-        {
-            receipt["from"] = settings.WalkthroughFromAddress;
-            receipt["replyTo"] = settings.SupportFromAddress;
-        }
         receipt["subject"] = ReceiptSubject;
         receipt["body"] = ReceiptBody(name, businessName, settings.PublicOrigin, setupUrl);
         receipt["htmlBody"] = ReceiptHtml(name, businessName, settings.PublicOrigin, setupUrl);

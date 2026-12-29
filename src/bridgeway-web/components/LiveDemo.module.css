@@ -1,0 +1,38 @@
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 64px; width: 100%; max-width: 1120px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px) 80px; }
+main.page h1 { margin: 0; font-size: var(--text-32); line-height: 1.2; }
+main.page .intro { max-width: 60ch; margin: 12px 0 32px; color: var(--bw-muted); font-size: var(--text-16); line-height: 1.55; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px 24px; margin: 0; padding: 0; list-style: none; }
+.cards a { display: grid; gap: 16px; justify-items: center; border-radius: 16px; color: var(--ink); font-size: var(--text-16); font-weight: 650; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.cards a > span:last-child { display: inline-flex; align-items: center; gap: 8px; }
+.cards a > span:first-child { transition: transform 160ms ease; }
+.cards a:hover > span:first-child { transform: translateY(-4px); }
+.cards a:active > span:first-child { transform: scale(.97); }
+.page a:focus-visible { outline: 3px solid #34638e; outline-offset: 4px; }
+
+.next { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.next a { display: flex; gap: 16px; align-items: flex-start; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: #fff; color: var(--ink); text-decoration: none; }
+.next a:hover { border-color: var(--navy); }
+.next svg { flex: none; }
+.next span { color: var(--bw-muted); font-size: var(--text-14); line-height: 1.5; }
+.next b { display: block; margin-bottom: 4px; color: var(--ink); font-size: var(--text-16); }
+
+.design { padding: clamp(24px, 4vw, 48px); border-radius: 24px; background: #2B3542; color: #fff; }
+main.page .design h2 { margin: 0; color: #fff; font-size: var(--text-24); }
+main.page .design > p { margin: 8px 0 32px; color: rgb(253 253 254 / 80%); font-size: var(--text-16); }
+
+.arrived {
+  position: sticky; bottom: 0; z-index: 90;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px;
+  padding: 16px clamp(16px, 4vw, 40px) calc(16px + env(safe-area-inset-bottom)); /* off-scale: iPhone home bar */
+  border-top: 1px solid var(--line); background: #fff; box-shadow: 0 -8px 24px rgb(15 23 32 / 10%);
+}
+.arrived p { margin: 0; color: var(--ink); font-size: var(--text-16); font-weight: 650; }
+
+@media (max-width: 560px) {
+  .page { gap: 48px; padding-top: 32px; }
+  main.page h1 { font-size: var(--text-24); }
+  /* Swipe through the cards, so each stays large enough to read and tap. The next one peeks in. */
+  .cards { display: flex; gap: 16px; margin-inline: -16px; padding: 8px 16px 32px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 16px; scrollbar-width: none; }
+  .cards li { flex: 0 0 78%; scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) { .cards a > span:first-child { transition: none; } .cards a:is(:hover, :active) > span:first-child { transform: none; } }

@@ -15,13 +15,13 @@ param publicOrigin string
 param liveBilling bool
 param enableSchedule bool
 param cronExpression string = '*/2 * * * *'
-param cloudflareAccountId string
-param cloudflareTokenSecretUri string
-param referralFromAddress string = 'hello@bridgewayrefer.com'
+param entraClientId string
+param entraClientSecretUri string
+param mailTenantId string
+param mailboxUser string
+param mailFromAddress string = 'sales@bridgewayrefer.com'
 // Enable only after validating the isolated walkthrough sender and inboxes.
 param includeWalkthrough bool = false
-param walkthroughFromAddress string = 'demo@bridgewayrefer.com'
-param supportFromAddress string = 'support@bridgewayrefer.com'
 
 resource job 'Microsoft.App/jobs@2025-01-01' = {
   name: jobName
@@ -51,7 +51,7 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
         { server: registryServer, identity: identityId }
       ]
       secrets: [
-        { name: 'cloudflare-token', keyVaultUrl: cloudflareTokenSecretUri, identity: identityId }
+        { name: 'entra-client-secret', keyVaultUrl: entraClientSecretUri, identity: identityId }
       ]
     }
     template: {
@@ -71,13 +71,13 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
             { name: 'Cosmos__CardContainer', value: cosmosCardContainer }
             { name: 'AlertDelivery__LiveBilling', value: string(liveBilling) }
             { name: 'AlertDelivery__IncludeWalkthrough', value: string(includeWalkthrough) }
-            { name: 'Bridgewayrefer__WalkthroughFromAddress', value: walkthroughFromAddress }
-            { name: 'Bridgewayrefer__SupportFromAddress', value: supportFromAddress }
             { name: 'Bridgewayrefer__PublicOrigin', value: publicOrigin }
             { name: 'Bridgewayrefer__AlertsEnabled', value: 'true' }
-            { name: 'Bridgewayrefer__CloudflareEmailSendingAccountId', value: cloudflareAccountId }
-            { name: 'Bridgewayrefer__CloudflareEmailSendingApiToken', secretRef: 'cloudflare-token' }
-            { name: 'Bridgewayrefer__OnboardingFromAddress', value: referralFromAddress }
+            { name: 'Bridgewayrefer__ClientId', value: entraClientId }
+            { name: 'Bridgewayrefer__ClientSecret', secretRef: 'entra-client-secret' }
+            { name: 'Bridgewayrefer__MailTenantId', value: mailTenantId }
+            { name: 'Bridgewayrefer__MailboxUser', value: mailboxUser }
+            { name: 'Bridgewayrefer__MailFromAddress', value: mailFromAddress }
           ]
         }
       ]

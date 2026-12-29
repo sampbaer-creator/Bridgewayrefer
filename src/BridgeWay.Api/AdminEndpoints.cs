@@ -466,10 +466,9 @@ public static class AdminEndpoints
             using var result = await batch.CreateItem(store.Audit(Actor(ctx), data.Replace ? "platform-replace-invite" : "platform-revoke-invite", id)).ExecuteAsync(ct);
             CosmosStore.Check(result);
             var sent = false;
-            if (inviteUrl is not null && settings.SmtpConfigured)
+            if (inviteUrl is not null && settings.EmailDeliveryConfigured)
             {
                 var message = new MimeKit.MimeMessage();
-                message.From.Add(MimeKit.MailboxAddress.Parse(settings.SmtpUsername));
                 message.To.Add(MimeKit.MailboxAddress.Parse(invite.Value<string>("email")!));
                 message.Subject = "Your BridgeWay workspace invitation";
                 message.Body = new MimeKit.TextPart("plain") { Text =
@@ -480,7 +479,7 @@ public static class AdminEndpoints
                     sent = true;
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                catch (Exception exception) when (exception is IOException or MailKit.ProtocolException or MailKit.CommandException or System.Net.Sockets.SocketException or MailKit.Security.AuthenticationException or TimeoutException)
+                catch (Exception exception) when (exception is IOException or HttpRequestException or TaskCanceledException)
                 {
                     // The new invite is already committed. Return it for manual delivery.
                 }

@@ -1,14 +1,12 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using MailKit.Net.Smtp;
-using MailKit.Security;
 using Microsoft.Azure.Cosmos;
 using MimeKit;
 using Newtonsoft.Json.Linq;
 namespace BridgeWay.Api;
 
-public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, ILogger<AlertWorker> logger, EmailDeliveryService email) : BackgroundService
+public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, ILogger<AlertWorker> logger, MicrosoftMailbox email) : BackgroundService
 {
     public const int MaximumAttempts = 8;
 
@@ -84,20 +82,6 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
         if (failed) throw new InvalidOperationException("One or more referral email queues could not be processed.");
     }
 
-    async Task<string> ResolveRecipient(CosmosStore store, JObject alert, JObject business, CancellationToken ct)
-    {
-        var officeId = alert.Value<string>("officeId");
-        if (officeId is null && alert.Value<string>("id") is { } id && id.StartsWith("alert-", StringComparison.Ordinal)
-            && Guid.TryParseExact(id[6..], "D", out var submissionId))
-        {
-            // Alerts queued by older revisions have the same submission ID but no explicit routing fields.
-            var referral = await store.Read("ref-" + submissionId, ct);
-            if (referral?.Value<string>("type") == "referral") officeId = referral.Value<string>("officeId");
-        }
-        var office = officeId is { Length: > 0 } ? await store.Read(officeId, ct) : null;
-        return BusinessRules.ReferralAlertRecipient(settings, business, office);
-    }
-
     async Task SendPending(string businessId, JObject? business, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
@@ -117,24 +101,19 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
             try
             {
                 var message = new MimeMessage();
-                // Resolve the sender before parsing it: Cloudflare-only deployments may have no SMTP username.
-                var fromAddress = businessId == CosmosStore.PlatformPartition
-                    ? doc.Value<string>("from") ?? (settings.SmtpConfigured ? settings.SmtpUsername : settings.WalkthroughFromAddress)
-                    : settings.ReferralFromAddress;
-                message.From.Add(new MailboxAddress("BridgeWay Refer", fromAddress));
-                var recipient = business is null ? doc.Value<string>("recipient") ?? "" : await ResolveRecipient(store, doc, business, ct);
+                // Walkthrough and welcome emails carry their own recipient and wording. Referral alerts never do.
+                var custom = business is null || doc.Value<string>("kind") == WelcomeEmail.Kind;
+                var recipient = custom ? doc.Value<string>("recipient") ?? "" : BusinessRules.ReferralAlertRecipient(settings, business);
                 if (recipient.Length == 0) throw new InvalidOperationException("No alert recipient is configured.");
                 message.To.Add(MailboxAddress.Parse(recipient));
                 message.Subject = "New referral received - Bridgewayrefer";
                 message.MessageId = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(businessId + ":" + id))) + "@" + new Uri(settings.PublicOrigin).Host;
                 message.Body = new TextPart("plain") { Text = "A new referral is waiting in your secure office dashboard.\n\nSign in to review it:\n" + settings.PublicOrigin + "/sign-in\n\nPatient details are available only in the dashboard." };
-                if (businessId == CosmosStore.PlatformPartition)
+                if (custom)
                 {
                     message.Subject = doc.Value<string>("subject")!;
                     message.Body = WalkthroughEmails.MessageBody(doc);
                     if (doc.Value<string>("replyTo") is string replyTo) message.ReplyTo.Add(MailboxAddress.Parse(replyTo));
-                    else if (id.EndsWith("-receipt", StringComparison.Ordinal) && settings.CloudflareEmailSendingConfigured && settings.IsCloudflareSender(fromAddress))
-                        message.ReplyTo.Add(MailboxAddress.Parse(settings.SupportFromAddress));
                 }
                 await email.Send(message, ct);
                 doc["state"] = "Accepted"; doc["acceptedAt"] = DateTimeOffset.UtcNow.ToString("O"); doc["readyAt"] = 0;
@@ -148,7 +127,7 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
                 if (disposition.State == "Failed") logger.LogWarning("BridgeWayNotificationExhausted");
                 doc["state"] = disposition.State; doc["readyAt"] = disposition.ReadyAt;
             }
-            // Delivery is at-least-once: retry the final write briefly so a transient Cosmos error after SMTP acceptance does not cause a re-send.
+            // Delivery is at-least-once: retry the final write briefly so a transient Cosmos error after Microsoft accepts the email does not cause a re-send.
             for (var write = 0; write < 3; write++)
             {
                 try { await store.Operations.ReplaceItemAsync(doc, id, partitionKey, new ItemRequestOptions { IfMatchEtag = claim.ETag }, ct); break; }
@@ -157,12 +136,5 @@ public sealed class AlertWorker(IServiceScopeFactory scopes, Settings settings, 
                 catch (CosmosException) { logger.LogWarning("Email state write failed after delivery; the alert may be re-sent."); }
             }
         }
-    }
-    internal static async Task SendSmtp(Settings settings, MimeMessage message, CancellationToken ct)
-    {
-        using var smtp = new SmtpClient { Timeout = 20000 };
-        await smtp.ConnectAsync(settings.SmtpHost, settings.SmtpPort, settings.SmtpPort == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls, ct);
-        await smtp.AuthenticateAsync(settings.SmtpUsername, settings.SmtpPassword, ct);
-        await smtp.SendAsync(message, ct); await smtp.DisconnectAsync(true, ct);
     }
 }

@@ -3,19 +3,10 @@ using Newtonsoft.Json.Linq;
 
 var settings = new Settings { AlertsEnabled = true };
 var workspace = new JObject { ["alertEmail"] = "workspace@example.test" };
-var north = new JObject { ["type"] = "office", ["alertEmail"] = "north@example.test" };
-var south = new JObject { ["type"] = "office", ["alertEmail"] = "south@example.test" };
-
-Equal("north inbox", "north@example.test", BusinessRules.ReferralAlertRecipient(settings, workspace, north));
-Equal("south inbox", "south@example.test", BusinessRules.ReferralAlertRecipient(settings, workspace, south));
-Equal("office-only inbox", "south@example.test", BusinessRules.ReferralAlertRecipient(settings, new JObject(), south));
-Equal("legacy fallback", "workspace@example.test", BusinessRules.ReferralAlertRecipient(settings, workspace));
-south["alertEmail"] = " ";
-Equal("blank office fallback", "workspace@example.test", BusinessRules.ReferralAlertRecipient(settings, workspace, south));
-north["type"] = "partner";
-Equal("non-office record cannot route email", "workspace@example.test", BusinessRules.ReferralAlertRecipient(settings, workspace, north));
+Equal("referrals go to the main email", "workspace@example.test", BusinessRules.ReferralAlertRecipient(settings, workspace));
+Equal("no main email means no alert", "", BusinessRules.ReferralAlertRecipient(settings, new JObject()));
 settings.AlertsEnabled = false;
-Equal("disabled alerts", "", BusinessRules.ReferralAlertRecipient(settings, workspace, north));
+Equal("disabled alerts", "", BusinessRules.ReferralAlertRecipient(settings, workspace));
 Equal("first retry", ("Retry", 1060L), AlertWorker.FailureDisposition(1, 1000));
 Equal("last retry", ("Retry", 4600L), AlertWorker.FailureDisposition(7, 1000));
 Equal("exhausted", ("Failed", 0L), AlertWorker.FailureDisposition(8, 1000));
@@ -57,6 +48,28 @@ Equal("recipient validation rejects control characters", false, WalkthroughEmail
 Equal("recipient validation accepts a work email", true, WalkthroughEmails.ValidContactEmail("dana@example.test"));
 var owners = new Settings { WalkthroughNotifyEmails = ["one@example.test", " ONE@example.test ", "two@example.test", "invalid"] };
 Equal("one notice per unique valid owner", "one@example.test|two@example.test", string.Join("|", WalkthroughEmails.NotificationRecipients(owners)));
+
+Equal("walkthrough notices reach both team inboxes", "sales@bridgewayrefer.com|bridgewayrefer@outlook.com", string.Join("|", WalkthroughEmails.NotificationRecipients(new Settings())));
+
+// Exchange sender.
+var sender = new Settings();
+Equal("email is off until the mailbox is set", false, sender.EmailDeliveryConfigured);
+sender.ClientId = "app"; sender.ClientSecret = "test"; sender.MailTenantId = "tenant"; sender.MailboxUser = "mailbox@example.test";
+Equal("email is on once the mailbox is set", true, sender.EmailDeliveryConfigured);
+Equal("referral alerts honor the alert switch", false, sender.ReferralEmailConfigured);
+var outgoing = new MimeKit.MimeMessage { Body = WalkthroughEmails.MessageBody(new JObject { ["body"] = "Hi Zo\u00eb", ["htmlBody"] = html + new string('x', 3000) }) };
+outgoing.From.Add(MimeKit.MailboxAddress.Parse("someone-else@example.test")); outgoing.To.Add(MimeKit.MailboxAddress.Parse("dana@example.test"));
+var wire = System.Text.Encoding.UTF8.GetString(await MicrosoftMailbox.Encode(outgoing, sender, default));
+Equal("every email comes from sales@", "\"BridgeWay Refer\" <sales@bridgewayrefer.com>", outgoing.From.ToString());
+Equal("no line is over the 998-character limit", true, wire.Split('\n').All(line => line.Length <= 998));
+Equal("accents are encoded", true, wire.All(char.IsAscii));
+
+// Welcome email.
+Equal("welcome goes to the owner", "owner@example.test", WelcomeEmail.Recipient(new JObject { ["ownerEmail"] = " owner@example.test ", ["alertEmail"] = "desk@example.test" }));
+Equal("welcome falls back to the main email", "desk@example.test", WelcomeEmail.Recipient(new JObject { ["alertEmail"] = "desk@example.test" }));
+Equal("setup still works without an email", true, WelcomeEmail.Create(null!, sender, new JObject()) is null);
+var welcomeBody = WelcomeEmail.Body("Dana", "Juniper Dental", "https://example.test");
+Equal("welcome names the owner and business and links to sign-in", true, welcomeBody.StartsWith("Hi Dana,", StringComparison.Ordinal) && welcomeBody.Contains("Juniper Dental is set up", StringComparison.Ordinal) && welcomeBody.Contains("https://example.test/sign-in", StringComparison.Ordinal));
 
 // Customer discounts on setup links.
 Equal("normal price is not a discount", null, SubscriptionDiscount.Create(50, 50, null));

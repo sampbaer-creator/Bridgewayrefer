@@ -38,10 +38,7 @@ settings.PublicOrigin = settings.PublicOrigin.TrimEnd('/');
 builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 524288);
 builder.Services.AddSingleton(settings);
 builder.Services.AddHttpClient();
-builder.Services.AddSingleton<IMicrosoftMailboxStore, CosmosMailboxStore>();
 builder.Services.AddSingleton<MicrosoftMailbox>();
-builder.Services.AddSingleton<CloudflareEmailSender>();
-builder.Services.AddSingleton<EmailDeliveryService>();
 builder.Services.AddHttpClient<StripeBillingService>();
 builder.Services.AddSingleton<BusinessLogoStorage>();
 builder.Services.AddSingleton(_ =>
@@ -62,7 +59,7 @@ if (!string.IsNullOrWhiteSpace(keyVaultKey))
     if (!Uri.TryCreate(keyVaultKey, UriKind.Absolute, out var keyUri) || keyUri.Scheme != "https") throw new InvalidOperationException("DataProtection:KeyVaultKeyUri must be an HTTPS Key Vault key identifier.");
     dataProtection.ProtectKeysWithAzureKeyVault(keyUri, new DefaultAzureCredential());
 }
-else if (production && (!alertJob || settings.SmtpConfigured)) throw new InvalidOperationException("Set DataProtection:KeyVaultKeyUri so the cookie key ring stored in Cosmos is encrypted at rest.");
+else if (production && !alertJob) throw new InvalidOperationException("Set DataProtection:KeyVaultKeyUri so the cookie key ring stored in Cosmos is encrypted at rest.");
 builder.Services.AddOptions<KeyManagementOptions>().Configure<IXmlRepository>((options, repository) => options.XmlRepository = repository);
 builder.Services.AddScoped<BusinessContext>();
 builder.Services.AddScoped<CosmosStore>();
@@ -87,8 +84,6 @@ if (alertJob)
     await using var jobApp = builder.Build();
     using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(4));
     var includeWalkthrough = builder.Configuration.GetValue<bool>("AlertDelivery:IncludeWalkthrough");
-    if (includeWalkthrough && !settings.CloudflareEmailSendingConfigured)
-        throw new InvalidOperationException("The walkthrough job requires the approved Cloudflare email sender.");
     var worker = jobApp.Services.GetRequiredService<AlertWorker>();
     try { await worker.DeliverReferralsOnce(liveBilling, timeout.Token); }
     finally
@@ -160,7 +155,6 @@ if (settings.IdentityConfigured) auth.AddOpenIdConnect(OpenIdConnectDefaults.Aut
     };
     options.Events.OnRemoteFailure = ctx => { ctx.HandleResponse(); ctx.Response.Redirect(OnboardingRules.SignInErrorPage(settings, ctx.Properties?.RedirectUri)); return Task.CompletedTask; };
 });
-MicrosoftMailbox.ConfigureAuthentication(auth, settings);
 const string googleScheme = "Google";
 var googleClientId = builder.Configuration["Authentication:Google:ClientId"];
 var googleClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];

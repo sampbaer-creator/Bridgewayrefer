@@ -19,9 +19,11 @@ The link is a single-use 256-bit secret for an empty workspace, so the sign-in e
 
 ## Progress
 
-| Status | Meaning |
-| --- | --- |
-| Waiting to start | The link has not been opened. |
-| Link opened | Opened, details not saved. |
-| Awaiting payment | Details saved, not paid. |
-| Asked for a new link | The link expired and the customer asked for another. |
+| API status | Shown as | Meaning |
+| --- | --- | --- |
+| Waiting to start | Link not opened yet | The link has not been opened. |
+| Link opened | Setup started | Opened, details not saved. |
+| Awaiting payment | Ready to pay | Details saved, not paid. |
+| Asked for a new link | Asked for a new link | The link expired and the customer asked for another. |
+| Payment confirmed | Paid | Paid, the dashboard is opening. |
+| Owner account connected | All set | The dashboard is open. |
