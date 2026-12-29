@@ -1,4 +1,6 @@
-# Staging preparation and release gates
+# Staging setup (not in use)
+
+> **There is no staging site today**, and `deploy-staging.yml` does not exist. Merging to `main` releases straight to production; see the [release runbook](release.md). This page keeps the design and commands in case staging is set up again, which adds monthly cost.
 
 The Bicep template creates a separate Container Apps environment, web and internal API, a serverless Cosmos account, a cookie key vault, runtime identities, and a staging deployment identity. It uses an existing registry for immutable image digests. Its registry module grants pull access only. The staging deployment identity can update the two staging apps and read images. It receives no production application or Cosmos data role.
 

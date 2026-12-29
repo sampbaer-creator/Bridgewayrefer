@@ -71,6 +71,8 @@
     ],
     "revisionMode": "Multiple",
     "secrets": [
+      "bridgeway-smtp-password",
+      "cloudflare-email-sending-token",
       "entra-client-secret",
       "google-client-secret",
       "stripe-secret-key",
