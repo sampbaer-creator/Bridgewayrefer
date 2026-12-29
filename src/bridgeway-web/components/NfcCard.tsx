@@ -18,6 +18,8 @@ type Props = {
   /** Flip when dragged sideways; tilt toward the pointer. Off for small decorative cards. */
   interactive?: boolean;
   onFlip?: () => void;
+  /** Put the logo in the middle of the front instead of the top left. */
+  centerLogo?: boolean;
   size?: "large" | "medium" | "small";
   className?: string;
 };
@@ -29,7 +31,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
  * surface and their own logo treatment; the customer's business is the main identity and
  * BridgeWay appears only as a small mark on the back.
  */
-export default function NfcCard({ material, name, logo, partner = "Canyon Family Dental", side = "front", interactive = false, onFlip, size = "large", className = "" }: Props) {
+export default function NfcCard({ material, name, logo, partner = "Canyon Family Dental", side = "front", interactive = false, onFlip, centerLogo = false, size = "large", className = "" }: Props) {
   const reduced = useReducedMotionPreference();
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const drag = useRef<{ x: number; id: number } | null>(null);
@@ -73,7 +75,7 @@ export default function NfcCard({ material, name, logo, partner = "Canyon Family
     <span className={styles.card} data-side={side} data-dragging={dragX ? "" : undefined} role="img" aria-label={label}>
       <div className={`${styles.face} ${styles.front} ${styles[material]}`}>
         <span className={styles.surface} aria-hidden="true" />
-        <span className={styles.logo}>
+        <span className={`${styles.logo} ${centerLogo ? styles.centered : ""}`}>
           {logo
             // A data URL from the visitor's own file, shown only in this browser. SVGs in <img> cannot run scripts.
             ? <img src={logo} alt={`${name} logo`} width={904} height={310} />
