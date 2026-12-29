@@ -31,7 +31,10 @@ MX, SPF, the two DKIM records and `autodiscover` point to Microsoft. Copy values
 
 ## If email stops
 
-1. Admin > Setup links > **Send test email** shows Microsoft's response code.
+1. Admin > Setup links > **Send test email** shows Microsoft's response code. It goes to `sales@` and `bridgewayrefer@outlook.com`; check that both arrive. Only the second proves that outside email works.
 2. 401 or an authorization error: the app secret expired or changed. It also signs staff in.
 3. 403: the Exchange role or scope is missing.
 4. Check that the Exchange subscription is active.
+5. `sales@` has "Undeliverable" messages with `550 5.7.708`: Microsoft is blocking outside email for the whole account. It is common in the first days of a new subscription. Open a ticket in the Microsoft 365 admin center.
+
+Microsoft accepting an email does not mean it was delivered. BridgeWay marks accepted emails as sent and does not retry a later bounce, so send those again by hand.
