@@ -35,6 +35,9 @@ public sealed class Settings
     public string MailTenantId { get; set; } = "";
     public string MailboxUser { get; set; } = "";
     public string MailFromAddress { get; set; } = "sales@bridgewayrefer.com";
+    /// <summary>Aliases of the same mailbox. Exchange must allow sending from aliases, or it shows the main address instead.</summary>
+    public string SetupFromAddress { get; set; } = "hello@bridgewayrefer.com";
+    public string WalkthroughFromAddress { get; set; } = "demo@bridgewayrefer.com";
     /// <summary>Addresses notified when someone submits the public Request a walkthrough form.</summary>
     public string[] WalkthroughNotifyEmails { get; set; } = ["sales@bridgewayrefer.com", "bridgewayrefer@outlook.com"];
     public string StripeSecretKey { get; set; } = "";

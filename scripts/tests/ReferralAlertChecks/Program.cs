@@ -62,12 +62,25 @@ Equal("referral alerts honor the alert switch", false, sender.ReferralEmailConfi
 var outgoing = new MimeKit.MimeMessage { Body = WalkthroughEmails.MessageBody(new JObject { ["body"] = "Hi Zo\u00eb", ["htmlBody"] = html + new string('x', 3000) }) };
 outgoing.From.Add(MimeKit.MailboxAddress.Parse("someone-else@example.test")); outgoing.To.Add(MimeKit.MailboxAddress.Parse("dana@example.test"));
 var wire = System.Text.Encoding.UTF8.GetString(await MicrosoftMailbox.Encode(outgoing, sender, default));
-Equal("every email comes from sales@", "\"BridgeWay Refer\" <sales@bridgewayrefer.com>", outgoing.From.ToString());
+Equal("an unapproved sender is replaced with sales@", "\"BridgeWay Refer\" <sales@bridgewayrefer.com>", outgoing.From.ToString());
 Equal("no line is over the 998-character limit", true, wire.Split('\n').All(line => line.Length <= 998));
 Equal("accents are encoded", true, wire.All(char.IsAscii));
 Equal("every line ends with CRLF, also on Linux", false, wire.Replace("\r\n", "").Contains('\n'));
 var received = MimeKit.MimeMessage.Load(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(wire)));
 Equal("the design arrives unchanged", html.ReplaceLineEndings("\n") + new string('x', 3000), received.HtmlBody!.ReplaceLineEndings("\n").TrimEnd('\n'));
+
+async Task<string> SentFrom(string address)
+{
+    var mail = new MimeKit.MimeMessage { Body = new MimeKit.TextPart("plain") { Text = "Hi" } };
+    mail.From.Add(MimeKit.MailboxAddress.Parse(address)); mail.To.Add(MimeKit.MailboxAddress.Parse("dana@example.test"));
+    await MicrosoftMailbox.Encode(mail, sender, default);
+    return mail.From.ToString();
+}
+Equal("setup emails keep hello@", "\"BridgeWay Refer\" <hello@bridgewayrefer.com>", await SentFrom("hello@bridgewayrefer.com"));
+Equal("walkthrough replies keep demo@", "\"BridgeWay Refer\" <demo@bridgewayrefer.com>", await SentFrom("demo@bridgewayrefer.com"));
+Equal("welcome uses the setup address", "hello@bridgewayrefer.com", AlertWorker.SenderFor(sender, new JObject { ["id"] = WelcomeEmail.Id, ["kind"] = WelcomeEmail.Kind }));
+Equal("walkthrough reply uses the demo address", "demo@bridgewayrefer.com", AlertWorker.SenderFor(sender, new JObject { ["id"] = "demo-request-1-receipt" }));
+Equal("team notices use the main address", null, AlertWorker.SenderFor(sender, new JObject { ["id"] = "demo-request-1-notice-A" }));
 
 // Welcome email.
 Equal("welcome goes to the owner", "owner@example.test", WelcomeEmail.Recipient(new JObject { ["ownerEmail"] = " owner@example.test ", ["alertEmail"] = "desk@example.test" }));

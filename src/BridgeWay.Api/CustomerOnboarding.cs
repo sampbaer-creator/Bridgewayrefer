@@ -220,6 +220,7 @@ public static class OnboardingEndpoints
         try
         {
             var message = new MimeKit.MimeMessage();
+            if (settings.SetupFromAddress.Length > 0) message.From.Add(MimeKit.MailboxAddress.Parse(settings.SetupFromAddress));
             // Replies reach the salesperson who sent the link, when there is one.
             var salesEmail = business.Value<string>("salesEmail");
             if (salesEmail is not null) message.ReplyTo.Add(MimeKit.MailboxAddress.Parse(salesEmail));
