@@ -157,7 +157,7 @@ public sealed record OnboardingCreate(string OwnerEmail, string? Plan, bool Send
 public sealed record OnboardingInviteLookup(string? Workspace, string? Token);
 public sealed record OnboardingLinkRequest(bool SendEmail = true);
 public sealed record OnboardingRedeem(string? Workspace, string? Token, bool ConfirmDetails = false, OnboardingDetails? Details = null);
-public sealed record OnboardingDetails(string? FirstName, string? LastName, string? Phone, string? BusinessName, string? Industry, string? Specialty, string? Material, int Quantity, string? Finish, string? Logo, string[]? Partners = null);
+public sealed record OnboardingDetails(string? FirstName, string? LastName, string? Phone, string? BusinessName, string? Industry, string? Specialty, string? Material, int Quantity, string? Finish, string? Logo, string[]? Partners = null, string? IndustryOther = null);
 
 public static class OnboardingEndpoints
 {
@@ -425,7 +425,7 @@ public static class OnboardingEndpoints
                 detailsSaved = business.Value<string>("onboardingDetailsConfirmedAt") is not null,
                 businessName = business.Value<string>("name") == OnboardingRules.PendingName ? null : business.Value<string>("name"), ownerName = business.Value<string>("ownerName"), ownerPhone = business.Value<string>("ownerPhone"), signedInAs,
                 ownerEmail = business.Value<string>("ownerEmail"), alertEmail = business.Value<string>("alertEmail"),
-                industry = business.Value<string>("industry"), specialty = business.Value<string>("specialty"),
+                industry = business.Value<string>("industry"), industryOther = business.Value<string>("industryOther"), specialty = business.Value<string>("specialty"),
                 monthlyPriceUsd = settings.MonthlyPriceFor(business.Value<string>("onboardingPlan")!),
                 priceLabel = SubscriptionDiscount.LabelFor(business, settings.MonthlyPriceFor(business.Value<string>("onboardingPlan")!)),
                 free = IsFree(business, settings),
@@ -554,12 +554,15 @@ public static class OnboardingEndpoints
         var partners = OnboardingRules.PartnerNames(data.Partners);
         var finish = Field(data.Finish, "color or finish", 60, 0);
         if (data.Industry is not ("healthcare" or "trades" or "other")) throw new ApiError(400, "Choose an industry.");
+        // What the owner typed after choosing Other. Optional here so a setup page opened before this field existed still works.
+        var industryOther = data.Industry == "other" ? Field(data.IndustryOther, "industry", 120, 0) : "";
         if (data.Material is not ("metal" or "wood") || data.Quantity is < 1 or > 1000)
             throw new ApiError(400, "Choose a card material and a quantity between 1 and 1,000.");
         var logo = string.IsNullOrEmpty(data.Logo) ? null : await logos.Upload(data.Logo, ct);
 
         business["name"] = name; business["officeName"] = name; business["ownerName"] = owner;
         business["ownerPhone"] = phone; business["industry"] = data.Industry; business["specialty"] = specialty;
+        if (industryOther.Length > 0) business["industryOther"] = industryOther; else business.Remove("industryOther");
         business["cardRequest"] = new JObject { ["material"] = data.Material, ["quantity"] = data.Quantity, ["finish"] = finish, ["logoUrl"] = logo, ["partners"] = new JArray(partners) };
     }
 
