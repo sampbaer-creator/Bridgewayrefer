@@ -281,7 +281,7 @@ export default function OwnerOnboarding({ demo = false }: { demo?: boolean } = {
       </>}
       {view === "active" && <>
         <p>You’re all set. Your dashboard is ready.</p>
-        <a className="bw-btn bw-btn-primary" href={demo ? DEMO_PATH : "/staff"} onClick={() => sessionStorage.removeItem(KEY)}>Open your dashboard</a>
+        <a className="bw-btn bw-btn-primary" href={demo ? DEMO_PATH : "/staff"} onClick={() => { if (!demo) sessionStorage.removeItem(KEY); }}>Open your dashboard</a>
       </>}
       {view === "error" && <><p role="alert">{message}</p>{wrongAccount && <div className="bw-signup-actions"><button type="button" className="bw-btn bw-btn-primary" disabled={busy} onClick={() => void switchAccount()}>Use a different account</button></div>}{help}</>}
       {message && view !== "error" && <p role="alert" className="bw-form-alert">{message}</p>}
