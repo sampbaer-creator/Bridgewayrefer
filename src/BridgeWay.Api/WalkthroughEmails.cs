@@ -9,37 +9,68 @@ namespace BridgeWay.Api;
 /// <summary>Persist these messages in the same partition and transaction as the request.</summary>
 public static class WalkthroughEmails
 {
-    public const string ReceiptSubject = "Thanks for reaching out to BridgeWay Refer";
+    public const string ReceiptSubject = "Your BridgeWay demo is ready";
 
     /// <summary>The video on How it works. The page anchor and still image belong to lib/walkthrough-video.ts in the web app.</summary>
     static string VideoUrl(string origin) => origin + "/how-it-works#watch";
+    static string DemoUrl(string origin) => origin + "/demo";
 
-    public static string ReceiptBody(string name, string businessName, string origin) =>
-        "Hi " + name + ",\n\nThanks for reaching out to BridgeWay Refer! We received your walkthrough request for " + businessName +
-        ", and we'll be in contact soon to find a time that works for you.\n\n" +
-        "While you wait, here is a 90-second look at how it works:\n" + VideoUrl(origin) + "\n\nTalk soon,\nThe BridgeWay Refer Team";
-
-    // Mail apps do not play video, so the link becomes a picture with a play button. That still is the only remote image:
-    // no tracking pixels, scripts or user-provided markup. The words come from ReceiptBody, so both versions match.
-    public static string ReceiptHtml(string name, string businessName, string origin) =>
-        "<!doctype html><html><body style=\"margin:0;background:#f4f2ee;font-family:Arial,sans-serif;color:#303236;\">" +
-        "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:24px 12px;\">" +
-        "<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#fdfdfe;border:1px solid #d9ccba;\" cellpadding=\"0\" cellspacing=\"0\">" +
-        "<tr><td style=\"padding:24px;background:#2b3542;color:#fdfdfe;font-size:24px;font-weight:bold;\">BridgeWay Refer</td></tr>" +
-        "<tr><td style=\"padding:28px;font-size:16px;line-height:1.6;\"><h1 style=\"font-size:23px;line-height:1.3;color:#2b3542;margin:0 0 20px;\">Request received</h1>" +
-        string.Join("", ReceiptBody(name, businessName, origin).Split("\n\n").Select(p => Paragraph(p, origin))) +
-        "</td></tr><tr><td style=\"padding:18px 28px;background:#eae5dc;font-size:13px;color:#303236;\">BridgeWay Refer &middot; bridgewayrefer.com</td></tr>" +
-        "</table></td></tr></table></body></html>";
-
-    static string Paragraph(string text, string origin)
+    /// <summary>"Dana Reed" becomes "Dana". A title such as "Dr. Reed" is kept whole.</summary>
+    static string Greeting(string name)
     {
-        var url = VideoUrl(origin);
-        var video = text.EndsWith("\n" + url, StringComparison.Ordinal);
-        if (video) text = text[..^(url.Length + 1)];
-        return "<p style=\"margin:0 0 16px;\">" + WebUtility.HtmlEncode(text).Replace("\n", "<br>") + "</p>" + (video ?
-            "<p style=\"margin:0 0 24px;\"><a href=\"" + url + "\" style=\"color:#303236;font-weight:bold;\">" +
-            "<img src=\"" + origin + "/photos/walkthrough-email-2026-12.jpg\" width=\"504\" alt=\"\" style=\"display:block;width:100%;height:auto;margin:0 0 8px;border:0;\">" +
-            "Watch the video</a></p>" : "");
+        var first = name.Trim().Split(' ')[0];
+        return first.EndsWith('.') ? name.Trim() : first;
+    }
+
+    /// <summary>Opens a ready-written email, because a setup link has to come from BridgeWay.</summary>
+    static string SetupUrl(string businessName) =>
+        "mailto:support@bridgewayrefer.com?subject=" + Uri.EscapeDataString("Set up BridgeWay for " + businessName) +
+        "&body=" + Uri.EscapeDataString("Please send me the setup link for " + businessName + ".");
+
+    /// <summary>The plain text version. Keep its words in step with ReceiptHtml.</summary>
+    public static string ReceiptBody(string name, string businessName, string origin) =>
+        "Hi " + Greeting(name) + ",\n\n" +
+        "Thanks for asking to see BridgeWay. Here's how it works in 90 seconds:\n" + VideoUrl(origin) + "\n\n" +
+        "Now try it yourself. It's the real dashboard filled with made-up referrals, so click anything you like:\n" + DemoUrl(origin) + "\n\n" +
+        "Ready to set up " + businessName + "?\n" +
+        "$50 a month includes your partner cards, your dashboard and your whole team. No contract. Cancel anytime.\n" +
+        "Reply to this email to get your setup link.\n\n" +
+        "BridgeWay Refer\n" + origin;
+
+    // Mail apps do not play video, so the link is a picture with a play button. The logo and that picture are the only
+    // remote images: no tracking pixels, scripts or user-provided markup. Tables and inline styles are for Outlook.
+    public static string ReceiptHtml(string name, string businessName, string origin)
+    {
+        var business = WebUtility.HtmlEncode(businessName);
+        var setup = WebUtility.HtmlEncode(SetupUrl(businessName));
+        return $$"""
+            <!doctype html>
+            <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{{ReceiptSubject}}</title></head>
+            <body style="margin:0;padding:0;background:#f4f2ee;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#2b3542;">
+            <div style="display:none;max-height:0;overflow:hidden;">A 90-second video, and a demo you can click through yourself.</div>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4f2ee"><tr><td align="center" style="padding:24px 12px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;">
+            <tr><td align="center" style="padding:28px 28px 0;"><img src="{{origin}}/brand-logo.png" width="154" alt="BridgeWay Refer" style="display:block;width:154px;height:auto;border:0;"></td></tr>
+            <tr><td align="center" style="padding:28px 28px 24px;">
+            <h1 style="margin:0 0 12px;font-size:27px;line-height:1.25;font-weight:700;color:#1f2631;">Know who sends you every referral</h1>
+            <p style="margin:0;font-size:16px;line-height:1.6;">Hi {{WebUtility.HtmlEncode(Greeting(name))}}, thanks for asking to see BridgeWay. Here's how it works in 90 seconds.</p>
+            </td></tr>
+            <tr><td><a href="{{VideoUrl(origin)}}" style="display:block;"><img src="{{origin}}/photos/walkthrough-email-2026-12.jpg" width="560" alt="Watch the 90-second video" style="display:block;width:100%;height:auto;border:0;"></a></td></tr>
+            <tr><td align="center" style="padding:32px 28px;">
+            <h2 style="margin:0 0 8px;font-size:21px;line-height:1.3;color:#1f2631;">Now try it yourself</h2>
+            <p style="margin:0 0 20px;font-size:16px;line-height:1.6;">It's the real dashboard filled with made-up referrals, so click anything you like.</p>
+            <table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" style="border:2px solid #2b3542;border-radius:10px;"><a href="{{DemoUrl(origin)}}" style="display:block;padding:12px 28px;font-size:16px;font-weight:700;color:#2b3542;text-decoration:none;">Open the demo</a></td></tr></table>
+            </td></tr>
+            <tr><td align="center" bgcolor="#1f2631" style="padding:36px 28px;background:#1f2631;color:#ffffff;">
+            <h2 style="margin:0 0 8px;font-size:24px;line-height:1.3;color:#ffffff;">Ready to set up {{business}}?</h2>
+            <p style="margin:0 0 24px;font-size:16px;line-height:1.6;color:#ffffff;">$50 a month includes your partner cards, your dashboard and your whole team. No contract. Cancel anytime.</p>
+            <table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#8cc4ee" style="background:#8cc4ee;border-radius:10px;"><a href="{{setup}}" style="display:block;padding:16px 36px;font-size:17px;font-weight:700;color:#1f2631;text-decoration:none;">Get my setup link</a></td></tr></table>
+            </td></tr>
+            </table>
+            <p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:#2b3542;">BridgeWay Refer &middot; <a href="{{origin}}" style="color:#2b3542;">bridgewayrefer.com</a></p>
+            </td></tr></table>
+            </body></html>
+            """;
     }
 
     public static MimeEntity MessageBody(JObject alert) => new BodyBuilder

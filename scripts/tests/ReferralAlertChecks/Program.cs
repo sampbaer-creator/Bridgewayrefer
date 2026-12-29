@@ -21,14 +21,18 @@ Equal("last retry", ("Retry", 4600L), AlertWorker.FailureDisposition(7, 1000));
 Equal("exhausted", ("Failed", 0L), AlertWorker.FailureDisposition(8, 1000));
 
 // The automatic reply to a walkthrough request.
-var reply = WalkthroughEmails.ReceiptBody("Dana", "Juniper <b>Dental</b>", "https://example.test");
-Equal("reply greets the person, names the business and promises contact", true,
-    reply.StartsWith("Hi Dana,", StringComparison.Ordinal) && reply.Contains("Juniper <b>Dental</b>", StringComparison.Ordinal) && reply.Contains("we'll be in contact soon", StringComparison.Ordinal));
+var reply = WalkthroughEmails.ReceiptBody("Dana Reed", "Juniper <b>Dental</b>", "https://example.test");
+Equal("reply greets the person by first name and names the business", true,
+    reply.StartsWith("Hi Dana,", StringComparison.Ordinal) && reply.Contains("Juniper <b>Dental</b>", StringComparison.Ordinal));
+Equal("a title is kept in the greeting", true, WalkthroughEmails.ReceiptBody("Dr. Reed", "Juniper", "https://example.test").StartsWith("Hi Dr. Reed,", StringComparison.Ordinal));
+Equal("reply links to the demo", true, reply.Contains("\nhttps://example.test/demo\n", StringComparison.Ordinal));
 Equal("reply links to the video", true, reply.Contains("\nhttps://example.test/how-it-works#watch\n", StringComparison.Ordinal));
 var html = WalkthroughEmails.ReceiptHtml("<Dana>", "Juniper & Dental", "https://example.test");
 Equal("HTML escapes user input", true, html.Contains("&lt;Dana&gt;") && html.Contains("Juniper &amp; Dental") && !html.Contains("<Dana>"));
 Equal("picture links to the video", true, html.Contains("<a href=\"https://example.test/how-it-works#watch\"", StringComparison.Ordinal));
-Equal("the video picture is the only remote image", "https://example.test/photos/walkthrough-email-2026-12.jpg", string.Join("|", System.Text.RegularExpressions.Regex.Matches(html, "<img src=\"([^\"]*)\"").Select(m => m.Groups[1].Value)));
+Equal("button opens the demo", true, html.Contains("<a href=\"https://example.test/demo\"", StringComparison.Ordinal));
+Equal("sign-up button opens a ready-written email", true, html.Contains("<a href=\"mailto:support@bridgewayrefer.com?subject=Set%20up%20BridgeWay%20for%20Juniper%20%26%20Dental&amp;body=", StringComparison.Ordinal));
+Equal("the logo and video picture are the only remote images", "https://example.test/brand-logo.png|https://example.test/photos/walkthrough-email-2026-12.jpg", string.Join("|", System.Text.RegularExpressions.Regex.Matches(html, "<img src=\"([^\"]*)\"").Select(m => m.Groups[1].Value)));
 var receipt = new JObject { ["body"] = reply, ["htmlBody"] = html };
 Equal("HTML and plain text alternatives", "multipart/alternative", WalkthroughEmails.MessageBody(receipt).ContentType.MimeType);
 Equal("legacy queued notice stays plain text", "text/plain", WalkthroughEmails.MessageBody(new JObject { ["body"] = "New request" }).ContentType.MimeType);

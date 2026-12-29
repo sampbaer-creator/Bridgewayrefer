@@ -39,7 +39,7 @@ export default function PricingPage() {
       <ul>{included.map(item => <li key={item}>{item}</li>)}</ul>
       {/* TODO(Sam): Add “NFC business referral cards” with confirmed card quantities and refill pricing. */}
       <h2>Not sure which plan fits?</h2>
-      <p>Book a 20-minute walkthrough. We&apos;ll show you a partner tapping a card, where the request lands, and how your team follows up.</p>
+      <p>Request a walkthrough. We&apos;ll email you a 90-second video and a demo, so you can see where a request lands and how your team follows up.</p>
     </article>
     <PublicFaq items={publicFaqs["/pricing"]} />
     <PublicClosing title="Simple pricing. Real referrals." accentWords={2} />

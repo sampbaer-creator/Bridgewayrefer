@@ -92,7 +92,7 @@ export default function Page() {
 
     <section className={styles.cta} aria-labelledby="cta-title">
       <h2 id="cta-title">See it with <em>your</em> partners.</h2>
-      <p>Book a 20-minute walkthrough and we&apos;ll show you how your referral network would look in BridgeWay Refer.</p>
+      <p>Request a walkthrough and we&apos;ll email you a demo you can click through yourself.</p>
       <div className={styles.actions}>
         <WalkthroughLink className="editorial-button public-nav-cta" showArrow={false}>Request a walkthrough</WalkthroughLink>
         <WalkthroughLink className={styles.textLink}>Get started</WalkthroughLink>
