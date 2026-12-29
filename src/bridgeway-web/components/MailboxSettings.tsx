@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import AdminDropdown from "./AdminDropdown";
 
 type Mailbox = { configured: boolean; email: string };
 export default function MailboxSettings() {
@@ -20,8 +21,7 @@ export default function MailboxSettings() {
     finally { setBusy(false); }
   }
   if (!mailbox && !error) return null;
-  return <section className="admin-onboarding-form" aria-label="Sender email">
-    <h3>Sender email</h3>
+  return <AdminDropdown title="Sender email" note={!mailbox ? "Could not check" : mailbox.configured ? mailbox.email : "Not set up"}>
     {mailbox && <>
       <p><strong>{mailbox.email}</strong> - {mailbox.configured ? "Set up in Exchange" : "Not set up"}</p>
       <p className="muted">Walkthrough replies, setup links, welcome emails and referral alerts come from this address.</p>
@@ -31,5 +31,5 @@ export default function MailboxSettings() {
     </>}
     {error && <p className="error-message">{error}</p>}
     {message && <p aria-live="polite">{message}</p>}
-  </section>;
+  </AdminDropdown>;
 }
