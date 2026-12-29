@@ -44,8 +44,10 @@ public sealed class MicrosoftMailbox(IHttpClientFactory clients, Settings settin
         message.From.Clear(); message.From.Add(new MailboxAddress("BridgeWay Refer", settings.MailFromAddress));
         // Mail servers may reject lines over 998 characters, and raw accents need an encoding header.
         message.Prepare(EncodingConstraint.SevenBit);
+        // Email needs CRLF line endings. MimeKit uses the server's own, and LF from Linux garbles long lines and links.
+        var format = FormatOptions.Default.Clone(); format.NewLineFormat = NewLineFormat.Dos;
         using var stream = new MemoryStream();
-        await message.WriteToAsync(stream, ct);
+        await message.WriteToAsync(format, stream, ct);
         return stream.ToArray();
     }
 
