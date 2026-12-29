@@ -9,7 +9,7 @@ using Newtonsoft.Json.Linq;
 namespace BridgeWay.Api;
 
 /// <summary>
-/// Invite-only customer onboarding. A platform admin reserves a workspace and
+/// Customer onboarding by setup link. A platform admin, a salesperson or the demo email (<see cref="SelfSetup"/>) reserves a workspace and
 /// sends the owner a single-use, expiring link. The owner signs in, the server binds that identity and
 /// the business to a Stripe Checkout Session, and only a verified Stripe webhook grants the owner an
 /// Admin membership (see <see cref="OnboardingRules.ApplyActivation"/>).
@@ -72,6 +72,21 @@ public static class OnboardingRules
 
     public static string Link(Settings settings, string businessId, string token) =>
         settings.PublicOrigin + "/onboard#token=" + token + "&workspace=" + Uri.EscapeDataString(businessId);
+
+    /// <summary>An empty workspace waiting for its owner, with the setup link's invite. The caller has selected the new business.</summary>
+    public static (JObject Business, JObject Invite) NewWorkspace(CosmosStore store, string name, string ownerEmail, string plan, int listPriceUsd, string actor, string inviteId, DateTimeOffset now)
+    {
+        var business = store.Document("business", "business");
+        business["name"] = name; business["officeName"] = name; business["welcomeText"] = "Share a few details and our team will be in touch.";
+        business["acceptReferrals"] = true; business["suspended"] = false; business["billingExempt"] = false; business["billingStatus"] = "not_configured";
+        business["alertEmail"] = ownerEmail; business["createdBy"] = actor;
+        business["adminOnboarding"] = true; business["ownerEmail"] = ownerEmail; business["onboardingPlan"] = plan; business["onboardingStatus"] = AwaitingPayment;
+        business["selectedPlan"] = plan; business["monthlyPriceUsd"] = listPriceUsd;
+        var invite = store.Document("onboarding-invite", inviteId);
+        invite["state"] = "Pending"; invite["expiresAt"] = now.AddDays(LinkDays).ToString("O"); invite["createdBy"] = actor;
+        business["onboardingInviteId"] = inviteId; business["onboardingLinkExpiresAt"] = invite["expiresAt"]!.DeepClone();
+        return (business, invite);
+    }
 
     public static bool IsPending(JObject? business) =>
         business?.Value<bool?>("adminOnboarding") == true && business.Value<string>("onboardingStatus") != Active;
@@ -259,7 +274,7 @@ public static class OnboardingEndpoints
         canIssueLink = b.Value<string>("onboardingPlan") != OnboardingRules.Corporate && b.Value<string>("onboardingStatus") is OnboardingRules.AwaitingPayment or OnboardingRules.NeedsAttention,
         readyToEngrave = b.Value<bool?>("billingExempt") == true || b.Value<string>("billingStatus") == "active" && b.Value<bool?>("billingCancelAtPeriodEnd") != true,
         cardRequest = b.Value<string>("onboardingStatus") == OnboardingRules.Active ? b["cardRequest"] : null,
-        etag = b.Value<string>("_etag"), salesEmail = b.Value<string>("salesEmail"),
+        etag = b.Value<string>("_etag"), salesEmail = b.Value<string>("salesEmail"), selfSetup = b.Value<bool?>("selfSetup") == true,
     };
 
     public static void MapCustomerOnboarding(this WebApplication app, Settings settings)
@@ -308,18 +323,13 @@ public static class OnboardingEndpoints
             var businessId = "biz-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
             store.UseBusiness(businessId);
             var now = DateTimeOffset.UtcNow;
-            var business = store.Document("business", "business");
-            business["name"] = name; business["officeName"] = name; business["welcomeText"] = "Share a few details and our team will be in touch.";
-            business["acceptReferrals"] = true; business["suspended"] = false; business["billingExempt"] = false; business["billingStatus"] = "not_configured";
+            var (token, inviteId) = OnboardingRules.NewToken();
+            var (business, invite) = OnboardingRules.NewWorkspace(store, name, ownerEmail, plan, listPrice, Actor(ctx), inviteId, now);
             // Filled in by the person sending the link, so the owner only has to confirm them.
             if (ownerName is not null) business["ownerName"] = ownerName;
             if (ownerPhone is not null) business["ownerPhone"] = ownerPhone;
             if (industry is not null) business["industry"] = industry;
-            business["alertEmail"] = ownerEmail; business["createdBy"] = Actor(ctx);
             if (SalesAccess.Current(ctx) is { } soldBy) business["salesEmail"] = soldBy["email"]!.DeepClone();
-            business["adminOnboarding"] = true; business["ownerEmail"] = ownerEmail; business["onboardingPlan"] = plan;
-            business["onboardingStatus"] = OnboardingRules.AwaitingPayment;
-            business["selectedPlan"] = plan; business["monthlyPriceUsd"] = listPrice;
             if (discount is not null)
             {
                 business["discountedMonthlyUsd"] = discount.PriceUsd;
@@ -328,10 +338,6 @@ public static class OnboardingEndpoints
             // A free workspace belongs to neither Stripe mode, so it keeps working when billing goes live.
             if (!free) business["billingLiveMode"] = stripe.LiveMode;
 
-            var (token, inviteId) = OnboardingRules.NewToken();
-            var invite = store.Document("onboarding-invite", inviteId);
-            invite["state"] = "Pending"; invite["expiresAt"] = now.AddDays(OnboardingRules.LinkDays).ToString("O"); invite["createdBy"] = Actor(ctx);
-            business["onboardingInviteId"] = inviteId; business["onboardingLinkExpiresAt"] = invite["expiresAt"]!.DeepClone();
             using (var result = await store.Operations.CreateTransactionalBatch(store.BusinessKey).CreateItem(business).CreateItem(invite)
                 .CreateItem(store.Audit(Actor(ctx), "platform-issue-setup-link", businessId)).ExecuteAsync(ct)) CosmosStore.Check(result);
 

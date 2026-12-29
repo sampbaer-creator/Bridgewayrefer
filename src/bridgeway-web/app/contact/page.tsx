@@ -2,7 +2,7 @@ import PagePhoto from "../../components/PagePhoto";
 import { pageMetadata } from "../../lib/seo";
 import { Mail, Radio } from "lucide-react";
 
-export const metadata = pageMetadata("Contact Support or Book a Walkthrough", "Get help with your BridgeWay Refer workspace or request a walkthrough of NFC referral cards and the shared follow-up dashboard.", "/contact");
+export const metadata = pageMetadata("Contact Support or Request a Walkthrough", "Get help with your BridgeWay Refer workspace or request a walkthrough of NFC referral cards and the shared follow-up dashboard.", "/contact");
 export default function ContactPage() {
   return <main id="main-content" className="bw-page bw-contact-page"><PagePhoto photo="bridge-contact" />
     <h1 className="public-eyebrow">Contact and support</h1>
@@ -16,7 +16,7 @@ export default function ContactPage() {
     </div>
     <section className="card"><h2>What to include in your message</h2>
     <p>A short, clear message helps us answer faster. Tell us your business name and the workspace you use. Say which page you were on and what you tried to do. If something looked wrong, describe what you saw.</p>
-    <p>For a walkthrough, tell us what kind of business you run and how referrals reach you today. We will show you how a partner card opens your form, how the request lands in your dashboard, and how your team assigns the follow-up.</p>
+    <p>For a walkthrough, use the form below. We&apos;ll email you a 90-second video and a demo, so you can see how a request lands in your dashboard and how your team assigns the follow-up.</p>
     <p>We read every message. Please do not send patient names, phone numbers or notes by email. Staff can review those details inside the signed-in dashboard instead.</p>
     <p>Not sure where to start? Read <a href="/how-it-works">how BridgeWay Refer works</a> or see <a href="/pricing">pricing</a> first. Then send us your questions.</p></section>
   </main>;

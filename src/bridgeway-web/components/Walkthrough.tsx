@@ -40,7 +40,7 @@ export default function Walkthrough() {
       <div className="home-walkthrough-copy">
         {homepage && <p className="home-walkthrough-kicker">Let&apos;s build a better bridge</p>}
         <h2>{homepage ? <>Good work<br /><em>starts together.</em></> : "Request a walkthrough"}</h2>
-        <p>Tell us about your team and how referrals reach you today. We&apos;ll email you to schedule a walkthrough of the card, form and dashboard.</p>
+        <p>Tell us where to send it. We&apos;ll email you a 90-second video and a demo you can click through yourself.</p>
       </div>
       <DemoRequestForm key={path} />
     </section>

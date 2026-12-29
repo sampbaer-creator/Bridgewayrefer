@@ -12,14 +12,34 @@ Equal("last retry", ("Retry", 4600L), AlertWorker.FailureDisposition(7, 1000));
 Equal("exhausted", ("Failed", 0L), AlertWorker.FailureDisposition(8, 1000));
 
 // The automatic reply to a walkthrough request.
-var reply = WalkthroughEmails.ReceiptBody("Dana", "Juniper <b>Dental</b>", "https://example.test");
-Equal("reply greets the person, names the business and promises contact", true,
-    reply.StartsWith("Hi Dana,", StringComparison.Ordinal) && reply.Contains("Juniper <b>Dental</b>", StringComparison.Ordinal) && reply.Contains("we'll be in contact soon", StringComparison.Ordinal));
+var reply = WalkthroughEmails.ReceiptBody("Dana Reed", "Juniper <b>Dental</b>", "https://example.test");
+Equal("reply greets the person by first name and names the business", true,
+    reply.StartsWith("Hi Dana,", StringComparison.Ordinal) && reply.Contains("Juniper <b>Dental</b>", StringComparison.Ordinal));
+Equal("a title is kept in the greeting", true, WalkthroughEmails.ReceiptBody("Dr. Reed", "Juniper", "https://example.test").StartsWith("Hi Dr. Reed,", StringComparison.Ordinal));
+Equal("reply links to the demo", true, reply.Contains("\nhttps://example.test/demo\n", StringComparison.Ordinal));
 Equal("reply links to the video", true, reply.Contains("\nhttps://example.test/how-it-works#watch\n", StringComparison.Ordinal));
 var html = WalkthroughEmails.ReceiptHtml("<Dana>", "Juniper & Dental", "https://example.test");
 Equal("HTML escapes user input", true, html.Contains("&lt;Dana&gt;") && html.Contains("Juniper &amp; Dental") && !html.Contains("<Dana>"));
 Equal("picture links to the video", true, html.Contains("<a href=\"https://example.test/how-it-works#watch\"", StringComparison.Ordinal));
-Equal("the video picture is the only remote image", "https://example.test/photos/walkthrough-email-2026-12.jpg", string.Join("|", System.Text.RegularExpressions.Regex.Matches(html, "<img src=\"([^\"]*)\"").Select(m => m.Groups[1].Value)));
+Equal("button opens the demo", true, html.Contains("<a href=\"https://example.test/demo\"", StringComparison.Ordinal));
+Equal("without online setup, the button opens a ready-written email", true, html.Contains("<a href=\"mailto:support@bridgewayrefer.com?subject=Set%20up%20BridgeWay%20for%20Juniper%20%26%20Dental&amp;body=", StringComparison.Ordinal));
+var (setupToken, setupTokenId) = OnboardingRules.NewToken();
+var setupLink = SelfSetup.Link("https://example.test", Guid.Parse("6f9619ff-8b86-4d01-b42d-00cf4fc964ff"), setupToken);
+Equal("setup button goes straight to setup", true, WalkthroughEmails.ReceiptHtml("Dana", "Juniper", "https://example.test", setupLink).Contains("<a href=\"https://example.test/onboard#request=6f9619ff-8b86-4d01-b42d-00cf4fc964ff&amp;token=" + setupToken + "\"", StringComparison.Ordinal));
+Equal("plain text has the setup link", true, WalkthroughEmails.ReceiptBody("Dana", "Juniper", "https://example.test", setupLink).Contains("Start setup:\n" + setupLink + "\n", StringComparison.Ordinal));
+Equal("a setup link always opens the same workspace", SelfSetup.BusinessId(setupToken), SelfSetup.BusinessId(setupToken));
+Equal("each setup link has its own workspace", false, SelfSetup.BusinessId(setupToken) == SelfSetup.BusinessId(OnboardingRules.NewToken().Token));
+var demoRequest = new JObject { ["type"] = "demo-request", ["setupTokenId"] = setupTokenId };
+Equal("the emailed link opens its request", true, SelfSetup.Owns(demoRequest, setupTokenId));
+Equal("another token does not", false, SelfSetup.Owns(demoRequest, OnboardingRules.NewToken().Id));
+Equal("an older request has no setup link", false, SelfSetup.Owns(new JObject { ["type"] = "demo-request" }, setupTokenId));
+var selling = new Settings { TenantId = "t", ClientId = "c", ClientSecret = "s", StripePriceId = "price_1", StripeWebhookSecret = "whsec_1", StripeSecretKey = "sk_live_x" };
+Equal("online setup is open with live Stripe", true, SelfSetup.Available(selling));
+selling.StripeSecretKey = "sk_test_x"; selling.AllowStripeTestMode = true;
+Equal("test payments never open online setup to the public", false, SelfSetup.Available(selling));
+selling.RequireStripeTestMode = true;
+Equal("staging can test online setup", true, SelfSetup.Available(selling));
+Equal("the logo and video picture are the only remote images", "https://example.test/brand-logo.png|https://example.test/photos/walkthrough-email-2026-12.jpg", string.Join("|", System.Text.RegularExpressions.Regex.Matches(html, "<img src=\"([^\"]*)\"").Select(m => m.Groups[1].Value)));
 var receipt = new JObject { ["body"] = reply, ["htmlBody"] = html };
 Equal("HTML and plain text alternatives", "multipart/alternative", WalkthroughEmails.MessageBody(receipt).ContentType.MimeType);
 Equal("legacy queued notice stays plain text", "text/plain", WalkthroughEmails.MessageBody(new JObject { ["body"] = "New request" }).ContentType.MimeType);

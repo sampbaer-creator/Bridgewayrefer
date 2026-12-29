@@ -80,7 +80,7 @@ export default function Page() {
         </div>
       </section>
       <PublicFaq items={publicFaqs["/how-it-works"]} />
-      <PublicClosing title="Ready to build your bridge?" secondary="Book a walkthrough" accentWords={2} />
+      <PublicClosing title="Ready to build your bridge?" secondary="Request a walkthrough" accentWords={2} />
     </main>
   );
 }

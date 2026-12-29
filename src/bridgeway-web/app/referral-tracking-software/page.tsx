@@ -42,6 +42,6 @@ export default function Page() {
       <p>Referral Workspace is $50 per month. <a href="/pricing">See all plans.</a></p>
       <p>Trusted by dental practices, specialists and home service teams who would rather know than guess.</p>
     </article>
-    <PublicClosing title="Stop guessing where referrals come from." secondary="Book a walkthrough" accentWords={2} />
+    <PublicClosing title="Stop guessing where referrals come from." secondary="Request a walkthrough" accentWords={2} />
   </main>;
 }

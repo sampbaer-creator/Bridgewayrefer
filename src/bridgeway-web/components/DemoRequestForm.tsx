@@ -16,7 +16,7 @@ export default function DemoRequestForm() {
     catch (failure) { setError(failure instanceof Error ? failure.message : "Could not send your request. Please try again."); }
     finally { inFlight.current = false; setBusy(false); }
   }
-  if (done) return <div className="bw-form-success" role="status"><h2>Request received</h2><p>Thanks for reaching out! We’ll be in contact soon.</p></div>;
+  if (done) return <div className="bw-form-success" role="status"><h2>Check your email</h2><p>Thanks for reaching out! We’re sending you a short video and a link to the demo.</p></div>;
   return <form onSubmit={submit} className="bw-contact-form" aria-labelledby="start-your-bridge-title">
     <h3 className="walkthrough-form-title" id="start-your-bridge-title">Start Your Bridge</h3>
     <div className="bw-name-row">

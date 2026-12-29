@@ -287,6 +287,7 @@ app.MapPost("/api/logout", async (HttpContext ctx) => { await ctx.SignOutAsync()
 app.MapBridgeWay(settings);
 app.MapPlatformAdmin(settings);
 app.MapCustomerOnboarding(settings);
+app.MapSelfSetup(settings);
 app.MapSalesAccess(settings);
 app.MapStripeWebhook();
 MicrosoftMailbox.MapEndpoints(app, settings);

@@ -48,7 +48,7 @@ Walkthrough and signup clicks are already tracked site-wide.
 ## Walkthrough video
 The 90-second video is on `/how-it-works#watch`, in the staff dashboard (a welcome card until the browser has opened or dismissed it, then **Watch walkthrough** in the sidebar), and linked from the automatic walkthrough reply. Mail apps do not play video, so the reply shows a picture that opens the page.
 
-Files and transcript: `lib/walkthrough-video.ts`. Email link and picture: `src/BridgeWay.Api/WalkthroughEmails.cs`. Files are cached for a month, so give a replacement new names. The original ended with "Try the demo"; that ending was replaced because the demo is no longer offered publicly.
+Files and transcript: `lib/walkthrough-video.ts`. Email link and picture: `src/BridgeWay.Api/WalkthroughEmails.cs`. Files are cached for a month, so give a replacement new names. The original ended with "Try the demo"; that ending was replaced because the public pages do not link to the demo. People get the demo link in the reply.
 
 ## Removed
 
