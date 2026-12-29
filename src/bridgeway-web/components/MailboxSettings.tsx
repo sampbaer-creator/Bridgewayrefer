@@ -12,7 +12,10 @@ export default function MailboxSettings() {
   }, []);
   async function test() {
     setBusy(true); setMessage(""); setError("");
-    try { await api("/api/admin/email/test", { method: "POST", body: "{}" }); setMessage("Microsoft accepted the test email. Check that it arrived in the sender mailbox."); }
+    try {
+      const { recipients } = await api<{ recipients: string[] }>("/api/admin/email/test", { method: "POST", body: "{}" });
+      setMessage(`Microsoft accepted the test email. Check that it arrived at ${recipients.join(" and ")}.`);
+    }
     catch (e) { setError(e instanceof Error ? e.message : "Could not send the test email."); }
     finally { setBusy(false); }
   }

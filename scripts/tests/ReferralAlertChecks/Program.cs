@@ -48,6 +48,7 @@ Equal("recipient validation rejects multiple mailboxes", false, WalkthroughEmail
 Equal("recipient validation rejects control characters", false, WalkthroughEmails.ValidContactEmail("one@example.com\r\nBcc:bad@example.com"));
 Equal("recipient validation accepts a work email", true, WalkthroughEmails.ValidContactEmail("dana@example.test"));
 var owners = new Settings { WalkthroughNotifyEmails = ["one@example.test", " ONE@example.test ", "two@example.test", "invalid"] };
+Equal("the test email also goes outside Microsoft 365", "sales@bridgewayrefer.com|bridgewayrefer@outlook.com", string.Join("|", MicrosoftMailbox.TestRecipients(new Settings())));
 Equal("one notice per unique valid owner", "one@example.test|two@example.test", string.Join("|", WalkthroughEmails.NotificationRecipients(owners)));
 
 Equal("walkthrough notices reach both team inboxes", "sales@bridgewayrefer.com|bridgewayrefer@outlook.com", string.Join("|", WalkthroughEmails.NotificationRecipients(new Settings())));

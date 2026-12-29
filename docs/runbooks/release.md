@@ -25,15 +25,17 @@ It does not test signed-in pages, real sign-in, payments, email delivery or data
 ## 3. Production deployment flow
 
 1. Check that no **Deploy production** run is in progress, then merge the pull request.
-2. The workflow builds both images, scans the exact images it will release, and starts them with no traffic.
-3. It moves traffic after the new versions pass their health checks, and stops the old versions.
-4. It then compares live settings with `infra/production-baseline.json`.
-5. Check the public site and `/health/cosmos`.
+2. The workflow first compares live settings with `infra/production-baseline.json` and stops if they differ.
+   For an intended change, update Azure first, then merge the matching file.
+3. It builds both images, scans the exact images it will release, and starts them with no traffic.
+4. It moves traffic after the new versions pass their health checks, and stops the old versions.
+5. It compares the settings again.
+6. Check the public site and `/health/cosmos`.
 
 A push that changes only `README.md` or `CHANGELOG.md` does not deploy. Other documentation changes do.
 Merge one pull request at a time: a newer commit on `main` stops an older deploy that has not started its rollout.
 
-A run can be red after a good release, because the settings check runs last. Read which step failed before rolling back.
+A run can still be red after a good release if the last checks fail. Read which step failed before rolling back.
 
 ## 4. Rollback
 
@@ -97,5 +99,5 @@ Keep environment-specific configuration in the private release records.
 | Image scan fails | rebuild (new base image) or update the dependency; see 5. |
 | Deploy aborts "Tag ... now points at ..." | the tag moved after scanning; investigate who pushed it, then re-run. |
 | Deploy fails after promotion | the script restores previous traffic automatically; confirm with the rollback `curl` above. |
-| "Configuration changed" after a good rollout | the release is live. Undo the Azure change, or update `infra/production-baseline.json` in a pull request if it was intended. |
+| "Configuration changed" | before the rollout, nothing was released; after it, the release is live. Undo the Azure change, or update `infra/production-baseline.json` in a pull request if it was intended. |
 | "Newer production inputs exist on main" | expected when another pull request merged first. The newer run releases both. |
