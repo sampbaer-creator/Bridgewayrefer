@@ -87,8 +87,14 @@ public static class Endpoints
             if (!string.IsNullOrEmpty(phone)) doc["phone"] = phone;
             var source = data.Source?.Trim();
             if (!string.IsNullOrEmpty(source)) doc["source"] = source.Length > 300 ? source[..300] : source;
+            string? setupUrl = null;
+            if (SelfSetup.Available(settings))
+            {
+                var (setupToken, setupTokenId) = OnboardingRules.NewToken();
+                doc["setupTokenId"] = setupTokenId; setupUrl = SelfSetup.Link(settings.PublicOrigin, submissionId, setupToken);
+            }
             var batch = store.Operations.CreateTransactionalBatch(store.BusinessKey).CreateItem(doc);
-            foreach (var mail in WalkthroughEmails.Create(store, settings, id, name, email, businessName, phone, notes)) batch.CreateItem(mail);
+            foreach (var mail in WalkthroughEmails.Create(store, settings, id, name, email, businessName, phone, notes, setupUrl)) batch.CreateItem(mail);
             using var saved = await batch.ExecuteAsync(ct);
             if (saved.Any(r => r.StatusCode == HttpStatusCode.Conflict)) return Results.Accepted(value: new { ok = true });
             CosmosStore.Check(saved);

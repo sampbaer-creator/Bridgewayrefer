@@ -50,6 +50,15 @@ export default function OwnerOnboarding() {
       sessionStorage.setItem(KEY, JSON.stringify({ workspace: fragment.get("workspace"), token: fragment.get("token") }));
       window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     }
+    // The demo email's link names a request instead of a workspace. Create the workspace, then carry on as usual.
+    const request = fragment.get("request"), startToken = fragment.get("token");
+    if (request && startToken) {
+      api<{ workspace: string }>("/api/onboarding/start", { method: "POST", body: JSON.stringify({ request, token: startToken }) }).then(started => {
+        sessionStorage.setItem(KEY, JSON.stringify({ workspace: started.workspace, token: startToken }));
+        window.location.replace(window.location.pathname);
+      }, (e: unknown) => { setMessage(e instanceof Error ? e.message : "Could not open this setup link."); setView("error"); });
+      return;
+    }
     const returned = new URLSearchParams(window.location.search).get("checkout") || "";
     setCheckout(returned);
     let stored: { workspace: string; token: string } | null = null;

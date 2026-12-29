@@ -5,7 +5,7 @@ import SalesPeople from "./SalesPeople";
 import SetupLinkShare from "./SetupLinkShare";
 import { api } from "../lib/api";
 
-type Customer = { salesEmail?: string | null; priceLabel?: string | null; discounted?: boolean; readyToEngrave?: boolean; cardRequest?: { material: string; quantity: number; finish?: string; logoUrl?: string; partners?: string[] }; testMode?: boolean; businessId: string; name: string; ownerEmail: string; ownerName?: string; notes?: string; plan: string; status: string; billingStatus?: string; createdAt: string; linkExpiresAt?: string; ownerSignedIn: boolean; lastEmail?: string; canIssueLink: boolean };
+type Customer = { salesEmail?: string | null; selfSetup?: boolean; priceLabel?: string | null; discounted?: boolean; readyToEngrave?: boolean; cardRequest?: { material: string; quantity: number; finish?: string; logoUrl?: string; partners?: string[] }; testMode?: boolean; businessId: string; name: string; ownerEmail: string; ownerName?: string; notes?: string; plan: string; status: string; billingStatus?: string; createdAt: string; linkExpiresAt?: string; ownerSignedIn: boolean; lastEmail?: string; canIssueLink: boolean };
 type Config = { listPrices?: { workspace: number; managedCalling: number }; testMode?: boolean; stripeIssue?: string | null; stripe: boolean; managedCalling: boolean; email: boolean; identity: boolean };
 type Issued = { businessId: string; link: string; email: string; businessName?: string; ownerName?: string; phone?: string };
 
@@ -111,7 +111,7 @@ export default function AdminOnboarding({ sales = false }: { sales?: boolean } =
     <div className="admin-table"><table className="office-table"><thead><tr><th>Business</th><th>Owner</th><th>Plan</th><th>Status</th><th>NFC card request</th><th>Created</th><th>Actions</th></tr></thead><tbody>
       {(customers ?? []).map(c => <tr key={c.businessId}>
         <td data-label="Business">{c.name}{c.notes && <small className="muted admin-onboarding-note" title={c.notes}>{c.notes}</small>}</td>
-        <td data-label="Owner">{!sales && c.salesEmail && <small className="muted">Added by {c.salesEmail}</small>}{c.ownerName && <strong className="admin-onboarding-owner">{c.ownerName}</strong>}<small className="muted">{c.ownerEmail}{c.ownerSignedIn && " · signed in"}</small></td>
+        <td data-label="Owner">{!sales && c.salesEmail && <small className="muted">Added by {c.salesEmail}</small>}{c.selfSetup && <small className="muted">Started from the demo email</small>}{c.ownerName && <strong className="admin-onboarding-owner">{c.ownerName}</strong>}<small className="muted">{c.ownerEmail}{c.ownerSignedIn && " · signed in"}</small></td>
         <td data-label="Plan">{planLabels[c.plan] ?? c.plan}{c.discounted && c.priceLabel && <small className="muted admin-onboarding-note" title={c.priceLabel}>{c.priceLabel}</small>}</td>
         <td data-label="Status"><span className="admin-status-pill" data-live={c.status === "Owner account connected"}>{c.status}</span>{c.testMode && <small className="muted"> Sandbox workspace</small>}{c.lastEmail && <small className="muted">Email: {c.lastEmail}</small>}{nextSteps[c.status] && <small className="muted">{nextSteps[c.status]}</small>}{c.linkExpiresAt && c.canIssueLink && <small className="muted"> link expires {new Date(c.linkExpiresAt).toLocaleDateString()}</small>}</td>
         <td data-label="NFC card request">{c.cardRequest && <>

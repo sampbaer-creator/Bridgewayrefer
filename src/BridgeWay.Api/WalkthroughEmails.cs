@@ -22,27 +22,28 @@ public static class WalkthroughEmails
         return first.EndsWith('.') ? name.Trim() : first;
     }
 
-    /// <summary>Opens a ready-written email, because a setup link has to come from BridgeWay.</summary>
-    static string SetupUrl(string businessName) =>
+    /// <summary>Used while online setup is unavailable: opens a ready-written email asking for a setup link.</summary>
+    static string AskForSetupUrl(string businessName) =>
         "mailto:support@bridgewayrefer.com?subject=" + Uri.EscapeDataString("Set up BridgeWay for " + businessName) +
         "&body=" + Uri.EscapeDataString("Please send me the setup link for " + businessName + ".");
 
     /// <summary>The plain text version. Keep its words in step with ReceiptHtml.</summary>
-    public static string ReceiptBody(string name, string businessName, string origin) =>
+    public static string ReceiptBody(string name, string businessName, string origin, string? setupUrl = null) =>
         "Hi " + Greeting(name) + ",\n\n" +
         "Thanks for asking to see BridgeWay. Here's how it works in 90 seconds:\n" + VideoUrl(origin) + "\n\n" +
         "Now try it yourself. It's the real dashboard filled with made-up referrals, so click anything you like:\n" + DemoUrl(origin) + "\n\n" +
         "Ready to set up " + businessName + "?\n" +
         "$50 a month includes your partner cards, your dashboard and your whole team. No contract. Cancel anytime.\n" +
-        "Reply to this email to get your setup link.\n\n" +
+        (setupUrl is null ? "Reply to this email to get your setup link." : "Start setup:\n" + setupUrl) + "\n\n" +
         "BridgeWay Refer\n" + origin;
 
     // Mail apps do not play video, so the link is a picture with a play button. The logo and that picture are the only
     // remote images: no tracking pixels, scripts or user-provided markup. Tables and inline styles are for Outlook.
-    public static string ReceiptHtml(string name, string businessName, string origin)
+    public static string ReceiptHtml(string name, string businessName, string origin, string? setupUrl = null)
     {
         var business = WebUtility.HtmlEncode(businessName);
-        var setup = WebUtility.HtmlEncode(SetupUrl(businessName));
+        var setup = WebUtility.HtmlEncode(setupUrl ?? AskForSetupUrl(businessName));
+        var setupLabel = setupUrl is null ? "Get my setup link" : "Start setup";
         return $$"""
             <!doctype html>
             <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{{ReceiptSubject}}</title></head>
@@ -64,7 +65,7 @@ public static class WalkthroughEmails
             <tr><td align="center" bgcolor="#1f2631" style="padding:36px 28px;background:#1f2631;color:#ffffff;">
             <h2 style="margin:0 0 8px;font-size:24px;line-height:1.3;color:#ffffff;">Ready to set up {{business}}?</h2>
             <p style="margin:0 0 24px;font-size:16px;line-height:1.6;color:#ffffff;">$50 a month includes your partner cards, your dashboard and your whole team. No contract. Cancel anytime.</p>
-            <table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#8cc4ee" style="background:#8cc4ee;border-radius:10px;"><a href="{{setup}}" style="display:block;padding:16px 36px;font-size:17px;font-weight:700;color:#1f2631;text-decoration:none;">Get my setup link</a></td></tr></table>
+            <table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#8cc4ee" style="background:#8cc4ee;border-radius:10px;"><a href="{{setup}}" style="display:block;padding:16px 36px;font-size:17px;font-weight:700;color:#1f2631;text-decoration:none;">{{setupLabel}}</a></td></tr></table>
             </td></tr>
             </table>
             <p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:#2b3542;">BridgeWay Refer &middot; <a href="{{origin}}" style="color:#2b3542;">bridgewayrefer.com</a></p>
@@ -86,7 +87,7 @@ public static class WalkthroughEmails
     public static string[] NotificationRecipients(Settings settings) => settings.WalkthroughNotifyEmails
         .Select(r => r.Trim()).Where(ValidContactEmail).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-    public static IEnumerable<JObject> Create(CosmosStore store, Settings settings, string id, string name, string email, string businessName, string? phone, string? notes)
+    public static IEnumerable<JObject> Create(CosmosStore store, Settings settings, string id, string name, string email, string businessName, string? phone, string? notes, string? setupUrl)
     {
         var receipt = AlertWorker.NewAlert(store, id + "-receipt");
         receipt["recipient"] = email.ToLowerInvariant();
@@ -96,8 +97,8 @@ public static class WalkthroughEmails
             receipt["replyTo"] = settings.SupportFromAddress;
         }
         receipt["subject"] = ReceiptSubject;
-        receipt["body"] = ReceiptBody(name, businessName, settings.PublicOrigin);
-        receipt["htmlBody"] = ReceiptHtml(name, businessName, settings.PublicOrigin);
+        receipt["body"] = ReceiptBody(name, businessName, settings.PublicOrigin, setupUrl);
+        receipt["htmlBody"] = ReceiptHtml(name, businessName, settings.PublicOrigin, setupUrl);
         receipt["ttl"] = 7776000;
         yield return receipt;
         foreach (var recipient in NotificationRecipients(settings))
