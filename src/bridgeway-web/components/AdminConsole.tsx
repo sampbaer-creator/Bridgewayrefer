@@ -9,7 +9,7 @@ import { SessionLoader } from "./SessionLoader";
 import { useSectionExit } from "../lib/section-exit";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { Handshake, Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, Check, ClipboardList, CreditCard, DollarSign, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
+import { Handshake, Activity, ArrowLeft, ArrowRight, Building2, ChevronLeft, ChevronRight, Check, CreditCard, DollarSign, Inbox, MoreHorizontal, Plus, Radio, Search, UserPlus, X } from "lucide-react";
 import AdminOnboarding from "./AdminOnboarding";
 import GoogleSignIn, { ProviderButton } from "./GoogleSignIn";
 import AuthSlab from "./AuthSlab";
